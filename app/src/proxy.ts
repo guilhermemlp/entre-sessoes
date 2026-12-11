@@ -24,8 +24,40 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  const id = data?.claims.sub;
+  const caminho = request.nextUrl.pathname;
+
+  // Leva junto os cookies renovados, senão o redirecionamento perde a sessão.
+  const irPara = (destino: string) => {
+    const redirecionar = NextResponse.redirect(new URL(destino, request.url));
+    for (const cookie of response.cookies.getAll()) redirecionar.cookies.set(cookie);
+    return redirecionar;
+  };
+
+  if (!id) {
+    return ROTAS_PROTEGIDAS.some((p) => noCaminho(caminho, p)) ? irPara("/entrar") : response;
+  }
+
+  const ehPublica = ROTAS_DE_ACESSO.includes(caminho);
+  const ehPainel = noCaminho(caminho, "/painel");
+  if (ehPublica || ehPainel) {
+    // O papel vem do banco, lido com a sessão do próprio usuário (RLS).
+    const { data: perfil } = await supabase.from("profiles").select("role").eq("id", id).single();
+    const papel = perfil?.role ?? "patient";
+    if (ehPublica) return irPara(papel === "professional" ? "/painel" : "/hoje");
+    if (papel !== "professional") return irPara("/hoje");
+  }
+
   return response;
+}
+
+// Logado não vê a apresentação nem as telas de entrar e criar conta: vai direto para o app.
+const ROTAS_DE_ACESSO = ["/", "/entrar", "/cadastro"];
+const ROTAS_PROTEGIDAS = ["/hoje", "/sessao", "/registros", "/conta", "/painel"];
+
+function noCaminho(caminho: string, prefixo: string) {
+  return caminho === prefixo || caminho.startsWith(`${prefixo}/`);
 }
 
 export const config = {
