@@ -1,0 +1,28 @@
+import { Suspense } from "react";
+import { carregarFicha } from "@/lib/dados/profissional";
+import { Sessoes } from "./sessoes";
+
+// R7: próxima sessão e sessões feitas.
+export default function SessoesPage({ params }: PageProps<"/painel/pacientes/[id]/sessoes">) {
+  return (
+    <Suspense fallback={null}>
+      <Conteudo params={params} />
+    </Suspense>
+  );
+}
+
+async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const f = await carregarFicha(id);
+  return (
+    <Sessoes
+      linkId={f.linkId}
+      nome={f.nome}
+      hoje={f.hoje}
+      proxima={f.proxima}
+      hora={f.hora}
+      freq={f.freq}
+      feitas={f.feitas}
+    />
+  );
+}

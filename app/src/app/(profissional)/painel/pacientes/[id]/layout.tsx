@@ -1,0 +1,33 @@
+import { Suspense } from "react";
+import { fmt } from "@/lib/datas";
+import { carregarFicha } from "@/lib/dados/profissional";
+import { resumir, resumoEmTexto } from "@/lib/resumo";
+import { Cabeca } from "./cabeca";
+
+// Ficha do paciente: cabeçalho, aviso da sessão e abas (protótipo: head, banner, ptabs).
+export default function FichaLayout({ params, children }: LayoutProps<"/painel/pacientes/[id]">) {
+  return (
+    <Suspense fallback={null}>
+      <Topo params={params} />
+      {children}
+    </Suspense>
+  );
+}
+
+async function Topo({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const f = await carregarFicha(id);
+  const quando = f.proxima ? `${fmt(f.proxima)} às ${f.hora}` : "sem data marcada";
+  const texto = resumoEmTexto(f.nome, quando, f.ultima, resumir(f.registros, f.assuntos, f.ultima, f.hoje, f.extrasMostradas));
+  return (
+    <Cabeca
+      linkId={f.linkId}
+      nome={f.nome}
+      hoje={f.hoje}
+      proxima={f.proxima}
+      hora={f.hora}
+      extras={f.marcadas.filter((m) => f.biblioteca.some((p) => p.id === m && !p.arquivada)).length}
+      texto={texto}
+    />
+  );
+}

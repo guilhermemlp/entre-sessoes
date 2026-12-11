@@ -1,27 +1,48 @@
+import Link from "next/link";
 import { Suspense } from "react";
-import { BotaoSair } from "@/components/sair";
-import { usuarioAtual } from "@/lib/auth/usuario";
+import { carregarConvites, carregarLista } from "@/lib/dados/profissional";
 
-// R2 provisória: a lista de pacientes chega no passo 2 do doc 13. O proxy só deixa entrar profissional.
+// R2: no computador, a lista fica na lateral e aqui vai a orientação; no celular, a lista ocupa a tela.
 export default function PainelPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-10">
-      <Suspense fallback={<h1 className="text-3xl font-extrabold tracking-tight">Pacientes</h1>}>
-        <Titulo />
-      </Suspense>
-      <p className="rounded-2xl bg-card p-5 text-mute">A lista de pacientes fica aqui. Em construção.</p>
-      <div className="max-w-xs">
-        <BotaoSair />
-      </div>
-    </main>
+    <Suspense fallback={null}>
+      <Inicio />
+    </Suspense>
   );
 }
 
-async function Titulo() {
-  const usuario = await usuarioAtual();
+async function Inicio() {
+  const [{ pacientes, nome }, convites] = await Promise.all([carregarLista(), carregarConvites()]);
   return (
-    <h1 className="text-3xl font-extrabold tracking-tight">
-      Pacientes{usuario.nome ? <span className="block text-base font-medium text-mute">{usuario.nome}</span> : null}
-    </h1>
+    <div className="vazio-painel">
+      <h3 style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.1 }}>{nome ? `Olá, ${nome}` : "Painel"}</h3>
+      {pacientes.length ? (
+        <p className="hint">Escolha um paciente na lista para ver o resumo antes da sessão.</p>
+      ) : (
+        <div className="blk">
+          <h4>Nenhum paciente ainda</h4>
+          <p className="hint" style={{ marginBottom: 12 }}>
+            Convide um paciente. Ele recebe um link, cria a conta e aceita o compartilhamento. Depois disso, os registros
+            diários dele aparecem aqui.
+          </p>
+          <Link href="/painel/convidar" className="primary sm">
+            Convidar paciente
+          </Link>
+        </div>
+      )}
+      {convites.length > 0 && (
+        <div className="blk">
+          <h4>
+            Convites pendentes<small>{convites.length}</small>
+          </h4>
+          <p className="hint">
+            {convites.map((c) => c.patient_name).join(", ")}.{" "}
+            <Link href="/painel/convidar" className="alink">
+              Ver convites
+            </Link>
+          </p>
+        </div>
+      )}
+    </div>
   );
 }

@@ -1,0 +1,176 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { hojeNoFuso, somar } from "@/lib/datas";
+
+// Ações do painel: convite, perguntas extras e sessões. Todas passam pela RLS do profissional.
+
+type Resultado = { ok: true; msg?: string; token?: string } | { ok: false; erro: string };
+
+const ERRO = "Não deu certo. Tente de novo em instantes.";
+const UUID = /^[0-9a-f-]{36}$/;
+
+async function ctx() {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  const uid = auth?.claims.sub ?? null;
+  const { data: perfil } = uid
+    ? await supabase.from("profiles").select("timezone").eq("id", uid).single()
+    : { data: null };
+  return { supabase, uid, hoje: hojeNoFuso(perfil?.timezone ?? "America/Sao_Paulo") };
+}
+
+const atualizar = (linkId?: string) => {
+  revalidatePath("/painel", "layout");
+  if (linkId) revalidatePath(`/painel/pacientes/${linkId}`, "layout");
+};
+
+// R3: convidar paciente.
+export async function criarConvite(nome: string, proxima: string, perguntas: string[]): Promise<Resultado> {
+  const { supabase, uid, hoje } = await ctx();
+  const dados = z
+    .object({
+      nome: z.string().trim().min(1, "Digite o nome do paciente.").max(80, "Nome muito longo."),
+      proxima: z.union([z.literal(""), z.iso.date()]),
+      perguntas: z.array(z.string().regex(UUID)).max(30),
+    })
+    .safeParse({ nome, proxima, perguntas });
+  if (!uid || !dados.success) return { ok: false, erro: dados.error?.issues[0]?.message ?? ERRO };
+  if (dados.data.proxima && dados.data.proxima < hoje) return { ok: false, erro: "Escolha hoje ou uma data futura." };
+  const { data, error } = await supabase
+    .from("invites")
+    .insert({
+      professional_id: uid,
+      patient_name: dados.data.nome,
+      next_session_on: dados.data.proxima || null,
+      question_ids: dados.data.perguntas,
+    })
+    .select("token")
+    .single();
+  if (error || !data) return { ok: false, erro: ERRO };
+  atualizar();
+  return { ok: true, token: data.token };
+}
+
+export async function cancelarConvite(id: string): Promise<Resultado> {
+  const { supabase } = await ctx();
+  if (!UUID.test(id)) return { ok: false, erro: ERRO };
+  const { error } = await supabase.from("invites").update({ canceled_at: new Date().toISOString() }).eq("id", id);
+  if (error) return { ok: false, erro: ERRO };
+  atualizar();
+  return { ok: true };
+}
+
+// R6: marcar ou desmarcar uma pergunta extra para o paciente.
+export async function marcarPergunta(linkId: string, perguntaId: string, ligada: boolean): Promise<Resultado> {
+  const { supabase } = await ctx();
+  if (!UUID.test(linkId) || !UUID.test(perguntaId)) return { ok: false, erro: ERRO };
+  const agora = new Date().toISOString();
+  const { data: mudou, error } = await supabase
+    .from("link_questions")
+    .update(ligada ? { enabled_at: agora, disabled_at: null } : { disabled_at: agora })
+    .eq("care_link_id", linkId)
+    .eq("variable_definition_id", perguntaId)
+    .select("care_link_id");
+  if (error) return { ok: false, erro: ERRO };
+  if (ligada && !mudou?.length) {
+    const { error: e2 } = await supabase.from("link_questions").insert({ care_link_id: linkId, variable_definition_id: perguntaId });
+    if (e2) return { ok: false, erro: ERRO };
+  }
+  atualizar(linkId);
+  return { ok: true };
+}
+
+// R8: a lista é do profissional e vale para todos os pacientes dele.
+export async function criarPergunta(linkId: string, texto: string, tipo: "scale5" | "yes_no"): Promise<Resultado> {
+  const { supabase } = await ctx();
+  const label = texto.trim();
+  if (!label || label.length > 120 || !UUID.test(linkId)) return { ok: false, erro: "Escreva a pergunta (até 120 caracteres)." };
+  const { data, error } = await supabase.rpc("create_question", { p_label: label, p_kind: tipo });
+  if (error || !data) return { ok: false, erro: ERRO };
+  // Como no protótipo, a pergunta nova já fica marcada para este paciente.
+  return marcarPergunta(linkId, data, true);
+}
+
+export async function renomearPergunta(linkId: string, perguntaId: string, texto: string): Promise<Resultado> {
+  const { supabase } = await ctx();
+  const label = texto.trim();
+  if (!label || label.length > 120 || !UUID.test(perguntaId)) return { ok: false, erro: "Escreva a pergunta (até 120 caracteres)." };
+  const { error } = await supabase.rpc("rename_question", { p_var: perguntaId, p_label: label });
+  if (error) return { ok: false, erro: ERRO };
+  atualizar(linkId);
+  return { ok: true };
+}
+
+// Remover: sai da lista e de todos os pacientes. As respostas já dadas continuam no mapa e no resumo.
+export async function removerPergunta(linkId: string, perguntaId: string): Promise<Resultado> {
+  const { supabase } = await ctx();
+  if (!UUID.test(perguntaId)) return { ok: false, erro: ERRO };
+  const { error } = await supabase.from("variable_definitions").update({ archived_at: new Date().toISOString() }).eq("id", perguntaId);
+  if (error) return { ok: false, erro: ERRO };
+  atualizar(linkId);
+  return { ok: true };
+}
+
+export async function restaurarPergunta(linkId: string, perguntaId: string): Promise<Resultado> {
+  const { supabase } = await ctx();
+  if (!UUID.test(perguntaId)) return { ok: false, erro: ERRO };
+  const { error } = await supabase.from("variable_definitions").update({ archived_at: null }).eq("id", perguntaId);
+  if (error) return { ok: false, erro: ERRO };
+  return marcarPergunta(linkId, perguntaId, true);
+}
+
+// R7: próxima sessão (data, horário, repetição).
+export async function salvarSessao(linkId: string, data: string, hora: string, freq: number): Promise<Resultado> {
+  const { supabase, hoje } = await ctx();
+  if (!UUID.test(linkId)) return { ok: false, erro: ERRO };
+  if (!data) return { ok: false, erro: "Escolha uma data." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { ok: false, erro: "Escolha uma data." };
+  if (data < hoje) return { ok: false, erro: "Escolha hoje ou uma data futura." };
+  if (!/^\d{2}:\d{2}$/.test(hora)) return { ok: false, erro: "Escolha um horário." };
+  if (![0, 7, 14].includes(freq)) return { ok: false, erro: ERRO };
+  const { error } = await supabase
+    .from("care_links")
+    .update({ next_session_on: data, next_session_time: hora, session_every_days: freq })
+    .eq("id", linkId);
+  if (error) return { ok: false, erro: ERRO };
+  atualizar(linkId);
+  return { ok: true };
+}
+
+export async function desmarcarSessao(linkId: string): Promise<Resultado> {
+  const { supabase } = await ctx();
+  if (!UUID.test(linkId)) return { ok: false, erro: ERRO };
+  const { error } = await supabase.from("care_links").update({ next_session_on: null }).eq("id", linkId);
+  if (error) return { ok: false, erro: ERRO };
+  atualizar(linkId);
+  return { ok: true, msg: "Sessão desmarcada." };
+}
+
+// markHeld do protótipo: marca a sessão como feita e sugere a próxima pela repetição.
+export async function marcarFeita(linkId: string): Promise<Resultado> {
+  const { supabase, hoje } = await ctx();
+  if (!UUID.test(linkId)) return { ok: false, erro: ERRO };
+  const { data: v } = await supabase
+    .from("care_links")
+    .select("next_session_on, session_every_days")
+    .eq("id", linkId)
+    .single();
+  if (!v) return { ok: false, erro: ERRO };
+  const dia = v.next_session_on && v.next_session_on < hoje ? v.next_session_on : hoje;
+  const { error } = await supabase.from("sessions").upsert({ care_link_id: linkId, held_on: dia }, { onConflict: "care_link_id,held_on", ignoreDuplicates: true });
+  if (error) return { ok: false, erro: ERRO };
+  let proxima = v.next_session_on;
+  if (!proxima || proxima <= dia) {
+    if (!v.session_every_days) proxima = null;
+    else {
+      proxima = somar(v.session_every_days, dia);
+      while (proxima < hoje) proxima = somar(v.session_every_days, proxima);
+    }
+    await supabase.from("care_links").update({ next_session_on: proxima }).eq("id", linkId);
+  }
+  atualizar(linkId);
+  return { ok: true, msg: dia };
+}

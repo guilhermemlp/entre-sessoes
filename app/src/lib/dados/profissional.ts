@@ -1,0 +1,173 @@
+import { io } from "next/cache";
+import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
+import { createClient } from "@/lib/supabase/server";
+import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
+import type { Dia, Extra, Remedio } from "@/lib/resumo";
+import { SELECT_PERGUNTA, paraPergunta, type LinhaPergunta, type Pergunta } from "./paciente";
+
+// Dados do painel do profissional, lidos com a sessão dele: a RLS só entrega o que o paciente compartilhou.
+
+export type PacienteNaLista = { id: string; nome: string; proxima: DataISO | null; n: number };
+
+const contexto = cache(async () => {
+  await io();
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  const uid = auth?.claims.sub;
+  if (!uid) redirect("/entrar");
+  const { data: perfil } = await supabase.from("profiles").select("display_name, timezone, role").eq("id", uid).single();
+  if (perfil?.role !== "professional") redirect("/hoje");
+  const timezone = perfil.timezone ?? "America/Sao_Paulo";
+  return { supabase, uid, nome: perfil.display_name, timezone, hoje: hojeNoFuso(timezone) };
+});
+
+// R2: lista ordenada pela próxima sessão, com adesão nos últimos 28 dias.
+export const carregarLista = cache(async () => {
+  const { supabase, uid, nome, hoje } = await contexto();
+  const desde = somar(-27, hoje);
+  const { data: vinculos } = await supabase
+    .from("care_links")
+    .select("id, patient_id, patient_name, next_session_on")
+    .eq("professional_id", uid)
+    .eq("status", "active");
+  const ids = (vinculos ?? []).map((v) => v.patient_id);
+  const { data: dias } = ids.length
+    ? await supabase.from("daily_records").select("user_id").in("user_id", ids).gte("record_date", desde)
+    : { data: [] };
+  const conta = new Map<string, number>();
+  for (const d of dias ?? []) conta.set(d.user_id, (conta.get(d.user_id) ?? 0) + 1);
+  const pacientes: PacienteNaLista[] = (vinculos ?? [])
+    .map((v) => ({ id: v.id, nome: v.patient_name, proxima: v.next_session_on, n: conta.get(v.patient_id) ?? 0 }))
+    .sort((a, b) => (a.proxima ?? "9999").localeCompare(b.proxima ?? "9999"));
+  return { nome, hoje, pacientes };
+});
+
+export const carregarBiblioteca = cache(async () => {
+  const { supabase, uid } = await contexto();
+  const { data } = await supabase.from("variable_definitions").select(SELECT_PERGUNTA).eq("owner_id", uid).order("sort_order");
+  return ((data ?? []) as unknown as LinhaPergunta[]).map((v) => ({ ...paraPergunta(v), arquivada: !!v.archived_at }));
+});
+
+export const carregarConvites = cache(async () => {
+  const { supabase, uid } = await contexto();
+  const { data } = await supabase
+    .from("invites")
+    .select("id, token, patient_name, created_at, expires_at")
+    .eq("professional_id", uid)
+    .is("used_at", null)
+    .is("canceled_at", null)
+    .gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: false });
+  return data ?? [];
+});
+
+export type Ficha = {
+  linkId: string;
+  nome: string;
+  hoje: DataISO;
+  proxima: DataISO | null;
+  hora: string;
+  freq: 0 | 7 | 14;
+  feitas: DataISO[];
+  ultima: DataISO;
+  registros: Dia[];
+  assuntos: { date: DataISO; text: string }[];
+  biblioteca: (Pergunta & { arquivada: boolean })[];
+  marcadas: string[];
+  extrasMostradas: Extra[];
+};
+
+const REMEDIO: Record<number, Remedio> = { 1: "tomei", 2: "esqueci", 3: "nao" };
+
+// R4–R7: tudo de um paciente. Lê só o que o consentimento permite (RLS).
+export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
+  const { supabase, uid, hoje, timezone } = await contexto();
+  if (!/^[0-9a-f-]{36}$/.test(linkId)) notFound();
+  const { data: v } = await supabase
+    .from("care_links")
+    .select("id, patient_id, patient_name, next_session_on, next_session_time, session_every_days, consented_at, sessions(held_on), link_questions(variable_definition_id, disabled_at)")
+    .eq("id", linkId)
+    .eq("professional_id", uid)
+    .eq("status", "active")
+    .maybeSingle();
+  if (!v) notFound();
+
+  const feitas = v.sessions.map((s) => s.held_on).sort();
+  // Sem sessão feita ainda: o período começa no dia do aceite do convite.
+  const ultima = feitas.at(-1) ?? somar(-1, hojeNoFuso(timezone, new Date(v.consented_at)));
+  const inicio = [somar(-27, hoje), somar(-14, ultima)].sort()[0];
+
+  const [{ data: nucleo }, biblioteca, { data: dias }, { data: notas }] = await Promise.all([
+    supabase.from("variable_definitions").select("id, key").is("owner_id", null),
+    carregarBiblioteca(),
+    supabase
+      .from("daily_records")
+      .select("record_date, created_at, metric_entries(variable_definition_id, value_numeric)")
+      .eq("user_id", v.patient_id)
+      .gte("record_date", inicio)
+      .order("record_date"),
+    supabase
+      .from("notes")
+      .select("kind, record_date, body, created_at")
+      .eq("user_id", v.patient_id)
+      .in("kind", ["session", "day"])
+      .gte("record_date", inicio),
+  ]);
+
+  const chave = new Map((nucleo ?? []).map((n) => [n.id, n.key]));
+  const frase = new Map((notas ?? []).filter((n) => n.kind === "day").map((n) => [n.record_date, n.body]));
+  const registros: Dia[] = (dias ?? []).map((d) => {
+    const dia: Dia = { date: d.record_date, x: {}, evento: frase.get(d.record_date) ?? "", em: hojeNoFuso(timezone, new Date(d.created_at)) };
+    for (const m of d.metric_entries) {
+      const k = chave.get(m.variable_definition_id);
+      if (k === "remedio") dia.remedio = REMEDIO[m.value_numeric];
+      else if (k === "sono" || k === "acordou" || k === "humor" || k === "energia" || k === "ansiedade") dia[k] = m.value_numeric;
+      else dia.x[m.variable_definition_id] = m.value_numeric;
+    }
+    return dia;
+  });
+
+  const marcadas = v.link_questions.filter((q) => !q.disabled_at).map((q) => q.variable_definition_id);
+  // Extras do mapa e do resumo: as marcadas agora e qualquer outra com resposta na janela (protótipo: shownEx).
+  const respondidas = new Set(registros.flatMap((d) => Object.keys(d.x)));
+  const porId = new Map(biblioteca.map((p) => [p.id, p]));
+  const paraExtra = (p: Pergunta, off: boolean): Extra => ({
+    id: p.id,
+    label: p.label,
+    short: p.short,
+    tipo: p.tipo === "yes_no" ? "yn" : "scale",
+    lo: p.lo,
+    hi: p.hi,
+    off,
+  });
+  const extrasMostradas = [
+    ...marcadas.map((id) => porId.get(id)).filter((p): p is NonNullable<typeof p> => !!p).map((p) => paraExtra(p, false)),
+    ...biblioteca.filter((p) => !marcadas.includes(p.id) && respondidas.has(p.id)).map((p) => paraExtra(p, true)),
+  ];
+
+  return {
+    linkId: v.id,
+    nome: v.patient_name,
+    hoje,
+    proxima: v.next_session_on,
+    hora: v.next_session_time.slice(0, 5),
+    freq: v.session_every_days as 0 | 7 | 14,
+    feitas,
+    ultima,
+    registros,
+    assuntos: (notas ?? [])
+      .filter((n) => n.kind === "session")
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map((n) => ({ date: n.record_date, text: n.body })),
+    biblioteca,
+    marcadas,
+    extrasMostradas,
+  };
+});
+
+// Registra que o profissional abriu o resumo (doc 13, passo 4).
+export async function registrarLeitura(linkId: string) {
+  const { supabase } = await contexto();
+  await supabase.rpc("log_summary_read", { p_link: linkId });
+}
