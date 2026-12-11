@@ -28,7 +28,14 @@ function primeiroErro(erro: z.ZodError) {
   return erro.issues[0]?.message ?? "Confira os dados.";
 }
 
-async function irParaInicio(): Promise<never> {
+// Token de convite: só hexadecimal, para não virar redirecionamento para fora.
+function conviteDe(form: FormData) {
+  const t = campo(form, "convite");
+  return /^[0-9a-f]{36}$/.test(t) ? t : undefined;
+}
+
+async function irParaInicio(convite?: string): Promise<never> {
+  if (convite) redirect(`/convite/${convite}`);
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const id = data?.claims.sub;
@@ -53,7 +60,7 @@ export async function entrarComSenha(_: Estado, form: FormData): Promise<Estado>
     password: dados.data.senha,
   });
   if (error) return { erro: mensagemDeErro(error.code), email: dados.data.email };
-  return irParaInicio();
+  return irParaInicio(conviteDe(form));
 }
 
 // Envia o código de 6 dígitos (D-021). Não cria conta: quem não tem conta usa o cadastro.
@@ -90,7 +97,7 @@ export async function confirmarCodigo(_: Estado, form: FormData): Promise<Estado
     type: "email",
   });
   if (error) return { etapa: "codigo", email: dados.data.email, erro: mensagemDeErro("otp_expired") };
-  return irParaInicio();
+  return irParaInicio(conviteDe(form));
 }
 
 export async function criarConta(_: Estado, form: FormData): Promise<Estado> {
@@ -113,7 +120,47 @@ export async function criarConta(_: Estado, form: FormData): Promise<Estado> {
   if (error) return { erro: mensagemDeErro(error.code), ...digitado };
   // Com confirmação de e-mail ligada (produção), ainda não há sessão.
   if (!data.session) return { aviso: "Conta criada. Confirme pelo e-mail que enviamos e depois entre." };
-  return irParaInicio();
+  return irParaInicio(conviteDe(form));
+}
+
+// R1: cadastro de profissional. O registro no conselho fica com verificação pendente.
+export async function criarContaProfissional(_: Estado, form: FormData): Promise<Estado> {
+  const dados = z
+    .object({
+      nome: z.string().trim().min(1, "Digite seu nome.").max(80, "Nome muito longo."),
+      email,
+      senha,
+      conselho: z.enum(["CRP", "CRM"], "Escolha o conselho."),
+      numero: z.string().trim().min(2, "Digite o número do registro.").max(20, "Número muito longo."),
+      uf: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Escolha o estado."),
+    })
+    .safeParse({
+      nome: campo(form, "nome"),
+      email: campo(form, "email"),
+      senha: campo(form, "senha"),
+      conselho: campo(form, "conselho"),
+      numero: campo(form, "numero"),
+      uf: campo(form, "uf"),
+    });
+  const digitado = { nome: campo(form, "nome"), email: campo(form, "email") };
+  if (!dados.success) return { erro: primeiroErro(dados.error), ...digitado };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signUp({
+    email: dados.data.email,
+    password: dados.data.senha,
+    options: { data: { display_name: dados.data.nome } },
+  });
+  if (error) return { erro: mensagemDeErro(error.code), ...digitado };
+  if (!data.session) return { aviso: "Conta criada. Confirme pelo e-mail que enviamos e depois entre." };
+
+  const { error: erroPapel } = await supabase.rpc("become_professional", {
+    p_council: dados.data.conselho,
+    p_number: dados.data.numero,
+    p_state: dados.data.uf,
+  });
+  if (erroPapel) return { erro: "Conta criada, mas não deu para salvar o registro profissional. Tente de novo.", ...digitado };
+  redirect("/painel");
 }
 
 // Encerra o login só neste aparelho (D-020). Os outros aparelhos continuam conectados.

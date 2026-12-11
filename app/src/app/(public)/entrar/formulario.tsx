@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useActionState, useState } from "react";
 import { confirmarCodigo, entrarComSenha, enviarCodigo, type Estado } from "@/lib/auth/acoes";
 import { Botao, BotaoSecundario, Campo, Mensagens } from "@/components/form";
@@ -9,49 +10,35 @@ type Modo = "senha" | "codigo";
 
 export function FormularioEntrar() {
   const [modo, setModo] = useState<Modo>("senha");
+  // Vindo de um convite, volta para ele depois de entrar.
+  const convite = useSearchParams().get("convite") ?? undefined;
 
   return (
-    <div className="flex flex-col gap-5">
-      <div role="tablist" aria-label="Como entrar" className="grid grid-cols-2 gap-1 rounded-xl bg-panel p-1">
-        {(["senha", "codigo"] as const).map((m) => (
-          <button
-            key={m}
-            role="tab"
-            type="button"
-            aria-selected={modo === m}
-            onClick={() => setModo(m)}
-            className="min-h-11 rounded-lg text-sm font-semibold text-mute aria-selected:bg-card aria-selected:text-ink aria-selected:shadow-sm"
-          >
-            {m === "senha" ? "Com senha" : "Com código por e-mail"}
-          </button>
-        ))}
+    <>
+      <div className="pill" role="group" aria-label="Como entrar" style={{ marginTop: 12, gridTemplateColumns: "1fr 1fr" }}>
+        <button type="button" aria-pressed={modo === "senha"} onClick={() => setModo("senha")}>
+          Com senha
+        </button>
+        <button type="button" aria-pressed={modo === "codigo"} onClick={() => setModo("codigo")}>
+          Com código
+        </button>
       </div>
 
-      {modo === "senha" ? <ComSenha /> : <ComCodigo />}
+      {modo === "senha" ? <ComSenha convite={convite} /> : <ComCodigo convite={convite} />}
 
-      <p className="text-center text-sm text-mute">
-        Ainda não tem conta?{" "}
-        <Link href="/cadastro" className="font-semibold text-brand underline-offset-4 hover:underline">
-          Criar conta
-        </Link>
+      <p className="sub" style={{ marginTop: 16 }}>
+        Ainda não tem conta? <Link href={convite ? `/cadastro?convite=${convite}` : "/cadastro"}>Criar conta</Link>
       </p>
-    </div>
+    </>
   );
 }
 
-function ComSenha() {
+function ComSenha({ convite }: { convite?: string }) {
   const [estado, acao, carregando] = useActionState(entrarComSenha, {} as Estado);
   return (
-    <form action={acao} className="flex flex-col gap-4">
-      <Campo
-        rotulo="E-mail"
-        name="email"
-        type="email"
-        autoComplete="email"
-        inputMode="email"
-        defaultValue={estado.email}
-        required
-      />
+    <form action={acao}>
+      {convite && <input type="hidden" name="convite" value={convite} />}
+      <Campo rotulo="E-mail" name="email" type="email" autoComplete="email" inputMode="email" defaultValue={estado.email} required />
       <Campo rotulo="Senha" name="senha" type="password" autoComplete="current-password" required />
       <Mensagens erro={estado.erro} />
       <Botao carregando={carregando}>{carregando ? "Entrando…" : "Entrar"}</Botao>
@@ -59,7 +46,7 @@ function ComSenha() {
   );
 }
 
-function ComCodigo() {
+function ComCodigo({ convite }: { convite?: string }) {
   const [enviado, enviar, enviando] = useActionState(enviarCodigo, {} as Estado);
   const [confirmado, confirmar, confirmando] = useActionState(confirmarCodigo, {} as Estado);
   // Voltar para o pedido do código (outro e-mail ou novo envio).
@@ -72,7 +59,6 @@ function ComCodigo() {
           setPedirDeNovo(false);
           enviar(form);
         }}
-        className="flex flex-col gap-4"
       >
         <Campo
           rotulo="E-mail"
@@ -91,8 +77,9 @@ function ComCodigo() {
   }
 
   return (
-    <form action={confirmar} className="flex flex-col gap-4">
+    <form action={confirmar}>
       <input type="hidden" name="email" value={enviado.email} />
+      {convite && <input type="hidden" name="convite" value={convite} />}
       <Mensagens aviso={confirmado.erro ? undefined : enviado.aviso} />
       <Campo
         rotulo={`Código enviado para ${enviado.email}`}

@@ -2,14 +2,16 @@ import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import "./globals.css";
 
+// Mesma fonte do protótipo.
 const figtree = Figtree({
   variable: "--font-figtree",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {
   title: "Entre Sessões",
-  description: "Registro diário curto para quem faz acompanhamento e um resumo para o profissional antes de cada sessão.",
+  description: "O registro diário do paciente vira um resumo para o profissional antes de cada consulta.",
 };
 
 export const viewport: Viewport = {
@@ -20,8 +22,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${figtree.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+    <html lang="pt-BR" className={figtree.variable}>
+      <body>{children}</body>
     </html>
   );
 }

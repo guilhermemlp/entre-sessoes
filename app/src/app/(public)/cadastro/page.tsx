@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { CartaoDeAcesso } from "@/components/form";
 import { FormularioCadastro } from "./formulario";
 
@@ -8,7 +9,9 @@ export const metadata: Metadata = { title: "Criar conta · Entre Sessões" };
 export default function CadastroPage() {
   return (
     <CartaoDeAcesso titulo="Criar conta">
-      <FormularioCadastro />
+      <Suspense>
+        <FormularioCadastro />
+      </Suspense>
     </CartaoDeAcesso>
   );
 }

@@ -39,6 +39,12 @@ export async function proxy(request: NextRequest) {
     return ROTAS_PROTEGIDAS.some((p) => noCaminho(caminho, p)) ? irPara("/entrar") : response;
   }
 
+  // Logado chegando por um convite: vai direto para o consentimento.
+  const convite = request.nextUrl.searchParams.get("convite");
+  if (convite && /^[0-9a-f]{36}$/.test(convite) && ROTAS_DE_ACESSO.includes(caminho)) {
+    return irPara(`/convite/${convite}`);
+  }
+
   const ehPublica = ROTAS_DE_ACESSO.includes(caminho);
   const ehPainel = noCaminho(caminho, "/painel");
   if (ehPublica || ehPainel) {
