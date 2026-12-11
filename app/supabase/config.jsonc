@@ -328,6 +328,7 @@
     },
 
     // Configure logged in session timeouts.
+    // Desligado de propósito (D-020): a sessão dura até a pessoa sair. Manter assim também no projeto de produção.
     // "sessions": {
     //   // Force log out after the specified duration.
     //   "timebox": "24h",
