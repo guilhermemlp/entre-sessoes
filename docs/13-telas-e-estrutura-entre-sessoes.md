@@ -203,8 +203,8 @@ seção 11).
 ## 10. Decisões em aberto
 
 1. A pessoa pode usar o app sem profissional?
-2. Login: link por e-mail, senha ou os dois. (Decidido: a sessão fica
-   ativa até a pessoa sair, D-020.)
+2. Login: link por e-mail, senha ou os dois. (Decidido: o login só termina
+   quando a pessoa toca em "Sair da conta"; fechar o app não desloga, D-020.)
 3. O profissional vê a frase "algo marcou o dia?" por padrão ou só se o
    paciente permitir?
 4. Âncoras exatas das escalas do núcleo (doc 07, pendência 4).
