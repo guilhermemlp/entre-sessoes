@@ -23,7 +23,195 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "professional_profiles": {
+            "audit_logs": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"care_link_id": string | null,"created_at": string,"id": number,"patient_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"care_link_id"?: string | null,"created_at"?: string,"id"?: never,"patient_id"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"care_link_id"?: string | null,"created_at"?: string,"id"?: never,"patient_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "audit_logs_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "audit_logs_care_link_id_fkey"
+      columns: ["care_link_id"]
+isOneToOne: false
+      referencedRelation: "care_links"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "audit_logs_patient_id_fkey"
+      columns: ["patient_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"care_links": {
+                  Row: {
+                    "consent_version": string,"consented_at": string,"created_at": string,"ended_at": string | null,"id": string,"next_session_on": string | null,"next_session_time": string,"patient_id": string,"patient_name": string,"professional_id": string,"session_every_days": number,"status": Database["public"]['Enums']["link_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "consent_version": string,"consented_at"?: string,"created_at"?: string,"ended_at"?: string | null,"id"?: string,"next_session_on"?: string | null,"next_session_time"?: string,"patient_id": string,"patient_name": string,"professional_id": string,"session_every_days"?: number,"status"?: Database["public"]['Enums']["link_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "consent_version"?: string,"consented_at"?: string,"created_at"?: string,"ended_at"?: string | null,"id"?: string,"next_session_on"?: string | null,"next_session_time"?: string,"patient_id"?: string,"patient_name"?: string,"professional_id"?: string,"session_every_days"?: number,"status"?: Database["public"]['Enums']["link_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "care_links_patient_id_fkey"
+      columns: ["patient_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "care_links_professional_id_fkey"
+      columns: ["professional_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"daily_records": {
+                  Row: {
+                    "created_at": string,"id": string,"record_date": string,"timezone": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"record_date": string,"timezone"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"record_date"?: string,"timezone"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "daily_records_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"invites": {
+                  Row: {
+                    "canceled_at": string | null,"created_at": string,"expires_at": string,"id": string,"next_session_on": string | null,"patient_name": string,"professional_id": string,"question_ids": (string)[],"token": string,"used_at": string | null,"used_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "canceled_at"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"next_session_on"?: string | null,"patient_name": string,"professional_id": string,"question_ids"?: (string)[],"token"?: string,"used_at"?: string | null,"used_by"?: string | null
+                  }
+                  Update: {
+                    "canceled_at"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"next_session_on"?: string | null,"patient_name"?: string,"professional_id"?: string,"question_ids"?: (string)[],"token"?: string,"used_at"?: string | null,"used_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invites_professional_id_fkey"
+      columns: ["professional_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invites_used_by_fkey"
+      columns: ["used_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"link_questions": {
+                  Row: {
+                    "care_link_id": string,"disabled_at": string | null,"enabled_at": string,"variable_definition_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "care_link_id": string,"disabled_at"?: string | null,"enabled_at"?: string,"variable_definition_id": string
+                  }
+                  Update: {
+                    "care_link_id"?: string,"disabled_at"?: string | null,"enabled_at"?: string,"variable_definition_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "link_questions_care_link_id_fkey"
+      columns: ["care_link_id"]
+isOneToOne: false
+      referencedRelation: "care_links"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "link_questions_variable_definition_id_fkey"
+      columns: ["variable_definition_id"]
+isOneToOne: false
+      referencedRelation: "variable_definitions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"metric_entries": {
+                  Row: {
+                    "created_at": string,"daily_record_id": string,"scale_version_id": string,"updated_at": string,"user_id": string,"value_numeric": number,"variable_definition_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"daily_record_id": string,"scale_version_id": string,"updated_at"?: string,"user_id": string,"value_numeric": number,"variable_definition_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"daily_record_id"?: string,"scale_version_id"?: string,"updated_at"?: string,"user_id"?: string,"value_numeric"?: number,"variable_definition_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "metric_entries_daily_record_id_fkey"
+      columns: ["daily_record_id"]
+isOneToOne: false
+      referencedRelation: "daily_records"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "metric_entries_scale_version_id_fkey"
+      columns: ["scale_version_id"]
+isOneToOne: false
+      referencedRelation: "scale_versions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "metric_entries_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "metric_entries_variable_definition_id_fkey"
+      columns: ["variable_definition_id"]
+isOneToOne: false
+      referencedRelation: "variable_definitions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notes": {
+                  Row: {
+                    "body": string,"created_at": string,"id": string,"kind": Database["public"]['Enums']["note_kind"],"record_date": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["note_kind"],"record_date": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["note_kind"],"record_date"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notes_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"professional_profiles": {
                   Row: {
                     "council": string,"council_number": string,"council_state": string,"created_at": string,"id": string,"updated_at": string,"verified_at": string | null
                   }
@@ -57,18 +245,168 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"record_revisions": {
+                  Row: {
+                    "changed_at": string,"daily_record_id": string,"id": number,"previous_value": NonNullable<Json>,"table_name": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_at"?: string,"daily_record_id": string,"id"?: never,"previous_value": NonNullable<Json>,"table_name": string,"user_id": string
+                  }
+                  Update: {
+                    "changed_at"?: string,"daily_record_id"?: string,"id"?: never,"previous_value"?: NonNullable<Json>,"table_name"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "record_revisions_daily_record_id_fkey"
+      columns: ["daily_record_id"]
+isOneToOne: false
+      referencedRelation: "daily_records"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "record_revisions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"scale_versions": {
+                  Row: {
+                    "anchors": (string)[] | null,"high_label": string | null,"id": string,"label": string,"low_label": string | null,"short_label": string | null,"valid_from": string,"variable_definition_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anchors"?: (string)[] | null,"high_label"?: string | null,"id"?: string,"label": string,"low_label"?: string | null,"short_label"?: string | null,"valid_from"?: string,"variable_definition_id": string,"version": number
+                  }
+                  Update: {
+                    "anchors"?: (string)[] | null,"high_label"?: string | null,"id"?: string,"label"?: string,"low_label"?: string | null,"short_label"?: string | null,"valid_from"?: string,"variable_definition_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "scale_versions_variable_definition_id_fkey"
+      columns: ["variable_definition_id"]
+isOneToOne: false
+      referencedRelation: "variable_definitions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sessions": {
+                  Row: {
+                    "care_link_id": string,"created_at": string,"held_on": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "care_link_id": string,"created_at"?: string,"held_on": string,"id"?: string
+                  }
+                  Update: {
+                    "care_link_id"?: string,"created_at"?: string,"held_on"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sessions_care_link_id_fkey"
+      columns: ["care_link_id"]
+isOneToOne: false
+      referencedRelation: "care_links"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"share_grants": {
+                  Row: {
+                    "care_link_id": string,"category": Database["public"]['Enums']["share_category"],"granted_at": string,"id": string,"revoked_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "care_link_id": string,"category": Database["public"]['Enums']["share_category"],"granted_at"?: string,"id"?: string,"revoked_at"?: string | null
+                  }
+                  Update: {
+                    "care_link_id"?: string,"category"?: Database["public"]['Enums']["share_category"],"granted_at"?: string,"id"?: string,"revoked_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "share_grants_care_link_id_fkey"
+      columns: ["care_link_id"]
+isOneToOne: false
+      referencedRelation: "care_links"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"variable_definitions": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"current_version_id": string | null,"id": string,"is_core": boolean,"key": string,"kind": Database["public"]['Enums']["variable_kind"],"owner_id": string | null,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"current_version_id"?: string | null,"id"?: string,"is_core"?: boolean,"key": string,"kind": Database["public"]['Enums']["variable_kind"],"owner_id"?: string | null,"sort_order"?: number
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"current_version_id"?: string | null,"id"?: string,"is_core"?: boolean,"key"?: string,"kind"?: Database["public"]['Enums']["variable_kind"],"owner_id"?: string | null,"sort_order"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "variable_definitions_current_version_fk"
+      columns: ["current_version_id"]
+isOneToOne: false
+      referencedRelation: "scale_versions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "variable_definitions_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "become_professional":
+            "accept_invite":
+{ Args: { "p_consent_version": string,"p_token": string }; Returns: string
+                           },
+"become_professional":
 { Args: { "p_council": string,"p_number": string,"p_state": string }; Returns: undefined
+                           },
+"can_see_variable":
+{ Args: { "p_var": string }; Returns: boolean
+                           },
+"can_view":
+{ Args: { "p_category": Database["public"]['Enums']["share_category"],"p_patient": string }; Returns: boolean
+                           },
+"create_question":
+{ Args: { "p_kind": Database["public"]['Enums']["variable_kind"],"p_label": string }; Returns: string
+                           },
+"invite_info":
+{ Args: { "p_token": string }; Returns: {
+              "council": string,"patient_name": string,"professional_name": string,"status": string
+            }[]
+                           },
+"is_link_patient":
+{ Args: { "p_link": string }; Returns: boolean
+                           },
+"is_professional":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"kind_accepts":
+{ Args: { "k": Database["public"]['Enums']["variable_kind"],"v": number }; Returns: boolean
+                           },
+"log_summary_read":
+{ Args: { "p_link": string }; Returns: undefined
+                           },
+"owns_link":
+{ Args: { "p_link": string }; Returns: boolean
+                           },
+"rename_question":
+{ Args: { "p_label": string,"p_var": string }; Returns: undefined
+                           },
+"seed_default_questions":
+{ Args: { "p_owner": string }; Returns: undefined
                            }
           }
           Enums: {
-            "user_role": "patient"|"professional"
+            "link_status": "active"|"ended","note_kind": "session"|"private"|"day","share_category": "daily_records"|"session_notes"|"day_phrase","user_role": "patient"|"professional","variable_kind": "hours"|"scale3"|"scale5"|"yes_no"|"medication"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -188,7 +526,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "user_role": ["patient", "professional"]
+            "link_status": ["active", "ended"],"note_kind": ["session", "private", "day"],"share_category": ["daily_records", "session_notes", "day_phrase"],"user_role": ["patient", "professional"],"variable_kind": ["hours", "scale3", "scale5", "yes_no", "medication"]
           }
         }
 } as const
