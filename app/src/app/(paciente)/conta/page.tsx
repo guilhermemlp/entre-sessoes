@@ -1,36 +1,45 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BotaoSair } from "@/components/sair";
 import { usuarioAtual } from "@/lib/auth/usuario";
 
-// P8, por enquanto só dados de acesso e sair.
+export const metadata: Metadata = { title: "Conta · Entre Sessões" };
+
+// P8, por enquanto dados de acesso e sair. Serve também ao profissional (link no painel).
 export default function ContaPage() {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
-      <h1 className="text-3xl font-extrabold tracking-tight">Conta</h1>
-      <Suspense fallback={<div className="h-20 rounded-2xl bg-card" />}>
-        <Dados />
-      </Suspense>
-      <BotaoSair />
-      <Link href="/hoje" className="font-semibold text-brand underline-offset-4 hover:underline">
-        Voltar para Hoje
-      </Link>
-    </main>
+    <div className="pac">
+      <section className="ptab">
+        <h2 className="ptitle">Conta</h2>
+        <Suspense fallback={<div className="card" />}>
+          <Dados />
+        </Suspense>
+        <div className="card">
+          <BotaoSair />
+        </div>
+        <p className="help">
+          Precisa de ajuda agora? Ligue <b>188</b> (CVV, 24 h) ou <b>192</b> (SAMU).
+        </p>
+      </section>
+    </div>
   );
 }
 
 async function Dados() {
   const usuario = await usuarioAtual();
+  const voltar = usuario.papel === "professional" ? "/painel" : "/hoje";
   return (
-    <dl className="grid gap-3 rounded-2xl bg-card p-5">
-      <div>
-        <dt className="text-sm text-mute">Nome</dt>
-        <dd className="font-semibold">{usuario.nome ?? "Sem nome"}</dd>
+    <>
+      <div className="card">
+        <p className="hint">Nome</p>
+        <p style={{ fontWeight: 700 }}>{usuario.nome ?? "Sem nome"}</p>
+        <p className="hint" style={{ marginTop: 10 }}>E-mail</p>
+        <p style={{ fontWeight: 700 }}>{usuario.email}</p>
       </div>
-      <div>
-        <dt className="text-sm text-mute">E-mail</dt>
-        <dd className="font-semibold">{usuario.email}</dd>
-      </div>
-    </dl>
+      <Link href={voltar} className="link">
+        ← Voltar
+      </Link>
+    </>
   );
 }

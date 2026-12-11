@@ -1,23 +1,31 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import { usuarioAtual } from "@/lib/auth/usuario";
+import { Abas, Cabecalho, assuntosPendentes } from "@/components/paciente";
+import { carregarPaciente } from "@/lib/dados/paciente";
+import { Registro } from "./registro";
 
-// P5 provisória: o registro do dia chega no passo 3 do doc 13.
+export const metadata: Metadata = { title: "Entre Sessões — paciente" };
+
+// P5, aba "Registro" do app do paciente (prototipo/index.html).
 export default function HojePage() {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
-      <Suspense fallback={<h1 className="text-3xl font-extrabold tracking-tight">Olá</h1>}>
-        <Saudacao />
+    <div className="pac" aria-label="App do paciente">
+      <Suspense fallback={<section className="ptab" />}>
+        <Conteudo />
       </Suspense>
-      <p className="rounded-2xl bg-card p-5 text-mute">O registro do dia fica aqui. Em construção.</p>
-      <Link href="/conta" className="font-semibold text-brand underline-offset-4 hover:underline">
-        Conta
-      </Link>
-    </main>
+    </div>
   );
 }
 
-async function Saudacao() {
-  const usuario = await usuarioAtual();
-  return <h1 className="text-3xl font-extrabold tracking-tight">Olá{usuario.nome ? `, ${usuario.nome}` : ""}</h1>;
+async function Conteudo() {
+  const dados = await carregarPaciente();
+  return (
+    <>
+      <section className="ptab">
+        <Cabecalho dados={dados} />
+        <Registro dados={dados} />
+      </section>
+      <Abas atual="reg" pendentes={assuntosPendentes(dados)} />
+    </>
+  );
 }

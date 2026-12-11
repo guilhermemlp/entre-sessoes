@@ -1,0 +1,132 @@
+import { io } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { hojeNoFuso, somar, DIAS_PARA_TRAS, type DataISO } from "@/lib/datas";
+
+// Tudo o que o app do paciente mostra, lido com a sessão dele (RLS).
+
+export type Pergunta = {
+  id: string;
+  key: string;
+  tipo: "hours" | "scale3" | "scale5" | "yes_no" | "medication";
+  label: string;
+  short: string | null;
+  lo: string | null;
+  hi: string | null;
+  anchors: string[] | null;
+};
+
+export type DiaRegistrado = { v: Record<string, number>; frase: string; em: DataISO };
+
+export type Nota = { id: string; date: DataISO; text: string; priv: boolean };
+
+export type DadosPaciente = {
+  nome: string | null;
+  hoje: DataISO;
+  hora: number;
+  sessao: { data: DataISO | null; hora: string; ultima: DataISO | null } | null;
+  nucleo: Record<"sono" | "acordou" | "humor" | "energia" | "ansiedade" | "remedio", Pergunta>;
+  extras: Pergunta[];
+  registros: Record<DataISO, DiaRegistrado>;
+  notas: Nota[];
+};
+
+export const SELECT_PERGUNTA =
+  "id, key, kind, is_core, sort_order, archived_at, owner_id, scale_versions!variable_definitions_current_version_fk(label, short_label, low_label, high_label, anchors)";
+
+export type LinhaPergunta = {
+  id: string;
+  key: string;
+  kind: Pergunta["tipo"];
+  is_core: boolean;
+  sort_order: number;
+  archived_at: string | null;
+  owner_id: string | null;
+  scale_versions: { label: string; short_label: string | null; low_label: string | null; high_label: string | null; anchors: string[] | null } | null;
+};
+
+export const paraPergunta = (v: LinhaPergunta): Pergunta => ({
+  id: v.id,
+  key: v.key,
+  tipo: v.kind,
+  label: v.scale_versions?.label ?? v.key,
+  short: v.scale_versions?.short_label ?? null,
+  lo: v.scale_versions?.low_label ?? null,
+  hi: v.scale_versions?.high_label ?? null,
+  anchors: v.scale_versions?.anchors ?? null,
+});
+
+export async function carregarPaciente(): Promise<DadosPaciente> {
+  await io();
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  const uid = auth?.claims.sub;
+  if (!uid) redirect("/entrar");
+
+  const { data: perfil } = await supabase.from("profiles").select("display_name, timezone").eq("id", uid).single();
+  const timezone = perfil?.timezone ?? "America/Sao_Paulo";
+  const agora = new Date();
+  const hoje = hojeNoFuso(timezone, agora);
+  const hora = Number(new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "numeric", hourCycle: "h23" }).format(agora));
+  const inicio = somar(-DIAS_PARA_TRAS, hoje);
+
+  const [{ data: vinculo }, { data: perguntas }, { data: dias }, { data: frases }, { data: notas }] = await Promise.all([
+    supabase
+      .from("care_links")
+      .select("id, next_session_on, next_session_time, sessions(held_on), link_questions(variable_definition_id, disabled_at)")
+      .eq("patient_id", uid)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase.from("variable_definitions").select(SELECT_PERGUNTA).order("sort_order"),
+    supabase
+      .from("daily_records")
+      .select("record_date, created_at, metric_entries(variable_definition_id, value_numeric)")
+      .eq("user_id", uid)
+      .gte("record_date", inicio),
+    supabase.from("notes").select("record_date, body").eq("user_id", uid).eq("kind", "day").gte("record_date", inicio),
+    supabase
+      .from("notes")
+      .select("id, record_date, body, kind, created_at")
+      .eq("user_id", uid)
+      .in("kind", ["session", "private"])
+      .order("record_date", { ascending: false })
+      .order("created_at", { ascending: false }),
+  ]);
+
+  const linhas = (perguntas ?? []) as unknown as LinhaPergunta[];
+  const nucleo = Object.fromEntries(
+    linhas.filter((v) => v.is_core).map((v) => [v.key, paraPergunta(v)]),
+  ) as DadosPaciente["nucleo"];
+  // Extras: as que o profissional marcou para esta pessoa e que não foram removidas da lista dele.
+  const ativas = new Set((vinculo?.link_questions ?? []).filter((q) => !q.disabled_at).map((q) => q.variable_definition_id));
+  const extras = linhas.filter((v) => !v.is_core && !v.archived_at && ativas.has(v.id)).map(paraPergunta);
+
+  const emLocal = (ts: string) => hojeNoFuso(timezone, new Date(ts));
+  const registros: Record<DataISO, DiaRegistrado> = {};
+  for (const d of dias ?? []) {
+    registros[d.record_date] = {
+      v: Object.fromEntries(d.metric_entries.map((m) => [m.variable_definition_id, m.value_numeric])),
+      frase: "",
+      em: emLocal(d.created_at),
+    };
+  }
+  for (const f of frases ?? []) {
+    registros[f.record_date] ??= { v: {}, frase: "", em: f.record_date };
+    registros[f.record_date].frase = f.body;
+  }
+
+  const ultima = (vinculo?.sessions ?? []).map((s) => s.held_on).sort().at(-1) ?? null;
+
+  return {
+    nome: perfil?.display_name ?? null,
+    hoje,
+    hora,
+    sessao: vinculo ? { data: vinculo.next_session_on, hora: vinculo.next_session_time.slice(0, 5), ultima } : null,
+    nucleo,
+    extras,
+    registros,
+    notas: (notas ?? []).map((n) => ({ id: n.id, date: n.record_date, text: n.body, priv: n.kind === "private" })),
+  };
+}
