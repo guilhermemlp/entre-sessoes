@@ -1,7 +1,8 @@
 import { sairDaConta } from "@/lib/auth/acoes";
+import type { Usuario } from "@/lib/auth/usuario";
 
 // Único jeito de encerrar o login (D-020). Vale só para este aparelho.
-export function BotaoSair() {
+function BotaoSair() {
   return (
     <form action={sairDaConta}>
       <button className="ghost" style={{ width: "100%" }}>
@@ -11,5 +12,19 @@ export function BotaoSair() {
         Você continua conectado nos outros aparelhos.
       </p>
     </form>
+  );
+}
+
+// Dados de acesso e sair da conta: o mesmo cartão no Perfil do paciente e no do profissional.
+export function Acesso({ usuario }: { usuario: Usuario }) {
+  return (
+    <div className="card">
+      <h3>Acesso</h3>
+      <p>{usuario.nome ?? "Sem nome"}</p>
+      <p className="hint" style={{ marginBottom: 14, overflowWrap: "anywhere" }}>
+        {usuario.email}
+      </p>
+      <BotaoSair />
+    </div>
   );
 }

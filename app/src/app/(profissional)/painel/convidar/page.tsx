@@ -9,7 +9,7 @@ export default function ConvidarPage() {
   return (
     <>
       <Link href="/painel" className="back">
-        ← Pacientes
+        ← Início
       </Link>
       <Suspense fallback={<EsqueletoBloco />}>
         <Conteudo />

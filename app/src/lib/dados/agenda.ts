@@ -2,18 +2,13 @@ import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { depoisDeCancelar, paraSerie, previstas, segunda, type Horario, type Serie } from "@/lib/agenda";
+import { desdeASessao, diaDoTopo, type ItemDoDia } from "@/lib/inicio";
 import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
 import { createClient } from "@/lib/supabase/server";
-import { contexto } from "./profissional";
+import { carregarDiasDeAssuntos, carregarDiasRegistrados, contexto, exigir, ultimaSessao } from "./profissional";
 
 const COLUNAS =
-  "id, patient_name, status, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, sessions(held_on), session_requests(id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at)";
-
-// Uma agenda vazia por erro de leitura faria alguém perder a sessão: erro sempre aparece como erro.
-function exigir<T>({ data, error }: { data: T | null; error: { code: string } | null }): T {
-  if (error || data === null) throw new Error("agenda não carregou", { cause: error?.code });
-  return data;
-}
+  "id, patient_id, patient_name, status, consented_at, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, sessions(held_on), session_requests(id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at)";
 
 const horario = (data: string, hora: string): Horario => ({ data, hora: hora.slice(0, 5) });
 
@@ -146,7 +141,7 @@ export const carregarPedidos = cache(async (): Promise<Pedido[]> => {
     });
 });
 
-export type ItemDaSemana = { linkId: string; nome: string; hora: string | null; tipo: "marcada" | "prevista" | "feita" };
+export type ItemDaSemana = ItemDoDia;
 
 const SEMANA = /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
@@ -171,4 +166,32 @@ export async function carregarSemana(pedida: string | undefined) {
     itens: (itens.get(data) ?? []).sort((a, b) => (a.hora ?? "").localeCompare(b.hora ?? "") || a.nome.localeCompare(b.nome)),
   }));
   return { hoje, inicio, fim, dias };
+}
+
+// Topo do início: as sessões de hoje (ou do próximo dia com sessão) e o que chegou desde a última.
+export async function carregarDiaDoTopo() {
+  const [{ hoje, timezone }, vinculos] = await Promise.all([contexto(), carregarVinculos()]);
+  const dia = diaDoTopo(
+    vinculos.map((v) => ({ linkId: v.id, nome: v.patient_name, serie: paraSerie(v), feitas: v.sessions.map((s) => s.held_on) })),
+    hoje,
+  );
+  if (!dia) return null;
+  const doDia = new Map(
+    vinculos
+      .filter((v) => dia.itens.some((i) => i.linkId === v.id))
+      .map((v) => {
+        const aceite = hojeNoFuso(timezone, new Date(v.consented_at));
+        return [v.id, { paciente: v.patient_id, ultima: ultimaSessao(v.sessions.map((s) => s.held_on), aceite) }];
+      }),
+  );
+  const ids = [...new Set([...doDia.values()].map((d) => d.paciente))];
+  const desde = [...doDia.values()].map((d) => d.ultima).sort()[0];
+  const [registros, assuntos] = await Promise.all([carregarDiasRegistrados(ids, desde), carregarDiasDeAssuntos(ids, desde)]);
+  return {
+    data: dia.data,
+    itens: dia.itens.map((i) => {
+      const { paciente, ultima } = doDia.get(i.linkId)!;
+      return { ...i, ...desdeASessao(registros.get(paciente) ?? [], assuntos.get(paciente) ?? [], ultima, hoje) };
+    }),
+  };
 }

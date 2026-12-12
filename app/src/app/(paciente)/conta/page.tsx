@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EsqueletoPaciente } from "@/components/esqueleto";
 import { Abas, assuntosPendentes } from "@/components/paciente";
-import { BotaoSair } from "@/components/sair";
-import { usuarioAtual, type Usuario } from "@/lib/auth/usuario";
+import { Acesso } from "@/components/sair";
+import { usuarioAtual } from "@/lib/auth/usuario";
 import { carregarPaciente } from "@/lib/dados/paciente";
 import { carregarVinculos, type Vinculo } from "@/lib/dados/privacidade";
 import { fmt } from "@/lib/datas";
@@ -12,7 +12,7 @@ import { Encerrar, Excluir } from "./privacidade";
 
 export const metadata: Metadata = { title: "Perfil · Entre Sessões" };
 
-// Perfil e privacidade do paciente. Para o profissional (link no painel), só os dados de acesso e sair.
+// Perfil e privacidade do paciente. O do profissional fica em /painel/perfil.
 export default function ContaPage() {
   return (
     <div className="pac">
@@ -25,17 +25,7 @@ export default function ContaPage() {
 
 async function Conteudo() {
   const usuario = await usuarioAtual();
-  if (usuario.papel === "professional") {
-    return (
-      <section className="ptab">
-        <h2 className="ptitle">Conta</h2>
-        <Acesso usuario={usuario} />
-        <Link href="/painel" className="link">
-          ← Voltar ao painel
-        </Link>
-      </section>
-    );
-  }
+  if (usuario.papel === "professional") redirect("/painel/perfil");
 
   const [dados, vinculos] = await Promise.all([carregarPaciente(), carregarVinculos()]);
   const ativos = vinculos.filter((v) => v.ativo);
@@ -115,19 +105,6 @@ function Compartilhado({ v }: { v: Vinculo }) {
       </p>
       <p className="hint">Vê seus registros diários, a frase do dia e as anotações “para a sessão”. Não vê as “só para mim”.</p>
       <Encerrar vinculo={v.id} profissional={v.profissional} />
-    </div>
-  );
-}
-
-function Acesso({ usuario }: { usuario: Usuario }) {
-  return (
-    <div className="card">
-      <h3>Acesso</h3>
-      <p>{usuario.nome ?? "Sem nome"}</p>
-      <p className="hint" style={{ marginBottom: 14, overflowWrap: "anywhere" }}>
-        {usuario.email}
-      </p>
-      <BotaoSair />
     </div>
   );
 }

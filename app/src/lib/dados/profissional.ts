@@ -4,12 +4,30 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
 import { paraSerie, type Serie } from "@/lib/agenda";
+import { motivosParaOlhar, type Motivo } from "@/lib/inicio";
 import type { Dia, Extra, Remedio } from "@/lib/resumo";
 import { SELECT_PERGUNTA, paraPergunta, type LinhaPergunta, type Pergunta } from "./paciente";
 
 // Dados do painel do profissional, lidos com a sessão dele: a RLS só entrega o que o paciente compartilhou.
 
-export type PacienteNaLista = { id: string; nome: string; proxima: DataISO | null; n: number };
+export type PacienteNaLista = { id: string; nome: string; proxima: DataISO | null; hora: string; n: number; olhar: Motivo[] };
+
+// Um painel vazio por erro de leitura esconderia pacientes e sessões: erro sempre aparece como erro.
+export function exigir<T>({ data, error }: { data: T | null; error: { code: string } | null }): T {
+  if (error || data === null) throw new Error("os dados não carregaram", { cause: error?.code });
+  return data;
+}
+
+// O banco entrega no máximo 1.000 linhas por vez (supabase/config.jsonc): lê página por página.
+const PAGINA = 1000;
+async function todas<T>(pagina: (de: number, ate: number) => PromiseLike<{ data: T[] | null; error: { code: string } | null }>) {
+  const linhas: T[] = [];
+  for (;;) {
+    const p = exigir(await pagina(linhas.length, linhas.length + PAGINA - 1));
+    linhas.push(...p);
+    if (p.length < PAGINA) return linhas;
+  }
+}
 
 export const contexto = cache(async () => {
   await io();
@@ -23,23 +41,77 @@ export const contexto = cache(async () => {
   return { supabase, uid, nome: perfil.display_name, timezone, hoje: hojeNoFuso(timezone) };
 });
 
+// Dias com registro de cada paciente, de `desde` até hoje, em ordem de data.
+export async function carregarDiasRegistrados(pacientes: string[], desde: DataISO) {
+  const { supabase } = await contexto();
+  const porPaciente = new Map<string, DataISO[]>(pacientes.map((id) => [id, []]));
+  if (!pacientes.length) return porPaciente;
+  const linhas = await todas((de, ate) =>
+    supabase
+      .from("daily_records")
+      .select("user_id, record_date")
+      .in("user_id", pacientes)
+      .gte("record_date", desde)
+      .order("record_date")
+      .order("user_id")
+      .range(de, ate),
+  );
+  for (const l of linhas) porPaciente.get(l.user_id)?.push(l.record_date);
+  return porPaciente;
+}
+
+// Dias em que cada paciente anotou um assunto para a sessão. Só as datas: o texto fica no resumo, que registra a leitura.
+export async function carregarDiasDeAssuntos(pacientes: string[], desde: DataISO) {
+  const { supabase } = await contexto();
+  const porPaciente = new Map<string, DataISO[]>(pacientes.map((id) => [id, []]));
+  if (!pacientes.length) return porPaciente;
+  const linhas = await todas((de, ate) =>
+    supabase
+      .from("notes")
+      .select("user_id, record_date")
+      .eq("kind", "session")
+      .in("user_id", pacientes)
+      .gte("record_date", desde)
+      .order("record_date")
+      .order("id")
+      .range(de, ate),
+  );
+  for (const l of linhas) porPaciente.get(l.user_id)?.push(l.record_date);
+  return porPaciente;
+}
+
+// Última sessão feita. Sem nenhuma ainda, o período começa no dia do aceite do convite.
+export const ultimaSessao = (feitas: DataISO[], aceite: DataISO) => [...feitas].sort().at(-1) ?? somar(-1, aceite);
+
 // R2: lista ordenada pela próxima sessão, com adesão nos últimos 28 dias.
 export const carregarLista = cache(async () => {
-  const { supabase, uid, nome, hoje } = await contexto();
+  const { supabase, uid, nome, hoje, timezone } = await contexto();
   const desde = somar(-27, hoje);
-  const { data: vinculos } = await supabase
-    .from("care_links")
-    .select("id, patient_id, patient_name, next_session_on")
-    .eq("professional_id", uid)
-    .eq("status", "active");
-  const ids = (vinculos ?? []).map((v) => v.patient_id);
-  const { data: dias } = ids.length
-    ? await supabase.from("daily_records").select("user_id").in("user_id", ids).gte("record_date", desde)
-    : { data: [] };
-  const conta = new Map<string, number>();
-  for (const d of dias ?? []) conta.set(d.user_id, (conta.get(d.user_id) ?? 0) + 1);
-  const pacientes: PacienteNaLista[] = (vinculos ?? [])
-    .map((v) => ({ id: v.id, nome: v.patient_name, proxima: v.next_session_on, n: conta.get(v.patient_id) ?? 0 }))
+  const vinculos = exigir(
+    await supabase
+      .from("care_links")
+      .select("id, patient_id, patient_name, next_session_on, next_session_time, consented_at")
+      .eq("professional_id", uid)
+      .eq("status", "active"),
+  );
+  const registrados = await carregarDiasRegistrados(
+    vinculos.map((v) => v.patient_id),
+    desde,
+  );
+  const pacientes: PacienteNaLista[] = vinculos
+    .map((v) => ({
+      id: v.id,
+      nome: v.patient_name,
+      proxima: v.next_session_on,
+      hora: v.next_session_time.slice(0, 5),
+      n: registrados.get(v.patient_id)?.length ?? 0,
+      olhar: motivosParaOlhar({
+        proxima: v.next_session_on,
+        ultimoRegistro: registrados.get(v.patient_id)?.at(-1) ?? null,
+        aceite: hojeNoFuso(timezone, new Date(v.consented_at)),
+        hoje,
+      }),
+    }))
     .sort((a, b) => (a.proxima ?? "9999").localeCompare(b.proxima ?? "9999"));
   return { nome, hoje, pacientes };
 });
@@ -109,8 +181,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
   if (!v) notFound();
 
   const feitas = v.sessions.map((s) => s.held_on).sort();
-  // Sem sessão feita ainda: o período começa no dia do aceite do convite.
-  const ultima = feitas.at(-1) ?? somar(-1, hojeNoFuso(timezone, new Date(v.consented_at)));
+  const ultima = ultimaSessao(feitas, hojeNoFuso(timezone, new Date(v.consented_at)));
   const inicio = [somar(-27, hoje), somar(-14, ultima)].sort()[0];
 
   const [{ data: nucleo }, biblioteca, { data: dias }, { data: notas }] = await Promise.all([

@@ -1,33 +1,41 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { AtualizarAoVoltar } from "@/components/atualizar";
 import { EsqueletoBloco } from "@/components/esqueleto";
 import { CartaoPedido } from "@/components/pedido";
-import { carregarPedidos } from "@/lib/dados/agenda";
+import { FaixaSemana } from "@/components/semana";
+import { carregarDiaDoTopo, carregarPedidos, carregarSemana } from "@/lib/dados/agenda";
 import { carregarConvites, carregarEncerrados, carregarLista } from "@/lib/dados/profissional";
-import { fmt } from "@/lib/datas";
+import { cap, fmt, rel } from "@/lib/datas";
 
-// R2: no computador, a lista fica na lateral e aqui vai a orientação; no celular, a lista ocupa a tela.
+const assuntos = (n: number) => (n === 0 ? "nenhum assunto anotado" : n === 1 ? "1 assunto anotado" : `${n} assuntos anotados`);
+
+// R2: o que o profissional precisa antes da próxima sessão. A lista de pacientes fica na lateral; no celular, embaixo.
 export default function PainelPage() {
   return (
-    <Suspense fallback={<EsqueletoBloco />}>
-      <Inicio />
-    </Suspense>
+    <>
+      <AtualizarAoVoltar />
+      <Suspense fallback={<EsqueletoBloco />}>
+        <Inicio />
+      </Suspense>
+    </>
   );
 }
 
 async function Inicio() {
-  const [{ pacientes, nome }, convites, encerrados, pedidos] = await Promise.all([
+  const [{ pacientes, nome, hoje }, convites, encerrados, pedidos, semana, dia] = await Promise.all([
     carregarLista(),
     carregarConvites(),
     carregarEncerrados(),
     carregarPedidos(),
+    carregarSemana(undefined),
+    carregarDiaDoTopo(),
   ]);
+  const olhar = pacientes.filter((p) => p.olhar.length > 0);
   return (
     <div className="vazio-painel">
       <h3 style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.1 }}>{nome ? `Olá, ${nome}` : "Painel"}</h3>
-      {pacientes.length ? (
-        <p className="hint">Escolha um paciente na lista para ver o resumo antes da sessão.</p>
-      ) : (
+      {pacientes.length === 0 && (
         <div className="blk">
           <h4>Nenhum paciente ainda</h4>
           <p className="hint" style={{ marginBottom: 12 }}>
@@ -39,9 +47,75 @@ async function Inicio() {
           </Link>
         </div>
       )}
-      {pedidos.map((p) => (
-        <CartaoPedido key={p.id} p={p} />
-      ))}
+      {pedidos.length > 0 && (
+        <section className="larga pedidos">
+          <h4>
+            Pedidos de mudança<span className="count">{pedidos.length}</span>
+          </h4>
+          {pedidos.map((p) => (
+            <CartaoPedido key={p.id} p={p} />
+          ))}
+        </section>
+      )}
+      {pacientes.length > 0 && (
+        <>
+          <section className="blk larga">
+            <h4>
+              {!dia || dia.data === hoje ? "Hoje" : dia.itens.length === 1 ? "Próxima sessão" : "Próximas sessões"}
+              {dia && <small>{dia.data === hoje ? fmt(hoje) : `${fmt(dia.data)}, ${rel(dia.data, hoje)}`}</small>}
+            </h4>
+            {dia ? (
+              <ul className="linhas">
+                {dia.itens.map((i) => (
+                  <li key={`${i.linkId}-${i.tipo}`}>
+                    <Link href={`/painel/pacientes/${i.linkId}`}>
+                      <b className="hora">{i.hora ?? "Feita"}</b>
+                      <span className="quem">
+                        <b>{i.nome}</b>
+                        {i.tipo === "prevista" && <small>prevista</small>}
+                      </span>
+                      <span className="fatos">
+                        {i.tipo === "feita"
+                          ? "Sessão de hoje concluída"
+                          : `Registrou ${i.registros} de ${i.dias} ${i.dias === 1 ? "dia" : "dias"} · ${assuntos(i.assuntos)}`}
+                      </span>
+                      <span className="ver">Ver resumo</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="empty">Nenhuma sessão marcada.</p>
+            )}
+          </section>
+          <section className="blk">
+            <h4>
+              Sessões desta semana
+              <Link href="/painel/agenda" className="alink">
+                Ver agenda
+              </Link>
+            </h4>
+            <FaixaSemana dias={semana.dias} hoje={hoje} />
+          </section>
+          {olhar.length > 0 && (
+            <section className="blk">
+              <h4>
+                Para olhar<small>{olhar.length}</small>
+              </h4>
+              <ul className="linhas curtas">
+                {olhar.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/painel/pacientes/${p.id}${p.olhar[0].tipo === "sessao" ? "/sessoes" : ""}`}>
+                      <b>{p.nome}</b>
+                      <span className="fatos">{cap(p.olhar.map((m) => m.texto).join(" · "))}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
       {convites.length > 0 && (
         <div className="blk">
           <h4>

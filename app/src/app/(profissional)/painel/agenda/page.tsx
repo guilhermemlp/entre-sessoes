@@ -1,21 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { AtualizarAoVoltar } from "@/components/atualizar";
 import { EsqueletoBloco } from "@/components/esqueleto";
 import { CartaoPedido } from "@/components/pedido";
+import { GradeSemana } from "@/components/semana";
 import { carregarPedidos, carregarSemana } from "@/lib/dados/agenda";
-import { dm, fmt, somar } from "@/lib/datas";
+import { dm, somar } from "@/lib/datas";
 
 export const metadata: Metadata = { title: "Agenda · Entre Sessões" };
-
-const ROTULO = { marcada: "", prevista: "prevista", feita: "feita" };
 
 export default function AgendaPage({ searchParams }: PageProps<"/painel/agenda">) {
   return (
     <>
       <Link href="/painel" className="back">
-        ← Pacientes
+        ← Início
       </Link>
+      <AtualizarAoVoltar />
       <Suspense fallback={<EsqueletoBloco altura={360} />}>
         <Semana searchParams={searchParams} />
       </Suspense>
@@ -55,24 +56,7 @@ async function Semana({ searchParams }: Pick<PageProps<"/painel/agenda">, "searc
       {pedidos.map((p) => (
         <CartaoPedido key={p.id} p={p} />
       ))}
-      <ol className="semana">
-        {s.dias.map((d) => (
-          <li key={d.data} className={d.data === s.hoje ? "hoje" : undefined}>
-            <h4>
-              {fmt(d.data)}
-              {d.data === s.hoje && <small>hoje</small>}
-            </h4>
-            {d.itens.length === 0 && <p className="empty">Livre</p>}
-            {d.itens.map((i) => (
-              <Link key={`${i.linkId}-${i.tipo}`} href={`/painel/pacientes/${i.linkId}`} className={`compromisso ${i.tipo}`}>
-                {i.hora && <b>{i.hora}</b>}
-                <span>{i.nome}</span>
-                {ROTULO[i.tipo] && <small>{ROTULO[i.tipo]}</small>}
-              </Link>
-            ))}
-          </li>
-        ))}
-      </ol>
+      <GradeSemana dias={s.dias} hoje={s.hoje} />
       <p className="note">
         “Prevista” vem da repetição de cada paciente e é confirmada quando você marca a sessão anterior como feita.
       </p>

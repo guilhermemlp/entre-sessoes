@@ -82,7 +82,7 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, child
   return (
     <>
       <Link href="/painel" className="back">
-        ← Pacientes
+        ← Início
       </Link>
       <div className="shead">
         <div className="who">
