@@ -5,7 +5,9 @@ import { AtualizarAoVoltar } from "@/components/atualizar";
 import { EsqueletoBloco } from "@/components/esqueleto";
 import { CartaoPedido } from "@/components/pedido";
 import { GradeSemana, ListaDeDias } from "@/components/semana";
+import { NaoCarregou } from "@/components/tentar";
 import { carregarPedidos, carregarPeriodo, type Modo } from "@/lib/dados/agenda";
+import { opcional } from "@/lib/dados/opcional";
 import { dm, fmt, somar } from "@/lib/datas";
 
 export const metadata: Metadata = { title: "Agenda · Entre Sessões" };
@@ -36,7 +38,7 @@ export default function AgendaPage({ searchParams }: PageProps<"/painel/agenda">
 async function Periodo({ searchParams }: Pick<PageProps<"/painel/agenda">, "searchParams">) {
   const q = await searchParams;
   const modo: Modo = q.ver === "dia" || q.ver === "lista" ? q.ver : "semana";
-  const [pedidos, a] = await Promise.all([carregarPedidos(), carregarPeriodo(modo, typeof q.de === "string" ? q.de : undefined)]);
+  const [pedidos, a] = await Promise.all([opcional(carregarPedidos()), carregarPeriodo(modo, typeof q.de === "string" ? q.de : undefined)]);
   const atual = a.hoje >= a.inicio && a.hoje <= a.fim;
   const ir = (m: Modo, de?: string) => `/painel/agenda?ver=${m}${de ? `&de=${de}` : ""}`;
 
@@ -44,9 +46,15 @@ async function Periodo({ searchParams }: Pick<PageProps<"/painel/agenda">, "sear
     <>
       <section className="pedidos-area" aria-labelledby="t-pedidos">
         <h3 id="t-pedidos">
-          Pedidos de alteração{pedidos.length > 0 && <span className="count">{pedidos.length}</span>}
+          Pedidos de alteração{!!pedidos?.length && <span className="count">{pedidos.length}</span>}
         </h3>
-        {pedidos.length ? pedidos.map((p) => <CartaoPedido key={p.id} p={p} />) : <p className="empty">Nenhum pedido aguardando resposta.</p>}
+        {!pedidos ? (
+          <NaoCarregou oQue="os pedidos de alteração" />
+        ) : pedidos.length ? (
+          pedidos.map((p) => <CartaoPedido key={p.id} p={p} />)
+        ) : (
+          <p className="empty">Nenhum pedido aguardando resposta.</p>
+        )}
       </section>
 
       <div className="barra-agenda">

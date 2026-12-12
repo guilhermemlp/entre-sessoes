@@ -2,8 +2,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AtualizarAoVoltar } from "@/components/atualizar";
 import { EsqueletoBloco } from "@/components/esqueleto";
+import { NaoCarregou } from "@/components/tentar";
 import { carregarDiaDoTopo, carregarPedidos } from "@/lib/dados/agenda";
 import { contarNaoLidas } from "@/lib/dados/mensagens";
+import { opcional } from "@/lib/dados/opcional";
 import { carregarConvites, carregarEncerrados, carregarLista } from "@/lib/dados/profissional";
 import { fmt, parse } from "@/lib/datas";
 import { semProximaSessao, situacaoDaSessao } from "@/lib/pacientes";
@@ -24,30 +26,38 @@ export default function PainelPage() {
 }
 
 async function Inicio() {
-  const [{ pacientes, hoje }, convites, encerrados, pedidos, dia, naoLidas] = await Promise.all([
+  // A lista de pacientes é o centro da tela; o resto pode falhar sem levar o painel junto.
+  const [{ pacientes, hoje }, convites, encerrados, pedidos, agenda, naoLidas] = await Promise.all([
     carregarLista(),
-    carregarConvites(),
-    carregarEncerrados(),
-    carregarPedidos(),
-    carregarDiaDoTopo(),
-    contarNaoLidas(),
+    opcional(carregarConvites()),
+    opcional(carregarEncerrados()),
+    opcional(carregarPedidos()),
+    opcional(carregarDiaDoTopo().then((dia) => ({ dia }))),
+    opcional(contarNaoLidas()),
   ]);
+  const dia = agenda?.dia ?? null;
   const deHoje = dia?.data === hoje ? dia.itens : [];
-  const mensagens = pacientes.reduce((t, p) => t + (naoLidas[p.id] ?? 0), 0);
+  const mensagens = naoLidas && pacientes.reduce((t, p) => t + (naoLidas[p.id] ?? 0), 0);
+  const faltou = [
+    !pedidos && "os pedidos de alteração",
+    !naoLidas && "as mensagens não lidas",
+    !convites && "os convites",
+    !encerrados && "os compartilhamentos encerrados",
+  ].filter((f) => !!f);
   const semProxima = pacientes.filter((p) => semProximaSessao(p, hoje)).length;
-  const comPedido = new Set(pedidos.filter((p) => p.de.data === hoje).map((p) => p.linkId));
+  const comPedido = new Set((pedidos ?? []).filter((p) => p.de.data === hoje).map((p) => p.linkId));
 
   const indicadores = [
-    { nome: "Sessões hoje", n: deHoje.length, legenda: "Na agenda", href: "/painel/agenda" },
-    { nome: "Solicitações", n: pedidos.length, legenda: "Aguardando resposta", href: "/painel/agenda" },
+    { nome: "Sessões hoje", n: agenda ? deHoje.length : null, legenda: "Na agenda", href: "/painel/agenda" },
+    { nome: "Solicitações", n: pedidos?.length ?? null, legenda: "Aguardando resposta", href: "/painel/agenda" },
     { nome: "Mensagens", n: mensagens, legenda: "Não lidas", href: "/painel/pacientes?naoLidas=1" },
     { nome: "Sem próxima sessão", n: semProxima, legenda: "Revisar agenda", href: "/painel/pacientes?sessao=sem", atencao: semProxima > 0 },
   ];
   const pendencias = [
-    pedidos.length > 0 && { texto: plural(pedidos.length, "pedido de alteração", "pedidos de alteração"), area: "Agenda", href: "/painel/agenda" },
-    mensagens > 0 && { texto: plural(mensagens, "mensagem não lida", "mensagens não lidas"), area: "Comunicação", href: "/painel/pacientes?naoLidas=1" },
-    convites.length > 0 && { texto: plural(convites.length, "convite aguardando aceite", "convites aguardando aceite"), area: "Vínculos", href: "/painel/convidar" },
-    encerrados.length > 0 && {
+    !!pedidos?.length && { texto: plural(pedidos.length, "pedido de alteração", "pedidos de alteração"), area: "Agenda", href: "/painel/agenda" },
+    !!mensagens && { texto: plural(mensagens, "mensagem não lida", "mensagens não lidas"), area: "Comunicação", href: "/painel/pacientes?naoLidas=1" },
+    !!convites?.length && { texto: plural(convites.length, "convite aguardando aceite", "convites aguardando aceite"), area: "Vínculos", href: "/painel/convidar" },
+    !!encerrados?.length && {
       texto: plural(encerrados.length, "compartilhamento encerrado pelo paciente", "compartilhamentos encerrados pelo paciente"),
       area: "Vínculos, nos últimos 30 dias",
       href: "/painel/pacientes?vinculo=encerrados",
@@ -82,8 +92,8 @@ async function Inicio() {
           <li key={i.nome}>
             <Link href={i.href}>
               <span>{i.nome}</span>
-              <b>{i.n}</b>
-              <small className={i.atencao ? "up" : undefined}>{i.legenda}</small>
+              <b>{i.n ?? "—"}</b>
+              <small className={i.atencao ? "up" : undefined}>{i.n === null ? "Não carregou" : i.legenda}</small>
             </Link>
           </li>
         ))}
@@ -97,7 +107,9 @@ async function Inicio() {
               Ver agenda
             </Link>
           </div>
-          {deHoje.length ? (
+          {!agenda ? (
+            <NaoCarregou oQue="a agenda de hoje" />
+          ) : deHoje.length ? (
             <ul className="dia-lista">
               {deHoje.map((i) => (
                 <li key={`${i.linkId}-${i.tipo}`}>
@@ -131,6 +143,7 @@ async function Inicio() {
         <div>
           <section className="blk" aria-labelledby="t-pend">
             <h3 id="t-pend">Pendências operacionais</h3>
+            {faltou.length > 0 && <NaoCarregou oQue={faltou.join(", ")} />}
             {pendencias.length ? (
               <ul className="pendencias">
                 {pendencias.map((p) => (
@@ -143,7 +156,7 @@ async function Inicio() {
                 ))}
               </ul>
             ) : (
-              <p className="empty">Nada pendente.</p>
+              faltou.length === 0 && <p className="empty">Nada pendente.</p>
             )}
           </section>
           <section className="blk" aria-labelledby="t-acomp">
