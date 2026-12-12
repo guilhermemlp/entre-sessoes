@@ -64,7 +64,7 @@ export async function exportarDados(uid: string, formato: "json" | "csv"): Promi
     todas((a, b) =>
       supabase
         .from("daily_records")
-        .select("record_date, created_at, updated_at, metric_entries(variable_definition_id, value_numeric)")
+        .select("record_date, created_at, updated_at, metric_entries(variable_definition_id, value_numeric, scale_versions(version, label, low_label, high_label))")
         .eq("user_id", uid)
         .order("record_date")
         .range(a, b),
@@ -92,7 +92,7 @@ export async function exportarDados(uid: string, formato: "json" | "csv"): Promi
     todas((a, b) => supabase.from("record_revisions").select("previous_value, changed_at").eq("user_id", uid).order("id").range(a, b)),
     todas((a, b) => supabase.from("audit_logs").select("action, care_link_id, created_at").eq("patient_id", uid).order("id").range(a, b)),
     // A RLS mostra só as sessões e os pedidos dos vínculos da própria pessoa.
-    todas((a, b) => supabase.from("sessions").select("care_link_id, held_on").order("held_on").order("id").range(a, b)),
+    todas((a, b) => supabase.from("sessions").select("care_link_id, held_on, held_time").order("held_on").order("id").range(a, b)),
     todas((a, b) =>
       supabase
         .from("session_requests")

@@ -10,7 +10,7 @@ import { oQueVe } from "@/lib/permissoes";
 import { carregarDiasDeAssuntos, carregarDiasRegistrados, contexto, ultimaSessao } from "./profissional";
 
 const COLUNAS =
-  "id, patient_id, patient_name, status, consented_at, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, confirmed_on, confirmed_time, sessions(held_on), session_requests(id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at), share_grants(category, revoked_at)";
+  "id, patient_id, patient_name, status, consented_at, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, confirmed_on, confirmed_time, sessions(held_on, held_time), session_requests(id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at), share_grants(category, revoked_at)";
 
 const horario = (data: string, hora: string): Horario => ({ data, hora: hora.slice(0, 5) });
 
@@ -82,7 +82,9 @@ export async function carregarAgendaPaciente() {
     });
 
   const anteriores = vinculos
-    .flatMap((v) => v.sessions.map((s) => ({ id: `${v.id}-${s.held_on}`, data: s.held_on, profissional: nome(v.id) })))
+    .flatMap((v) =>
+      v.sessions.map((s) => ({ id: `${v.id}-${s.held_on}`, data: s.held_on, hora: s.held_time?.slice(0, 5) ?? null, profissional: nome(v.id) })),
+    )
     .sort((a, b) => b.data.localeCompare(a.data));
 
   return { hoje, sessoes, anteriores };

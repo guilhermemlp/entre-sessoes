@@ -13,7 +13,7 @@ const quando = (h: Horario) => `${fmt(h.data)} às ${h.hora}`;
 type Props = {
   hoje: DataISO;
   sessoes: SessaoDoPaciente[];
-  anteriores: { id: string; data: DataISO; profissional: string }[];
+  anteriores: { id: string; data: DataISO; hora: string | null; profissional: string }[];
 };
 
 type Resposta = { ok: true } | { ok: false; erro: string };
@@ -118,8 +118,8 @@ function Anteriores({ lista }: { lista: Props["anteriores"] }) {
         <ul className="held">
           {lista.map((a) => (
             <li key={a.id}>
-              {fmt(a.data)}
-              <span>{a.profissional}</span>
+              {a.hora ? quando({ data: a.data, hora: a.hora }) : fmt(a.data)}
+              <span>{a.profissional} · realizada</span>
             </li>
           ))}
         </ul>
@@ -192,7 +192,9 @@ function Sessao({ s, hoje }: { s: SessaoDoPaciente; hoje: DataISO }) {
         </p>
       )}
 
-      {marcada && !emAberto && s.confirmada && <p className="status done">Presença confirmada.</p>}
+      {marcada && !emAberto && (
+        <p className={`status${s.confirmada ? " done" : ""}`}>{s.confirmada ? "Presença confirmada." : "Aguardando sua confirmação."}</p>
+      )}
 
       {marcada && !emAberto && !aberto && (
         <div className="baixar">

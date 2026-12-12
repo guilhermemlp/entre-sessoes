@@ -45,6 +45,16 @@ export function atividadeRecente(f: { registros: Dia[]; assuntos: Anotacao[]; fe
     .slice(0, maximo);
 }
 
+// Por que não há valor num dia. Lacuna não é valor baixo, e pergunta que não existia não é falta de resposta.
+export function ausencia(dia: Dia | undefined, data: DataISO, pergunta?: { desde?: DataISO; ate?: DataISO; primeira?: DataISO }) {
+  if (!dia) return "sem registro";
+  const { desde, ate, primeira } = pergunta ?? {};
+  // Uma pergunta religada guarda só a data mais nova: se já havia resposta antes, não se afirma que ela não existia.
+  if (desde && data < desde && !(primeira && primeira <= data)) return "a pergunta ainda não era feita";
+  if (ate && data > ate) return "a pergunta não era mais feita";
+  return "sem resposta";
+}
+
 export type Indicador = { k: string; rotulo: string; min: number; max: number; palavras?: readonly string[]; extra?: boolean };
 
 export function indicadores(extras: Extra[]): Indicador[] {

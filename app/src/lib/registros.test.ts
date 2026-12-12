@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anterior, atividadeRecente, estatistica, periodo, poucas, marcas, redacoes } from "./registros";
+import { anterior, atividadeRecente, estatistica, periodo, poucas, marcas, ausencia, redacoes } from "./registros";
 import type { Dia } from "./resumo";
 
 const HOJE = "2026-12-28";
@@ -76,5 +76,29 @@ describe("grade do gráfico", () => {
   });
   it("em horas de sono, pula para não encher o gráfico", () => {
     expect(marcas({ min: 0, max: 14 })).toEqual([0, 2, 4, 6, 8, 10, 12, 14]);
+  });
+});
+
+describe("ausencia", () => {
+  const dia = { date: "2026-12-05", x: {}, em: "2026-12-05" };
+
+  it("sem o dia, falta o registro inteiro", () => {
+    expect(ausencia(undefined, "2026-12-05")).toBe("sem registro");
+  });
+
+  it("com o dia e sem o item, falta só a resposta", () => {
+    expect(ausencia(dia, "2026-12-05")).toBe("sem resposta");
+  });
+
+  it("antes de a pergunta existir, ninguém deixou de responder", () => {
+    expect(ausencia(dia, "2026-12-05", { desde: "2026-12-08" })).toBe("a pergunta ainda não era feita");
+  });
+
+  it("religada depois: o período em que já houve resposta não é negado", () => {
+    expect(ausencia(dia, "2026-12-05", { desde: "2026-12-08", primeira: "2026-12-01" })).toBe("sem resposta");
+  });
+
+  it("depois de desligada, a pergunta não era mais feita", () => {
+    expect(ausencia(dia, "2026-12-05", { ate: "2026-12-02" })).toBe("a pergunta não era mais feita");
   });
 });

@@ -1,55 +1,73 @@
-import type { CSSProperties, ReactNode } from "react";
-import { dm, fmt, somar, type DataISO } from "@/lib/datas";
-import { OFF_NOTE, atrasado, type Dia, type Extra } from "@/lib/resumo";
+"use client";
 
-// Mapa dos últimos 28 dias: porte de heat() do protótipo.
+import { useState, type CSSProperties } from "react";
+import { dm, fmt, somar, type DataISO } from "@/lib/datas";
+import { ausencia } from "@/lib/registros";
+import { METRICAS, OFF_NOTE, atrasado, type Dia, type Extra } from "@/lib/resumo";
+
+// Mapa dos últimos 28 dias: porte de heat() do protótipo. A cor resume; o dia escolhido é lido por extenso.
+
+const shade = (v: number, lo: number, hi: number): CSSProperties => ({
+  background: `color-mix(in srgb,var(--brand) ${Math.round(12 + 88 * Math.min(1, Math.max(0, (v - lo) / (hi - lo))))}%,transparent)`,
+});
+
+// O que um dia tem em uma linha: o texto e a aparência do quadrado. Nulo: não há resposta.
+type Valor = { texto: string; classe?: string; estilo?: CSSProperties } | null;
+type Linha = { rotulo: string; off?: boolean; ler: (d: Dia) => Valor; pergunta?: { desde?: DataISO; ate?: DataISO; primeira?: DataISO } };
+
+function numero(get: (d: Dia) => number | undefined, lo: number, hi: number, escrever: (v: number) => string) {
+  return (d: Dia): Valor => {
+    const v = get(d);
+    return v == null ? null : { texto: escrever(v), estilo: shade(v, lo, hi) };
+  };
+}
+
+const REMEDIO = { tomei: { texto: "tomou", classe: "took" }, esqueci: { texto: "esqueceu", classe: "flag" }, nao: { texto: "não usa", classe: "none" } };
+const ACORDOU = ["cansado(a)", "mais ou menos", "descansado(a)"];
+
+function linhas(registros: Dia[], extras: Extra[]): Linha[] {
+  return [
+    { rotulo: "Sono", ler: numero((d) => d.sono, 3, 9, (v) => `${v} h`) },
+    { rotulo: "Descansado", ler: numero((d) => d.acordou, 1, 3, (v) => ACORDOU[v - 1] ?? String(v)) },
+    ...METRICAS.map((m) => ({ rotulo: m.label, ler: numero((d) => d[m.k], 1, 5, (v) => `${v} de 5, ${m.w[v - 1].toLowerCase()}`) })),
+    { rotulo: "Remédio", ler: (d) => (d.remedio ? REMEDIO[d.remedio] : null) },
+    ...extras.map((e): Linha => {
+      const ler =
+        e.tipo === "yn"
+          ? (d: Dia): Valor => (d.x[e.id] == null ? null : d.x[e.id] === 1 ? { texto: "sim", classe: "flag" } : { texto: "não", classe: "took" })
+          : numero((d) => d.x[e.id], 1, 5, (v) => `${v} de 5`);
+      const primeira = registros.find((d) => d.x[e.id] != null)?.date;
+      return { rotulo: e.short || e.label, off: e.off, ler, pergunta: { desde: e.desde, ate: e.ate, primeira } };
+    }),
+  ];
+}
+
 export function Mapa({ registros, extras, ultima, hoje }: { registros: Dia[]; extras: Extra[]; ultima: DataISO | null; hoje: DataISO }) {
   const cols = Array.from({ length: 28 }, (_, i) => somar(i - 27, hoje));
   const by = Object.fromEntries(registros.map((x) => [x.date, x])) as Record<DataISO, Dia | undefined>;
-  const shade = (v: number, lo: number, hi: number): CSSProperties => ({
-    background: `color-mix(in srgb,var(--brand) ${Math.round(12 + 88 * Math.min(1, Math.max(0, (v - lo) / (hi - lo))))}%,transparent)`,
-  });
-  const sc = (d: DataISO) => (d === ultima ? " sess" : "") + (atrasado(by[d]) ? " late" : "");
-  const miss = (d: DataISO) => <div key={d} className={`c miss${sc(d)}`} title={`${fmt(d)}: sem registro`} />;
+  const todas = linhas(registros, extras);
+  const [dia, setDia] = useState<DataISO>(() => cols.findLast((d) => by[d]) ?? hoje);
+  const i = cols.indexOf(dia);
+  const sc = (d: DataISO) => (d === ultima ? " sess" : "") + (atrasado(by[d]) ? " late" : "") + (d === dia ? " sel" : "");
 
-  type Celula = (d: DataISO, e: Dia | undefined) => ReactNode;
-  const row = (label: string, cell: Celula, off?: boolean) => [
-    <div key={`l-${label}`} className={`lbl${off ? " off" : ""}`} title={label + (off ? OFF_NOTE : "")}>
-      {label}
-    </div>,
-    ...cols.map((d) => cell(d, by[d])),
-  ];
-  const num = (get: (x: Dia) => number | undefined, lo: number, hi: number, u: string): Celula =>
-    function celulaNumero(d, e) {
-      const v = e ? get(e) : undefined;
-      return v != null ? <div key={d} className={`c${sc(d)}`} style={shade(v, lo, hi)} title={`${fmt(d)}: ${v}${u}`} /> : miss(d);
-    };
-  const remCell: Celula = (d, e) =>
-    !e?.remedio ? (
-      miss(d)
-    ) : (
-      <div
-        key={d}
-        className={`c ${e.remedio === "esqueci" ? "flag" : e.remedio === "tomei" ? "took" : "none"}${sc(d)}`}
-        title={`${fmt(d)}: ${e.remedio === "esqueci" ? "esqueceu" : e.remedio === "tomei" ? "tomou" : "não usa"}`}
-      />
-    );
-  const ynCell = (k: string): Celula =>
-    function celulaSimNao(d, e) {
-      const v = e ? e.x[k] : undefined;
-      return v == null ? miss(d) : <div key={d} className={`c ${v === 1 ? "flag" : "took"}${sc(d)}`} title={`${fmt(d)}: ${v === 1 ? "sim" : "não"}`} />;
-    };
+  const celula = (l: Linha, d: DataISO) => {
+    const e = by[d];
+    const v = e ? l.ler(e) : null;
+    const titulo = `${fmt(d)}: ${v?.texto ?? ausencia(e, d, l.pergunta)}`;
+    const classe = v ? (v.classe ? ` ${v.classe}` : "") : " miss";
+    return <div key={d} className={`c${classe}${sc(d)}`} style={v?.estilo} title={titulo} onClick={() => setDia(d)} />;
+  };
 
-  const axis = [
+  const eixo = [
     <div key="ax0" />,
-    ...cols.map((d, i) =>
+    ...cols.map((d, n) =>
       d === ultima ? (
         <div key={`ax-${d}`} className="ax s" title="Última sessão">
           S
         </div>
       ) : (
         <div key={`ax-${d}`} className="ax">
-          {i % 7 === 6 ? dm(d) : null}
+          {n % 7 === 6 ? dm(d) : null}
         </div>
       ),
     ),
@@ -58,15 +76,14 @@ export function Mapa({ registros, extras, ultima, hoje }: { registros: Dia[]; ex
   return (
     <>
       <div className="wide mapa">
-        <div className="heat" role="img" aria-label="Mapa dos últimos 28 dias por indicador">
-          {axis}
-          {row("Sono", num((x) => x.sono, 3, 9, " h"))}
-          {row("Descansado", num((x) => x.acordou, 1, 3, ""))}
-          {row("Humor", num((x) => x.humor, 1, 5, ""))}
-          {row("Energia", num((x) => x.energia, 1, 5, ""))}
-          {row("Ansiedade", num((x) => x.ansiedade, 1, 5, ""))}
-          {row("Remédio", remCell)}
-          {extras.map((e) => row(e.short || e.label, e.tipo === "yn" ? ynCell(e.id) : num((x) => x.x[e.id], 1, 5, ""), e.off))}
+        <div className="heat" role="img" aria-label="Mapa dos últimos 28 dias por indicador. Os valores de cada dia estão logo abaixo.">
+          {eixo}
+          {todas.map((l) => [
+            <div key={`l-${l.rotulo}`} className={`lbl${l.off ? " off" : ""}`} title={l.rotulo + (l.off ? OFF_NOTE : "")}>
+              {l.rotulo}
+            </div>,
+            ...cols.map((d) => celula(l, d)),
+          ])}
         </div>
       </div>
       <div className="legend">
@@ -80,7 +97,7 @@ export function Mapa({ registros, extras, ultima, hoje }: { registros: Dia[]; ex
         </span>
         <span>
           <i style={{ border: "1px dashed var(--mute)" }} />
-          sem registro
+          sem resposta
         </span>
         <span>
           <i style={{ background: "var(--warn)" }} />
@@ -102,6 +119,39 @@ export function Mapa({ registros, extras, ultima, hoje }: { registros: Dia[]; ex
             <em>Nome em itálico</em>: pergunta que não é mais feita, mostrada pelo histórico
           </span>
         ) : null}
+      </div>
+
+      <div className="dia-mapa">
+        <div className="escolher-dia">
+          <button type="button" className="mini" aria-label="Dia anterior" disabled={i <= 0} onClick={() => setDia(cols[i - 1])}>
+            ‹
+          </button>
+          <select aria-label="Dia do mapa" value={dia} onChange={(e) => setDia(e.target.value)}>
+            {cols.map((d) => (
+              <option key={d} value={d}>
+                {fmt(d)}
+                {by[d] ? "" : " (sem registro)"}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="mini" aria-label="Próximo dia" disabled={i >= cols.length - 1} onClick={() => setDia(cols[i + 1])}>
+            ›
+          </button>
+        </div>
+        <div role="status">
+          {by[dia] ? (
+            <dl className="respostas">
+              {todas.map((l) => (
+                <div key={l.rotulo}>
+                  <dt>{l.rotulo}</dt>
+                  <dd>{l.ler(by[dia]!)?.texto ?? ausencia(by[dia], dia, l.pergunta)}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="empty">Sem registro em {fmt(dia)}.</p>
+          )}
+        </div>
       </div>
     </>
   );

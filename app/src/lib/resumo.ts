@@ -28,6 +28,8 @@ export type Extra = {
   lo?: string | null;
   hi?: string | null;
   off?: boolean; // não é mais perguntada, aparece pelo histórico
+  desde?: DataISO; // quando passou a ser perguntada a este paciente
+  ate?: DataISO; // quando deixou de ser
 };
 
 export type Anotacao = { date: DataISO; text: string };

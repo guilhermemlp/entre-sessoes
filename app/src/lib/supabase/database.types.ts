@@ -365,14 +365,14 @@ isOneToOne: false
                   ]
                 },"sessions": {
                   Row: {
-                    "care_link_id": string,"created_at": string,"held_on": string,"id": string
+                    "care_link_id": string,"created_at": string,"held_on": string,"held_time": string | null,"id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "care_link_id": string,"created_at"?: string,"held_on": string,"id"?: string
+                    "care_link_id": string,"created_at"?: string,"held_on": string,"held_time"?: string | null,"id"?: string
                   }
                   Update: {
-                    "care_link_id"?: string,"created_at"?: string,"held_on"?: string,"id"?: string
+                    "care_link_id"?: string,"created_at"?: string,"held_on"?: string,"held_time"?: string | null,"id"?: string
                   }
                   Relationships: [
                     {

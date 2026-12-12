@@ -143,7 +143,7 @@ export function Explorar({ registros, extras, hoje, ultima, houveSessao }: Props
       <section className="blk" aria-labelledby="t-mapa">
         <h3 id="t-mapa">Mapa dos últimos 28 dias</h3>
         <Mapa registros={registros} extras={extras} ultima={houveSessao ? ultima : null} hoje={hoje} />
-        <p className="note">Para ler um dia por extenso, use a lista abaixo.</p>
+        <p className="note">Toque em uma coluna ou escolha o dia para ler por extenso.</p>
       </section>
 
       <section className="blk" aria-labelledby="t-dias">

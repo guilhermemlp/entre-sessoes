@@ -183,7 +183,9 @@ export async function marcarFeita(linkId: string): Promise<Resultado> {
     .single();
   if (!v) return { ok: false, erro: ERRO };
   const dia = v.next_session_on && v.next_session_on < hoje ? v.next_session_on : hoje;
-  const { error } = await supabase.from("sessions").upsert({ care_link_id: linkId, held_on: dia }, { onConflict: "care_link_id,held_on", ignoreDuplicates: true });
+  // O horário só se sabe quando a sessão feita é a que estava marcada.
+  const feita = { care_link_id: linkId, held_on: dia, held_time: v.next_session_on === dia ? v.next_session_time : null };
+  const { error } = await supabase.from("sessions").upsert(feita, { onConflict: "care_link_id,held_on", ignoreDuplicates: true });
   if (error) return { ok: false, erro: ERRO };
   if (!v.next_session_on || v.next_session_on <= dia) {
     const proxima = depoisDeFeita(paraSerie(v), dia, hoje);

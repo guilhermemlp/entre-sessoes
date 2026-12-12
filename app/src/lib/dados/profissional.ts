@@ -175,7 +175,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
   if (!/^[0-9a-f-]{36}$/.test(linkId)) notFound();
   const achado = await supabase
     .from("care_links")
-    .select("id, patient_id, patient_name, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, confirmed_on, confirmed_time, consented_at, sessions(held_on), link_questions(variable_definition_id, disabled_at), share_grants(category, revoked_at)")
+    .select("id, patient_id, patient_name, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, confirmed_on, confirmed_time, consented_at, sessions(held_on), link_questions(variable_definition_id, enabled_at, disabled_at), share_grants(category, revoked_at)")
     .eq("id", linkId)
     .eq("professional_id", uid)
     .eq("status", "active")
@@ -227,6 +227,8 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
   // Extras do mapa e do resumo: as marcadas agora e qualquer outra com resposta na janela (protótipo: shownEx).
   const respondidas = new Set(registros.flatMap((d) => Object.keys(d.x)));
   const porId = new Map(biblioteca.map((p) => [p.id, p]));
+  const doVinculo = new Map(v.link_questions.map((q) => [q.variable_definition_id, q]));
+  const diaDe = (quando?: string | null) => (quando ? hojeNoFuso(timezone, new Date(quando)) : undefined);
   const paraExtra = (p: Pergunta, off: boolean): Extra => ({
     id: p.id,
     label: p.label,
@@ -235,6 +237,8 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
     lo: p.lo,
     hi: p.hi,
     off,
+    desde: diaDe(doVinculo.get(p.id)?.enabled_at),
+    ate: diaDe(doVinculo.get(p.id)?.disabled_at),
   });
   const extrasMostradas = [
     ...marcadas.map((id) => porId.get(id)).filter((p): p is NonNullable<typeof p> => !!p).map((p) => paraExtra(p, false)),
