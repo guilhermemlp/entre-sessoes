@@ -10,11 +10,11 @@ export const metadata: Metadata = { title: "Agenda · Entre Sessões" };
 
 export default function AgendaPage() {
   return (
-    <div className="pac">
+    <main className="pac">
       <Suspense fallback={<EsqueletoPaciente />}>
         <Conteudo />
       </Suspense>
-    </div>
+    </main>
   );
 }
 

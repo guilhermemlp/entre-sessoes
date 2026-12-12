@@ -14,11 +14,11 @@ type Busca = PageProps<"/mensagens">["searchParams"];
 // Conversa do paciente com o profissional. Com dois profissionais, a pessoa escolhe para quem vai escrever antes de abrir.
 export default function MensagensPage({ searchParams }: PageProps<"/mensagens">) {
   return (
-    <div className="pac">
+    <main className="pac">
       <Suspense fallback={<EsqueletoPaciente />}>
         <Conteudo searchParams={searchParams} />
       </Suspense>
-    </div>
+    </main>
   );
 }
 

@@ -12,11 +12,11 @@ export const metadata: Metadata = { title: "Preparar sessão · Entre Sessões" 
 // O que a pessoa quer levar para cada sessão, separado do que é só dela.
 export default function SessaoPage() {
   return (
-    <div className="pac" aria-label="App do paciente">
+    <main className="pac" aria-label="App do paciente">
       <Suspense fallback={<EsqueletoPaciente />}>
         <Conteudo />
       </Suspense>
-    </div>
+    </main>
   );
 }
 

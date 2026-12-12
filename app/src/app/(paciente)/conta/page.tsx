@@ -19,11 +19,11 @@ export const metadata: Metadata = { title: "Perfil · Entre Sessões" };
 // Perfil e privacidade do paciente, em seções. O do profissional fica em /painel/perfil.
 export default function ContaPage() {
   return (
-    <div className="pac">
+    <main className="pac">
       <Suspense fallback={<EsqueletoPaciente />}>
         <Conteudo />
       </Suspense>
-    </div>
+    </main>
   );
 }
 

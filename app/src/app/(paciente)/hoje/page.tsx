@@ -11,11 +11,11 @@ export const metadata: Metadata = { title: "Hoje · Entre Sessões" };
 // O registro do dia.
 export default function HojePage() {
   return (
-    <div className="pac" aria-label="App do paciente">
+    <main className="pac" aria-label="App do paciente">
       <Suspense fallback={<EsqueletoPaciente />}>
         <Conteudo />
       </Suspense>
-    </div>
+    </main>
   );
 }
 

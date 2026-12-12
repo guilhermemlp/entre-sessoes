@@ -98,7 +98,7 @@ export function Painel({ pacientes, pedidos, naoLidas, children }: Props) {
           </div>
         )}
       </aside>
-      <div className="main">{children}</div>
+      <main className="main">{children}</main>
     </div>
   );
 }
