@@ -1,7 +1,7 @@
 -- Encerrar compartilhamento e excluir conta. Rodar com: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(19);
 
 -- P: profissional. A: Ana, vinculada a P. B: Bruno, também vinculado a P.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -45,9 +45,7 @@ select public.log_summary_read((select id from public.care_links where patient_n
 select is((select count(*)::int from public.my_care_links()), 0, 'profissional não aparece como paciente');
 select is((select count(*)::int from public.daily_records), 2, 'antes: P vê os registros da Ana e do Bruno');
 
--- Só a própria pessoa encerra.
-select throws_ok($$ select public.end_sharing((select id from public.care_links where patient_name = 'Ana pgtap')) $$,
-  '42501', null, 'profissional não encerra pelo paciente');
+-- Quem não é do vínculo não encerra.
 reset role;
 create temp table v as select id from public.care_links where patient_name = 'Ana pgtap';
 grant select on v to authenticated;
@@ -66,7 +64,6 @@ select throws_ok($$ select public.end_sharing((select id from v)) $$, '42501', n
 select pg_temp.como('a0000000-0000-0000-0000-00000000000a');
 select is((select count(*)::int from public.daily_records), 1, 'depois: P só vê os registros do Bruno');
 select is((select count(*)::int from public.notes), 0, 'P não vê mais nenhuma anotação da Ana');
-select throws_ok($$ select public.delete_my_account() $$, '42501', null, 'profissional não exclui a conta por aqui');
 
 -- Ana exclui a conta, com correção no histórico e convite usado.
 select pg_temp.como('c0000000-0000-0000-0000-00000000000c');

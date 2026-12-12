@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EsqueletoPaciente } from "@/components/esqueleto";
+import { Excluir } from "@/components/excluir";
 import { Lembrete } from "@/components/lembrete";
 import { Abas } from "@/components/paciente";
 import { Acesso } from "@/components/sair";
@@ -10,7 +11,7 @@ import { carregarLembrete } from "@/lib/dados/lembrete";
 import { carregarPaciente } from "@/lib/dados/paciente";
 import { carregarVinculos, type Vinculo } from "@/lib/dados/privacidade";
 import { fmt } from "@/lib/datas";
-import { Encerrar, Excluir } from "./privacidade";
+import { Encerrar } from "./privacidade";
 
 export const metadata: Metadata = { title: "Perfil · Entre Sessões" };
 
@@ -50,7 +51,9 @@ async function Conteudo() {
               <ul className="encerrados">
                 {encerrados.map((v) => (
                   <li key={v.id}>
-                    {v.profissional}: encerrado{v.ate && ` em ${fmt(v.ate)}`}
+                    {v.profissional}: {v.encerradoPor === "professional" ? "encerrou" : "você encerrou"}
+                    {v.ate && ` em ${fmt(v.ate)}`}
+                    {v.saiu && " · conta excluída"}
                   </li>
                 ))}
               </ul>
@@ -86,7 +89,13 @@ async function Conteudo() {
               <p className="hint" style={{ marginBottom: 14 }}>
                 Apaga a conta, tudo o que você registrou e suas conversas.
               </p>
-              <Excluir />
+              <Excluir>
+                <p>
+                  <b>Isso apaga sua conta, registros, anotações e mensagens, e não tem volta.</b> As conversas somem também para o
+                  profissional. Se quiser guardar uma cópia, baixe seus dados
+                  antes.
+                </p>
+              </Excluir>
             </div>
           </div>
         </div>

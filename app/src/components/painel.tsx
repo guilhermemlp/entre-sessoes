@@ -41,12 +41,6 @@ export function Painel({ pacientes, hoje, pedidos, naoLidas, children }: Props) 
                 </span>
                 <b>
                   {p.nome}
-                  {naoLidas[p.id] > 0 && (
-                    <span className="count novas">
-                      {naoLidas[p.id]}
-                      <span className="sr"> {naoLidas[p.id] === 1 ? "mensagem não lida" : "mensagens não lidas"}</span>
-                    </span>
-                  )}
                   <span>{p.proxima ? rel(p.proxima, hoje) : "sem data"}</span>
                 </b>
                 <span className={`adh${p.n < 14 ? " low" : ""}`}>
@@ -55,6 +49,12 @@ export function Painel({ pacientes, hoje, pedidos, naoLidas, children }: Props) 
                   </i>
                   {p.n}/28 dias
                 </span>
+                {naoLidas[p.id] > 0 && (
+                  <span className="count novas">
+                    {naoLidas[p.id]}
+                    <span className="sr"> {naoLidas[p.id] === 1 ? "mensagem não lida" : "mensagens não lidas"}</span>
+                  </span>
+                )}
               </Link>
             );
           })

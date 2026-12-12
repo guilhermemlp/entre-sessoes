@@ -57,14 +57,14 @@ isOneToOne: false
                   ]
                 },"care_links": {
                   Row: {
-                    "consent_version": string,"consented_at": string,"created_at": string,"ended_at": string | null,"id": string,"next_session_on": string | null,"next_session_time": string,"patient_id": string,"patient_name": string,"professional_id": string,"regular_session_on": string | null,"regular_session_time": string | null,"session_every_days": number,"status": Database["public"]['Enums']["link_status"],"updated_at": string
+                    "consent_version": string,"consented_at": string,"created_at": string,"ended_at": string | null,"ended_by": string | null,"id": string,"next_session_on": string | null,"next_session_time": string,"patient_id": string,"patient_name": string,"professional_id": string | null,"professional_name": string | null,"regular_session_on": string | null,"regular_session_time": string | null,"session_every_days": number,"status": Database["public"]['Enums']["link_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "consent_version": string,"consented_at"?: string,"created_at"?: string,"ended_at"?: string | null,"id"?: string,"next_session_on"?: string | null,"next_session_time"?: string,"patient_id": string,"patient_name": string,"professional_id": string,"regular_session_on"?: string | null,"regular_session_time"?: string | null,"session_every_days"?: number,"status"?: Database["public"]['Enums']["link_status"],"updated_at"?: string
+                    "consent_version": string,"consented_at"?: string,"created_at"?: string,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"next_session_on"?: string | null,"next_session_time"?: string,"patient_id": string,"patient_name": string,"professional_id"?: string | null,"professional_name"?: string | null,"regular_session_on"?: string | null,"regular_session_time"?: string | null,"session_every_days"?: number,"status"?: Database["public"]['Enums']["link_status"],"updated_at"?: string
                   }
                   Update: {
-                    "consent_version"?: string,"consented_at"?: string,"created_at"?: string,"ended_at"?: string | null,"id"?: string,"next_session_on"?: string | null,"next_session_time"?: string,"patient_id"?: string,"patient_name"?: string,"professional_id"?: string,"regular_session_on"?: string | null,"regular_session_time"?: string | null,"session_every_days"?: number,"status"?: Database["public"]['Enums']["link_status"],"updated_at"?: string
+                    "consent_version"?: string,"consented_at"?: string,"created_at"?: string,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"next_session_on"?: string | null,"next_session_time"?: string,"patient_id"?: string,"patient_name"?: string,"professional_id"?: string | null,"professional_name"?: string | null,"regular_session_on"?: string | null,"regular_session_time"?: string | null,"session_every_days"?: number,"status"?: Database["public"]['Enums']["link_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -478,7 +478,7 @@ isOneToOne: false
                            },
 "my_care_links":
 { Args: Record<PropertyKey, never>; Returns: {
-              "consented_at": string,"council": string,"ended_at": string,"id": string,"last_read_at": string,"professional_name": string,"reads": number,"status": Database["public"]['Enums']["link_status"]
+              "consented_at": string,"council": string,"ended_at": string,"ended_by": string,"id": string,"last_read_at": string,"professional_left": boolean,"professional_name": string,"reads": number,"status": Database["public"]['Enums']["link_status"]
             }[]
                            },
 "my_today":

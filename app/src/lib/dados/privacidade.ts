@@ -15,6 +15,9 @@ export type Vinculo = {
   ate: DataISO | null;
   leituras: number;
   ultimaLeitura: DataISO | null;
+  encerradoPor: string | null;
+  // O profissional excluiu a própria conta.
+  saiu: boolean;
 };
 
 export async function carregarVinculos(): Promise<Vinculo[]> {
@@ -36,6 +39,8 @@ export async function carregarVinculos(): Promise<Vinculo[]> {
     ate: v.ended_at ? dia(v.ended_at) : null,
     leituras: v.reads,
     ultimaLeitura: v.last_read_at ? dia(v.last_read_at) : null,
+    encerradoPor: v.ended_by,
+    saiu: v.professional_left,
   }));
 }
 

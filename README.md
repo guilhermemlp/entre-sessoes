@@ -42,6 +42,7 @@ O Entre Sessões guarda isso no dia em que acontece. O paciente chega com os ass
 - Escolher e criar perguntas extras para cada paciente.
 - Organizar a agenda, com sessões avulsas ou que se repetem.
 - Trocar mensagens com cada paciente, pela ficha dele.
+- Remover um paciente do painel e excluir a própria conta. Nos dois casos, a conta e os dados do paciente continuam com ele.
 
 Funciona no celular e no computador, com tema claro e escuro.
 
@@ -93,7 +94,6 @@ O Entre Sessões não diagnostica, não dispara alertas e não acompanha ningué
 - Notificações enviadas pelo próprio app, depois que ele for publicado. Hoje o lembrete usa a agenda do paciente.
 - Confirmar com um profissional ou com o conselho, antes do uso com pacientes reais, se o profissional pode perder o acesso à conversa quando o compartilhamento termina, por causa das regras de guarda de registros.
 - Conferência do registro no conselho (CRP ou CRM). Hoje o número é informado no cadastro, mas não é verificado.
-- Exclusão de conta pelo próprio profissional.
 
 ## Para desenvolver
 

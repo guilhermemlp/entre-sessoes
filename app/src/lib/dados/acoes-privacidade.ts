@@ -17,7 +17,7 @@ export async function encerrarCompartilhamento(vinculo: string): Promise<Resulta
     : { ok: true };
 }
 
-// Apaga a conta e tudo o que ela tem. A palavra digitada é conferida também aqui, não só na tela.
+// Apaga a conta e tudo o que ela tem. O que é de paciente fica com ele, se quem exclui é profissional. A palavra digitada é conferida também aqui, não só na tela.
 export async function excluirConta(confirmacao: string): Promise<Resultado> {
   if (confirmacao.trim().toUpperCase() !== "EXCLUIR") return { ok: false, erro: "Digite EXCLUIR para confirmar." };
   const supabase = await createClient();

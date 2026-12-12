@@ -124,6 +124,7 @@ export const carregarEncerrados = cache(async () => {
     .select("id, patient_name, ended_at")
     .eq("professional_id", uid)
     .eq("status", "ended")
+    .eq("ended_by", "patient")
     .gte("ended_at", somar(-30, hoje))
     .order("ended_at", { ascending: false });
   return (data ?? []).map((v) => ({ id: v.id, nome: v.patient_name, em: hojeNoFuso(timezone, new Date(v.ended_at!)) }));
@@ -185,7 +186,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
   const inicio = [somar(-27, hoje), somar(-14, ultima)].sort()[0];
 
   const [{ data: nucleo }, biblioteca, { data: dias }, { data: notas }] = await Promise.all([
-    supabase.from("variable_definitions").select("id, key").is("owner_id", null),
+    supabase.from("variable_definitions").select("id, key").eq("is_core", true),
     carregarBiblioteca(),
     supabase
       .from("daily_records")

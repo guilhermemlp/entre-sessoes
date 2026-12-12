@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { depoisDeFeita, paraSerie } from "@/lib/agenda";
@@ -28,6 +29,17 @@ const atualizar = (linkId?: string) => {
   revalidatePath("/painel", "layout");
   if (linkId) revalidatePath(`/painel/pacientes/${linkId}`, "layout");
 };
+
+// Tira o paciente do painel: encerra o compartilhamento. A conta e os dados continuam com ele.
+export async function removerPaciente(linkId: string): Promise<Resultado> {
+  if (!UUID.test(linkId)) return { ok: false, erro: ERRO };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("end_sharing", { p_link: linkId });
+  // 42501: já encerrado, talvez pelo paciente. O resultado é o mesmo.
+  if (error && error.code !== "42501") return { ok: false, erro: "O paciente não foi removido. Tente de novo." };
+  atualizar();
+  redirect("/painel");
+}
 
 // R3: convidar paciente.
 export async function criarConvite(nome: string, proxima: string, perguntas: string[]): Promise<Resultado> {

@@ -106,7 +106,7 @@ select is((select count(*)::int from public.audit_logs where action = 'read_summ
 
 -- Vínculo encerrado: P deixa de ver.
 reset role;
-update public.care_links set status = 'ended', ended_at = now();
+update public.care_links set status = 'ended', ended_at = now(), ended_by = 'patient';
 select pg_temp.como('a0000000-0000-0000-0000-00000000000a');
 select is((select count(*)::int from public.daily_records) + (select count(*)::int from public.notes), 0,
   'com o vínculo encerrado, P não vê mais nada');
