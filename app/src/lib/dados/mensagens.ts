@@ -1,3 +1,4 @@
+import { opcional } from "./opcional";
 import { cache } from "react";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
@@ -99,19 +100,20 @@ export async function carregarConversa(linkId: string): Promise<ConversaAberta |
   if (!a) return null;
   const [trecho, naoLidas, r3] = await Promise.all([
     ultimas(supabase, linkId, a.souPaciente),
-    contarNaoLidas(),
+    opcional(contarNaoLidas()),
     supabase.from("profiles").select("timezone").eq("id", uid).single(),
   ]);
   const timezone = exigir(r3).timezone ?? "America/Sao_Paulo";
-  return { ...trecho, encerrada: a.encerrada, linkId, timezone, hoje: hojeNoFuso(timezone), naoLidas: naoLidas[linkId] ?? 0 };
+  return { ...trecho, encerrada: a.encerrada, linkId, timezone, hoje: hojeNoFuso(timezone), naoLidas: naoLidas ? (naoLidas[linkId] ?? 0) : 1 };
 }
 
-export type ItemDeConversa = { linkId: string; profissional: string; encerrada: boolean; naoLidas: number };
+// naoLidas nulo: a contagem não carregou.
+export type ItemDeConversa = { linkId: string; profissional: string; encerrada: boolean; naoLidas: number | null };
 
 // Conversas do paciente: as ativas e as encerradas que têm alguma mensagem.
 export async function carregarConversasDoPaciente(): Promise<ItemDeConversa[]> {
   const { supabase } = await pessoa();
-  const [{ data: vinculos, error }, naoLidas] = await Promise.all([supabase.rpc("my_care_links"), contarNaoLidas()]);
+  const [{ data: vinculos, error }, naoLidas] = await Promise.all([supabase.rpc("my_care_links"), opcional(contarNaoLidas())]);
   if (error) throw new Error("as conversas não carregaram", { cause: error.code });
   const comMensagem = await Promise.all(
     vinculos.map(async (v) => {
@@ -127,6 +129,6 @@ export async function carregarConversasDoPaciente(): Promise<ItemDeConversa[]> {
       linkId: v.id,
       profissional: v.professional_name ?? "Seu profissional",
       encerrada: v.status !== "active",
-      naoLidas: naoLidas[v.id] ?? 0,
+      naoLidas: naoLidas ? (naoLidas[v.id] ?? 0) : null,
     }));
 }

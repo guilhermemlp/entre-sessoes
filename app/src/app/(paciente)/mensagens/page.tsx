@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Conversa } from "@/components/conversa";
 import { EsqueletoPaciente } from "@/components/esqueleto";
+import { NaoCarregou } from "@/components/tentar";
 import { Abas } from "@/components/paciente";
 import { carregarConversa, carregarConversasDoPaciente } from "@/lib/dados/mensagens";
 import { carregarPaciente } from "@/lib/dados/paciente";
@@ -33,6 +34,7 @@ async function Conteudo({ searchParams }: { searchParams: Busca }) {
     <>
       <section className="ptab">
         <h2 className="ptitle">Mensagens</h2>
+        {conversas.some((c) => c.naoLidas === null) && <NaoCarregou oQue="o aviso de mensagens não lidas" />}
         {atual && conversas.length > 1 && (
           <nav className="ptabs conversas" aria-label="Conversas">
             {conversas.map((c) => (
@@ -43,7 +45,7 @@ async function Conteudo({ searchParams }: { searchParams: Busca }) {
               >
                 {c.profissional}
                 {c.encerrada && " (encerrada)"}
-                {c.naoLidas > 0 && (
+                {!!c.naoLidas && (
                   <span className="count novas">
                     {c.naoLidas}
                     <span className="sr"> não {c.naoLidas === 1 ? "lida" : "lidas"}</span>
@@ -69,7 +71,7 @@ async function Conteudo({ searchParams }: { searchParams: Busca }) {
                     <Link href={`/mensagens?com=${c.linkId}`}>
                       <b>{c.profissional}</b>
                       <span>
-                        {c.naoLidas > 0
+                        {c.naoLidas
                           ? `${c.naoLidas} ${c.naoLidas === 1 ? "mensagem não lida" : "mensagens não lidas"}`
                           : c.encerrada
                             ? "Encerrada, só para ler"

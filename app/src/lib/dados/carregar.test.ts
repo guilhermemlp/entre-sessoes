@@ -7,6 +7,8 @@ let banco: ReturnType<typeof bancoDeTeste>;
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => banco.cliente }));
 vi.mock("next/cache", () => ({ io: async () => {} }));
 vi.mock("next/navigation", () => ({
+  // Só relança os sinais do próprio Next; os erros deste teste não são.
+  unstable_rethrow: () => {},
   redirect: (para: string) => {
     throw new Error(`foi para ${para}`);
   },
@@ -140,7 +142,12 @@ describe("telas do profissional", () => {
     expect((await carregarFicha(LINK)).ve).toEqual({ registros: false, frase: false, assuntos: false });
   });
 
-  it.each(["care_links", "daily_records", "notes", "variable_definitions"])("a ficha avisa quando %s não carrega", async (tabela) => {
+  it("a ficha abre sem as anotações e diz que não carregaram, em vez de dizer que não há", async () => {
+    banco = com("professional", (c) => c === "notes");
+    expect(await carregarFicha(LINK)).toMatchObject({ nome: "Ana", semNotas: true, assuntos: [] });
+  });
+
+  it.each(["care_links", "daily_records", "variable_definitions"])("a ficha avisa quando %s não carrega", async (tabela) => {
     banco = com("professional", (c) => c === tabela);
     await expect(carregarFicha(LINK)).rejects.toThrow(NAO_CARREGOU);
   });
@@ -169,7 +176,14 @@ describe("lista de pacientes", () => {
     ]);
   });
 
-  it.each(["care_links", "messages", "rpc/my_unread_messages"])("avisa quando %s não carrega", async (tabela) => {
+  it("abre sem a contagem de não lidas e diz o que faltou", async () => {
+    banco = banco2("rpc/my_unread_messages");
+    const r = await carregarListaDePacientes();
+    expect(r.pacientes.map((p) => p.nome)).toEqual(["Ana", "Duda"]);
+    expect(r.faltou).toEqual(["as mensagens não lidas"]);
+  });
+
+  it.each(["care_links", "messages"])("avisa quando %s não carrega", async (tabela) => {
     banco = banco2(tabela);
     await expect(carregarListaDePacientes()).rejects.toThrow(NAO_CARREGOU);
   });

@@ -152,6 +152,8 @@ export type Ficha = {
   hoje: DataISO;
   proxima: DataISO | null;
   confirmada: boolean;
+  // As anotações (assuntos e frases) não carregaram: não é o mesmo que não haver nenhuma.
+  semNotas: boolean;
   hora: string;
   freq: 0 | 7 | 14;
   habitual: Serie["habitual"];
@@ -204,7 +206,8 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
   ]);
 
   const dias = exigir(r2);
-  const notas = exigir(r3);
+  const semNotas = !!r3.error;
+  const notas = r3.data ?? [];
 
   const chave = new Map(exigir(r1).map((n) => [n.id, n.key]));
   const frase = new Map(notas.filter((n) => n.kind === "day").map((n) => [n.record_date, n.body]));
@@ -246,6 +249,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
     hoje,
     proxima: v.next_session_on,
     confirmada: confirmada(v),
+    semNotas,
     hora: v.next_session_time.slice(0, 5),
     freq: v.session_every_days as 0 | 7 | 14,
     habitual: paraSerie(v).habitual,

@@ -5,6 +5,7 @@ import { carregarFicha, registrarLeitura } from "@/lib/dados/profissional";
 import { fmt, parse } from "@/lib/datas";
 import { atividadeRecente, noPeriodo, periodo } from "@/lib/registros";
 import { resumir } from "@/lib/resumo";
+import { NaoCarregou } from "@/components/tentar";
 import { Evolucao } from "./evolucao";
 
 // Resumo antes da sessão: o que foi compartilhado, com período e quantidade sempre à vista.
@@ -41,8 +42,8 @@ async function Resumo({ params }: { params: Promise<{ id: string }> }) {
         </div>
         <div className="kpi">
           <span className="kl">Assuntos abertos</span>
-          <b>{f.ve.assuntos ? r.topics.length : "—"}</b>
-          <span className="ks">{f.ve.assuntos ? "compartilhados" : nao}</span>
+          <b>{f.ve.assuntos && !f.semNotas ? r.topics.length : "—"}</b>
+          <span className="ks">{!f.ve.assuntos ? nao : f.semNotas ? "Não carregou" : "compartilhados"}</span>
         </div>
       </div>
 
@@ -51,6 +52,8 @@ async function Resumo({ params }: { params: Promise<{ id: string }> }) {
           <h3 id="t-assuntos">Assuntos para a próxima sessão</h3>
           {!f.ve.assuntos ? (
             <p className="empty">Assuntos não compartilhados.</p>
+          ) : f.semNotas ? (
+            <NaoCarregou oQue="os assuntos e as frases do dia" />
           ) : (
             <>
               <p style={{ marginBottom: 10 }}>

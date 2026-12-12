@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AtualizarAoVoltar } from "@/components/atualizar";
 import { EsqueletoBloco } from "@/components/esqueleto";
+import { NaoCarregou } from "@/components/tentar";
 import { carregarListaDePacientes } from "@/lib/dados/pacientes";
 import type { Filtros } from "@/lib/pacientes";
 import { Lista } from "./lista";
@@ -38,5 +39,11 @@ async function Conteudo({ searchParams }: Pick<PageProps<"/painel/pacientes">, "
     ...(q.vinculo === "encerrados" && { vinculo: "encerrados" as const }),
   };
   const pedido = Object.keys(doEndereco).length ? doEndereco : null;
-  return <Lista key={JSON.stringify(pedido)} {...dados} pedido={pedido} />;
+  const { faltou, ...lista } = dados;
+  return (
+    <>
+      {faltou.length > 0 && <NaoCarregou oQue={faltou.join(", ")} />}
+      <Lista key={JSON.stringify(pedido)} {...lista} pedido={pedido} />
+    </>
+  );
 }

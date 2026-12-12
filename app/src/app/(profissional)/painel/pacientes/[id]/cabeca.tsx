@@ -113,9 +113,11 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, texto, naoLidas, ult
         </div>
         <div className="acts">
           <span className="tag">Vínculo ativo</span>
-          <button className="primary sm" onClick={copiar}>
-            {copiado || "Copiar resumo"}
-          </button>
+          {texto && (
+            <button className="primary sm" onClick={copiar}>
+              {copiado || "Copiar resumo"}
+            </button>
+          )}
         </div>
       </div>
       {banner}
