@@ -153,6 +153,22 @@ export const carregarPedidos = cache(async (): Promise<Pedido[]> => {
     });
 });
 
+// Compromissos e notas do profissional de `inicio` a `fim`, os sem horário primeiro.
+export async function carregarCompromissos(inicio: string, fim: string): Promise<(Compromisso & { data: string })[]> {
+  const { supabase, uid } = await contexto();
+  const linhas = exigir(
+    await supabase
+      .from("agenda_items")
+      .select("id, on_date, at_time, title, details")
+      .eq("professional_id", uid)
+      .gte("on_date", inicio)
+      .lte("on_date", fim)
+      .order("at_time", { nullsFirst: true })
+      .order("created_at"),
+  );
+  return linhas.map((c) => ({ id: c.id, data: c.on_date, hora: c.at_time?.slice(0, 5) ?? null, titulo: c.title, anotacao: c.details ?? "" }));
+}
+
 export type Modo = "dia" | "semana" | "lista";
 
 const DATA = /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -160,7 +176,7 @@ const DATA = /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const DIAS_DA_LISTA = 28;
 
 export async function carregarPeriodo(modo: Modo, pedida: string | undefined) {
-  const [{ supabase, uid, hoje }, vinculos] = await Promise.all([contexto(), carregarVinculos()]);
+  const [{ hoje }, vinculos] = await Promise.all([contexto(), carregarVinculos()]);
   const base = pedida && DATA.test(pedida) ? pedida : hoje;
   const inicio = modo === "semana" ? segunda(base) : base;
   const tamanho = modo === "dia" ? 1 : modo === "semana" ? 7 : DIAS_DA_LISTA;
@@ -173,26 +189,18 @@ export async function carregarPeriodo(modo: Modo, pedida: string | undefined) {
   );
   const sim = quemConfirmou(vinculos);
   // Falhar aqui derruba a tela: sem os compromissos, um horário ocupado apareceria como livre.
-  const anotados = exigir(
-    await supabase
-      .from("agenda_items")
-      .select("id, on_date, at_time, title, details")
-      .eq("professional_id", uid)
-      .gte("on_date", inicio)
-      .lte("on_date", fim)
-      .order("at_time", { nullsFirst: true })
-      .order("created_at"),
-  );
-  const doDia = (data: string): Compromisso[] =>
-    anotados
-      .filter((c) => c.on_date === data)
-      .map((c) => ({ id: c.id, hora: c.at_time?.slice(0, 5) ?? null, titulo: c.title, anotacao: c.details ?? "" }));
+  const anotados = await carregarCompromissos(inicio, fim);
+  // Quem pode ter consulta marcada pela agenda, e o que já está marcado para cada um.
+  const pacientes = vinculos
+    .map((v) => ({ linkId: v.id, nome: v.patient_name, ...paraSerie(v) }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   return {
     hoje,
     inicio,
     fim,
     tamanho,
-    dias: dias.map((d) => ({ data: d.data, itens: d.itens.map((i) => marcar(i, sim)), compromissos: doDia(d.data) })),
+    pacientes,
+    dias: dias.map((d) => ({ data: d.data, itens: d.itens.map((i) => marcar(i, sim)), compromissos: anotados.filter((c) => c.data === d.data) })),
   };
 }
 

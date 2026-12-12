@@ -77,7 +77,14 @@ async function Periodo({ searchParams }: Pick<PageProps<"/painel/agenda">, "sear
       {modo === "semana" && <GradeSemana dias={a.dias} hoje={a.hoje} />}
       {modo === "lista" && <ListaDeDias dias={a.dias} hoje={a.hoje} />}
       {modo === "dia" && (
-        <DiaDaAgenda key={a.inicio} data={a.inicio} sessoes={a.dias[0].itens} compromissos={a.dias[0].compromissos} />
+        <DiaDaAgenda
+          key={a.inicio}
+          data={a.inicio}
+          hoje={a.hoje}
+          pacientes={a.pacientes}
+          sessoes={a.dias[0].itens}
+          compromissos={a.dias[0].compromissos}
+        />
       )}
       <p className="note">
         “Prevista” vem da repetição de cada paciente e passa a ser a próxima sessão quando você marca a anterior como feita.

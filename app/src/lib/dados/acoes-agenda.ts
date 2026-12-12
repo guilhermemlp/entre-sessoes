@@ -83,7 +83,7 @@ export async function salvarCompromisso(id: string | null, data: string, hora: s
     : await supabase.from("agenda_items").insert({ ...campos, professional_id: uid }).select("id");
   if (error) return { ok: false, erro: padrao };
   if (!linhas.length) return { ok: false, erro: "Este item não existe mais. Atualize a página." };
-  revalidatePath("/painel/agenda");
+  revalidatePath("/painel", "layout");
   return { ok: true };
 }
 
@@ -93,6 +93,6 @@ export async function excluirCompromisso(id: string): Promise<Resultado> {
   const supabase = await createClient();
   const { error } = await supabase.from("agenda_items").delete().eq("id", id);
   if (error) return { ok: false, erro: padrao };
-  revalidatePath("/painel/agenda");
+  revalidatePath("/painel", "layout");
   return { ok: true };
 }

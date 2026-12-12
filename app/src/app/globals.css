@@ -692,3 +692,13 @@ body{overflow-wrap:break-word}
 .blk>.item-dia+.item-dia{margin-top:var(--e2)}
 .confirma textarea{width:100%;min-height:80px;font:inherit;font-size:var(--t-texto);background:var(--campo);color:inherit;border:1px solid var(--line);border-radius:var(--r-campo);padding:11px 14px}
 .semana .compromisso.proprio{font-size:var(--t-apoio);padding:8px 6px;hyphens:auto}
+
+/* Consulta marcada pela agenda, e os compromissos no painel. */
+.marcar-consulta{margin-bottom:14px}
+.marcar-consulta .confirma{margin:0}
+.troca{margin:0;color:var(--warn-ink)}
+.opcoes{display:flex;flex-wrap:wrap;gap:0 var(--e4);align-items:center}
+.opcoes span{font-size:var(--t-apoio);color:var(--mute)}
+.opcoes .marcar{color:var(--brand-text);font-weight:600}
+.dia-lista li.proprio{background:var(--panel)}
+.dia-lista .anotacao{white-space:pre-wrap}

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { AtualizarAoVoltar } from "@/components/atualizar";
 import { EsqueletoBloco } from "@/components/esqueleto";
 import { NaoCarregou } from "@/components/tentar";
-import { carregarDiaDoTopo, carregarPedidos } from "@/lib/dados/agenda";
+import { carregarCompromissos, carregarDiaDoTopo, carregarPedidos } from "@/lib/dados/agenda";
 import { contarNaoLidas } from "@/lib/dados/mensagens";
 import { opcional } from "@/lib/dados/opcional";
 import { carregarConvites, carregarEncerrados, carregarLista } from "@/lib/dados/profissional";
@@ -27,13 +27,15 @@ export default function PainelPage() {
 
 async function Inicio() {
   // A lista de pacientes é o centro da tela; o resto pode falhar sem levar o painel junto.
-  const [{ pacientes, hoje }, convites, encerrados, pedidos, agenda, naoLidas] = await Promise.all([
-    carregarLista(),
+  const lista = carregarLista();
+  const [{ pacientes, hoje }, convites, encerrados, pedidos, agenda, naoLidas, compromissos] = await Promise.all([
+    lista,
     opcional(carregarConvites()),
     opcional(carregarEncerrados()),
     opcional(carregarPedidos()),
     opcional(carregarDiaDoTopo().then((dia) => ({ dia }))),
     opcional(contarNaoLidas()),
+    opcional(lista.then((l) => carregarCompromissos(l.hoje, l.hoje))),
   ]);
   const dia = agenda?.dia ?? null;
   const deHoje = dia?.data === hoje ? dia.itens : [];
@@ -46,9 +48,14 @@ async function Inicio() {
   ].filter((f) => !!f);
   const semProxima = pacientes.filter((p) => semProximaSessao(p, hoje)).length;
   const comPedido = new Set((pedidos ?? []).filter((p) => p.de.data === hoje).map((p) => p.linkId));
+  const meus = compromissos ?? [];
+  // Sessões e compromissos numa lista só, por horário; o que não tem hora vai para o fim.
+  const linhas = [...deHoje.map((s) => ({ hora: s.hora, s, c: null })), ...meus.map((c) => ({ hora: c.hora, s: null, c }))].sort((a, b) =>
+    (a.hora ?? "99").localeCompare(b.hora ?? "99"),
+  );
 
   const indicadores = [
-    { nome: "Sessões hoje", n: agenda ? deHoje.length : null, legenda: "Na agenda", href: "/painel/agenda" },
+    { nome: "Sessões hoje", n: agenda ? deHoje.length : null, legenda: meus.length ? `e ${plural(meus.length, "item seu", "itens seus")}` : "Na agenda", href: `/painel/agenda?ver=dia&de=${hoje}` },
     { nome: "Solicitações", n: pedidos?.length ?? null, legenda: "Aguardando resposta", href: "/painel/agenda" },
     { nome: "Mensagens", n: mensagens, legenda: "Não lidas", href: "/painel/pacientes?naoLidas=1" },
     { nome: "Sem próxima sessão", n: semProxima, legenda: "Revisar agenda", href: "/painel/pacientes?sessao=sem", atencao: semProxima > 0 },
@@ -105,36 +112,51 @@ async function Inicio() {
         <section className="blk" aria-labelledby="t-hoje">
           <div className="cabeca-bloco">
             <h3 id="t-hoje">Agenda de hoje</h3>
-            <Link href="/painel/agenda" className="alink">
-              Ver agenda
+            <Link href={`/painel/agenda?ver=dia&de=${hoje}`} className="alink">
+              Abrir o dia
             </Link>
           </div>
-          {!agenda ? (
-            <NaoCarregou oQue="a agenda de hoje" />
-          ) : deHoje.length ? (
+          {!agenda && <NaoCarregou oQue="as sessões de hoje" />}
+          {!compromissos && <NaoCarregou oQue="os seus compromissos" />}
+          {linhas.length > 0 && (
             <ul className="dia-lista">
-              {deHoje.map((i) => (
-                <li key={`${i.linkId}-${i.tipo}`}>
-                  <b className="hora">{i.hora ?? "—"}</b>
-                  <div>
-                    <b>{i.nome}</b>
-                    <span>{situacaoDaSessao(i.tipo, comPedido.has(i.linkId), i.confirmada)}</span>
-                    {i.tipo !== "feita" && (
-                      <span>
-                        {[
-                          i.ve.registros ? `Registrou ${i.registros} de ${plural(i.dias, "dia", "dias")}` : "Registros não compartilhados",
-                          i.ve.assuntos ? assuntos(i.assuntos) : "assuntos não compartilhados",
-                        ].join(" · ")}
-                      </span>
-                    )}
-                  </div>
-                  <Link href={`/painel/pacientes/${i.linkId}`} className="alink" aria-label={`Abrir ficha de ${i.nome}`}>
-                    Abrir ficha
-                  </Link>
-                </li>
-              ))}
+              {linhas.map(({ s: i, c }) =>
+                i ? (
+                  <li key={`${i.linkId}-${i.tipo}`}>
+                    <b className="hora">{i.hora ?? "—"}</b>
+                    <div>
+                      <b>{i.nome}</b>
+                      <span>Consulta · {situacaoDaSessao(i.tipo, comPedido.has(i.linkId), i.confirmada)}</span>
+                      {i.tipo !== "feita" && (
+                        <span>
+                          {[
+                            i.ve.registros ? `Registrou ${i.registros} de ${plural(i.dias, "dia", "dias")}` : "Registros não compartilhados",
+                            i.ve.assuntos ? assuntos(i.assuntos) : "assuntos não compartilhados",
+                          ].join(" · ")}
+                        </span>
+                      )}
+                    </div>
+                    <Link href={`/painel/pacientes/${i.linkId}`} className="alink" aria-label={`Abrir ficha de ${i.nome}`}>
+                      Abrir ficha
+                    </Link>
+                  </li>
+                ) : (
+                  <li key={c!.id} className="proprio">
+                    <b className="hora">{c!.hora ?? "—"}</b>
+                    <div>
+                      <b>{c!.titulo}</b>
+                      <span>{c!.hora ? "Compromisso" : "Nota do dia"}</span>
+                      {c!.anotacao && <span className="anotacao">{c!.anotacao}</span>}
+                    </div>
+                    <Link href={`/painel/agenda?ver=dia&de=${hoje}`} className="alink" aria-label={`Abrir ${c!.titulo}`}>
+                      Abrir
+                    </Link>
+                  </li>
+                ),
+              )}
             </ul>
-          ) : (
+          )}
+          {agenda && !deHoje.length && (
             <p className="empty">
               Nenhuma sessão hoje.
               {dia && ` Próximo dia com sessão: ${fmt(dia.data)}, ${plural(dia.itens.length, "sessão", "sessões")}.`}
