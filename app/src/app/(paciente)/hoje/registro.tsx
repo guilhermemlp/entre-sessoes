@@ -308,11 +308,21 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
                 <span className="val" aria-live="polite">{palavra(nucleo.acordou, valor(nucleo.acordou))}</span>
               </div>
               <div className="seg chips tons" style={{ ["--n" as string]: 3 }} role="group" aria-label="Como acordou">
-                {(nucleo.acordou.anchors ?? []).map((txt, i) => (
-                  <button key={txt} type="button" aria-pressed={valor(nucleo.acordou) === i + 1} onClick={() => tocar(nucleo.acordou, i + 1)}>
-                    {txt}
-                  </button>
-                ))}
+                {(nucleo.acordou.anchors ?? []).map((txt, i) => {
+                  const emojis = ["😣", "😐", "😊"];
+                  return (
+                    <button
+                      key={txt}
+                      type="button"
+                      aria-label={txt}
+                      title={txt}
+                      aria-pressed={valor(nucleo.acordou) === i + 1}
+                      onClick={() => tocar(nucleo.acordou, i + 1)}
+                    >
+                      {emojis[i] ?? txt}
+                    </button>
+                  );
+                })}
               </div>
             </section>
 
