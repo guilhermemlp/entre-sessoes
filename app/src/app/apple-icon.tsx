@@ -8,7 +8,7 @@ export default function AppleIcon() {
   const barra = { width: 17, height: 84, borderRadius: 9, background: "#ffffff" };
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", background: "#177e80", display: "flex", alignItems: "center", justifyContent: "center", gap: 34 }}>
+      <div style={{ width: "100%", height: "100%", background: "#2f6f5e", display: "flex", alignItems: "center", justifyContent: "center", gap: 34 }}>
         <div style={barra} />
         <div style={barra} />
       </div>

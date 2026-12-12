@@ -92,3 +92,13 @@ export function diasDaAgenda(
 // Vale a confirmação feita para exatamente esta data e horário: mudou a sessão, deixa de valer.
 export const confirmada = (v: { next_session_on: string | null; next_session_time: string; confirmed_on: string | null; confirmed_time: string | null }) =>
   v.confirmed_on !== null && v.confirmed_on === v.next_session_on && v.confirmed_time === v.next_session_time;
+
+export type Compromisso = { id: string; hora: string | null; titulo: string; anotacao: string };
+
+// As horas cheias mostradas no dia: das 7h às 20h, esticando até caber o que houver.
+export function horasDoDia(horarios: string[]): string[] {
+  const horas = horarios.map((h) => Number(h.slice(0, 2)));
+  const de = Math.min(7, ...horas);
+  const ate = Math.max(20, ...horas);
+  return Array.from({ length: ate - de + 1 }, (_, i) => String(de + i).padStart(2, "0") + ":00");
+}

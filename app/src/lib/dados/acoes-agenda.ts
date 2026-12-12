@@ -66,3 +66,33 @@ export async function responderPedido(id: string, aceitar: boolean): Promise<Res
   revalidatePath("/painel", "layout");
   return { ok: true };
 }
+
+// Compromissos e notas da agenda do profissional. A RLS só deixa mexer nos próprios.
+export async function salvarCompromisso(id: string | null, data: string, hora: string, titulo: string, anotacao: string): Promise<Resultado> {
+  const padrao = "Não salvou. Tente de novo.";
+  const nome = titulo.trim().slice(0, 120);
+  if (!nome) return { ok: false, erro: "Escreva o que é." };
+  if (!DATA.test(data) || (hora && !HORA.test(hora)) || (id && !UUID.test(id))) return { ok: false, erro: padrao };
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  const uid = auth?.claims.sub;
+  if (!uid) return { ok: false, erro: padrao };
+  const campos = { on_date: data, at_time: hora || null, title: nome, details: anotacao.trim().slice(0, 2000) || null };
+  const { data: linhas, error } = id
+    ? await supabase.from("agenda_items").update(campos).eq("id", id).select("id")
+    : await supabase.from("agenda_items").insert({ ...campos, professional_id: uid }).select("id");
+  if (error) return { ok: false, erro: padrao };
+  if (!linhas.length) return { ok: false, erro: "Este item não existe mais. Atualize a página." };
+  revalidatePath("/painel/agenda");
+  return { ok: true };
+}
+
+export async function excluirCompromisso(id: string): Promise<Resultado> {
+  const padrao = "Não deu para excluir. Tente de novo.";
+  if (!UUID.test(id)) return { ok: false, erro: padrao };
+  const supabase = await createClient();
+  const { error } = await supabase.from("agenda_items").delete().eq("id", id);
+  if (error) return { ok: false, erro: padrao };
+  revalidatePath("/painel/agenda");
+  return { ok: true };
+}

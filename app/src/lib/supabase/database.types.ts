@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "audit_logs": {
+            "agenda_items": {
+                  Row: {
+                    "at_time": string | null,"created_at": string,"details": string | null,"id": string,"on_date": string,"professional_id": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at_time"?: string | null,"created_at"?: string,"details"?: string | null,"id"?: string,"on_date": string,"professional_id": string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "at_time"?: string | null,"created_at"?: string,"details"?: string | null,"id"?: string,"on_date"?: string,"professional_id"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agenda_items_professional_id_fkey"
+      columns: ["professional_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_logs": {
                   Row: {
                     "action": string,"actor_id": string | null,"care_link_id": string | null,"created_at": string,"id": number,"patient_id": string | null
                   }

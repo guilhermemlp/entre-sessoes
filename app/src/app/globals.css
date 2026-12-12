@@ -1,22 +1,21 @@
-/* Paleta dos desenhos do plano de UI/UX: azul-marinho no texto, verde-azulado para ação e orientação, violeta só para o
-   que é privado. O escuro parte do mesmo azul-marinho (os documentos só desenham o claro). Todo texto tem contraste AA.
-   Estado sempre vem com texto, nunca só com cor. */
+/* Paleta Sálvia, escolhida pelo usuário: verde acinzentado com pouca saturação, grafite esverdeado no escuro, violeta só para
+   o que é privado. Todo texto tem contraste AA. Estado sempre vem com texto, nunca só com cor. */
 :root{color-scheme:light dark;
---bg:light-dark(#f5f7fa,#0e1a30);--card:light-dark(#ffffff,#172b4d);--panel:light-dark(#e9eef5,#213a61);--line:light-dark(#e1e8f0,#2e476e);
---campo:light-dark(#fafbfd,#12233f);--navy:light-dark(#172b4d,#1d3560);
---ink:light-dark(#172b4d,#edf2f9);--mute:light-dark(#566479,#b0bfd6);--faint:light-dark(#5d6b80,#9badc9);
---brand:light-dark(#177e80,#4cc0bd);--brand-text:light-dark(#126c6e,#8fdfdd);--brand-ink:light-dark(#ffffff,#06222a);--soft:light-dark(#e9f5f5,#15414f);
---priv:light-dark(#675696,#c9bcf2);--priv-soft:light-dark(#f1effb,#362f60);
---sage:light-dark(#378a66,#7fcaa4);--sage-soft:light-dark(#eaf5ef,#173d35);--ok:light-dark(#2b7354,#8fd6b0);
---accent:light-dark(#c48a2e,#e0b45f);--accent-soft:light-dark(#f8f1df,#3d3522);
---warn:light-dark(#c48a2e,#e0b45f);--warn-ink:light-dark(#8a5f14,#ecc77c);
---err:light-dark(#a84848,#f2aaaa);--err-soft:light-dark(#fbeded,#452b3a);
---device:#172b4d;
+--bg:light-dark(#f4f5f1,#131917);--card:light-dark(#fdfdfb,#1b2320);--panel:light-dark(#e8ebe4,#26302c);--line:light-dark(#dfe3da,#344039);
+--campo:light-dark(#f9faf6,#17201d);--navy:light-dark(#22332d,#26302c);
+--ink:light-dark(#22332d,#e8eeea);--mute:light-dark(#52625b,#b3c0b9);--faint:light-dark(#5a6a63,#9fada6);
+--brand:light-dark(#2f6f5e,#7dc2ab);--brand-text:light-dark(#275c4e,#a5d8c6);--brand-ink:light-dark(#ffffff,#0c231c);--soft:light-dark(#e6f0eb,#21372f);
+--priv:light-dark(#665a86,#c6bbe4);--priv-soft:light-dark(#f0edf6,#2f2a42);
+--sage:light-dark(#3f7d5f,#93d0ae);--sage-soft:light-dark(#e6f1e9,#1f382b);--ok:light-dark(#2c6b4c,#93d0ae);
+--accent:light-dark(#b07d2b,#e3c583);--accent-soft:light-dark(#f6efdc,#38301d);
+--warn:light-dark(#b07d2b,#e3c583);--warn-ink:light-dark(#7d5a17,#e3c583);
+--err:light-dark(#98463f,#e9aea6);--err-soft:light-dark(#f8ebe8,#3f2a28);
+--device:#22332d;
 /* Medidas comuns: espaçamento de 4 em 4, quatro tamanhos de texto, raios, elevação, foco e área de toque. */
 --e1:4px;--e2:8px;--e3:12px;--e4:16px;--e5:24px;
 --t-titulo:1.875rem;--t-destaque:1.375rem;--t-bloco:1.125rem;--t-texto:1rem;--t-apoio:0.875rem;--t-mini:0.75rem;--leitura:68ch;
 --r:16px;--r-campo:12px;--r-pilula:999px;--toque:44px;
---sombra:0 1px 2px light-dark(#172b4d0f,#00000040);--foco:3px solid color-mix(in srgb,var(--brand) 55%,transparent);
+--sombra:0 1px 2px light-dark(#22332d0f,#00000040);--foco:3px solid color-mix(in srgb,var(--brand) 55%,transparent);
 --dur:.2s;--ease:cubic-bezier(.2,0,0,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* Densidade: confortável no paciente, compacta no restante. */
@@ -414,7 +413,7 @@ button:disabled{opacity:.55;cursor:default}
 .semana{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
 .semana li{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-height:180px;display:flex;flex-direction:column;gap:var(--e2)}
 .semana li.hoje{border-color:var(--brand)}
-.semana h4{font-size:var(--t-apoio);font-weight:600;display:flex;justify-content:space-between;gap:6px}
+.semana h4{font-size:var(--t-apoio);font-weight:600;display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 6px}
 .semana h4 small{color:var(--brand-text);font-size:var(--t-apoio)}
 .semana .empty{font-size:var(--t-apoio)}
 .compromisso{display:grid;gap:1px;background:var(--soft);border-radius:var(--r-campo);padding:8px 10px;min-height:var(--toque);color:inherit;text-decoration:none;font-size:var(--t-texto);overflow-wrap:anywhere}
@@ -635,7 +634,7 @@ label.ck{flex-wrap:wrap}
 .pro{grid-template-columns:clamp(240px,15rem,34vw) minmax(0,1fr)}
 @media(max-width:759px){
  .pro{grid-template-columns:minmax(0,1fr)}
- .nav-pro{grid-template-columns:repeat(auto-fit,minmax(min(100%,5rem),1fr))}
+ .nav-pro{grid-template-columns:repeat(auto-fit,minmax(min(100%,4.25rem),1fr))}
  .nav-pro .atalho{overflow-wrap:anywhere}
 }
 .indicadores{grid-template-columns:repeat(auto-fit,minmax(min(100%,9.375rem),1fr))}
@@ -666,3 +665,30 @@ body{overflow-wrap:break-word}
  .tabs a{overflow-wrap:anywhere}
 }
 .seg.chips button{font-size:var(--t-apoio)}
+
+/* Agenda: o cartão do dia inteiro é o link; os pacientes continuam clicáveis por cima. */
+.semana li{position:relative}
+.abrir-dia{color:inherit;text-decoration:none}
+.semana .abrir-dia::after{content:'';position:absolute;inset:0;border-radius:var(--r)}
+.semana li:has(.abrir-dia):hover{border-color:var(--brand)}
+.semana a.compromisso{position:relative;z-index:1}
+.compromisso.proprio{margin:0;background:var(--panel);color:var(--ink)}
+.blk h3 .abrir-dia{display:inline-flex;align-items:center;min-height:var(--toque);text-decoration:underline}
+
+.horas{list-style:none;margin:0;padding:0;display:grid}
+.horas li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:var(--e3);border-top:1px solid var(--line);padding:var(--e2) 0}
+.horas .hora{color:var(--brand-text);font-variant-numeric:tabular-nums;padding-top:var(--e3)}
+.horas li.livre .hora{color:var(--mute)}
+.horas li>div{display:grid;gap:var(--e2)}
+.marcar{justify-self:start;min-height:var(--toque);background:none;border:0;padding:0;font:inherit;font-size:var(--t-apoio);color:var(--mute);cursor:pointer}
+.marcar:hover{color:var(--brand-text);text-decoration:underline}
+.item-dia{display:flex;flex-wrap:wrap;gap:var(--e2) var(--e4);align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:var(--r-campo);padding:var(--e3) var(--e4);overflow-wrap:anywhere}
+.item-dia.proprio{background:var(--panel)}
+.item-dia>div:first-child{display:grid;flex:1 1 200px}
+.item-dia span{font-size:var(--t-apoio);color:var(--mute)}
+.item-dia p{margin:var(--e1) 0 0;white-space:pre-wrap}
+.item-dia .alink{background:none;border:0;padding:0 var(--e1);min-height:var(--toque);font-size:var(--t-apoio)}
+.item-dia>.confirma{flex:1 1 100%}
+.blk>.item-dia+.item-dia{margin-top:var(--e2)}
+.confirma textarea{width:100%;min-height:80px;font:inherit;font-size:var(--t-texto);background:var(--campo);color:inherit;border:1px solid var(--line);border-radius:var(--r-campo);padding:11px 14px}
+.semana .compromisso.proprio{font-size:var(--t-apoio);padding:8px 6px;hyphens:auto}

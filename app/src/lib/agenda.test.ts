@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { depoisDeCancelar, depoisDeFeita, diasDaAgenda, previstas, segunda, type Serie } from "./agenda";
+import { depoisDeCancelar, depoisDeFeita, diasDaAgenda, horasDoDia, previstas, segunda, type Serie } from "./agenda";
 
 // 18/12/2026 é sexta. Toda semana às 15:00.
 const serie: Serie = { proxima: "2026-12-18", hora: "15:00", freq: 7, habitual: null };
@@ -51,5 +51,17 @@ describe("dias da agenda", () => {
   it("não prevê no passado", () => {
     const d = diasDaAgenda([ana], "2026-12-25", "2026-12-25", "2026-12-26");
     expect(d[0].itens).toEqual([]);
+  });
+});
+
+describe("horários do dia", () => {
+  it("vai das 7h às 20h quando nada foge disso", () => {
+    const h = horasDoDia([]);
+    expect([h[0], h.at(-1), h.length]).toEqual(["07:00", "20:00", 14]);
+  });
+
+  it("estica para mostrar o que é mais cedo ou mais tarde", () => {
+    const h = horasDoDia(["06:30", "22:15", "14:00"]);
+    expect([h[0], h.at(-1)]).toEqual(["06:00", "22:00"]);
   });
 });

@@ -1,7 +1,7 @@
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { confirmada, depoisDeCancelar, diasDaAgenda, paraSerie, previstas, segunda, type Horario, type Serie } from "@/lib/agenda";
+import { confirmada, depoisDeCancelar, diasDaAgenda, paraSerie, previstas, segunda, type Compromisso, type Horario, type Serie } from "@/lib/agenda";
 import { desdeASessao, diaDoTopo, SEM_SESSAO } from "@/lib/inicio";
 import { hojeNoFuso, somar } from "@/lib/datas";
 import { createClient } from "@/lib/supabase/server";
@@ -160,7 +160,7 @@ const DATA = /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const DIAS_DA_LISTA = 28;
 
 export async function carregarPeriodo(modo: Modo, pedida: string | undefined) {
-  const [{ hoje }, vinculos] = await Promise.all([contexto(), carregarVinculos()]);
+  const [{ supabase, uid, hoje }, vinculos] = await Promise.all([contexto(), carregarVinculos()]);
   const base = pedida && DATA.test(pedida) ? pedida : hoje;
   const inicio = modo === "semana" ? segunda(base) : base;
   const tamanho = modo === "dia" ? 1 : modo === "semana" ? 7 : DIAS_DA_LISTA;
@@ -172,7 +172,28 @@ export async function carregarPeriodo(modo: Modo, pedida: string | undefined) {
     hoje,
   );
   const sim = quemConfirmou(vinculos);
-  return { hoje, inicio, fim, tamanho, dias: dias.map((d) => ({ ...d, itens: d.itens.map((i) => marcar(i, sim)) })) };
+  // Falhar aqui derruba a tela: sem os compromissos, um horário ocupado apareceria como livre.
+  const anotados = exigir(
+    await supabase
+      .from("agenda_items")
+      .select("id, on_date, at_time, title, details")
+      .eq("professional_id", uid)
+      .gte("on_date", inicio)
+      .lte("on_date", fim)
+      .order("at_time", { nullsFirst: true })
+      .order("created_at"),
+  );
+  const doDia = (data: string): Compromisso[] =>
+    anotados
+      .filter((c) => c.on_date === data)
+      .map((c) => ({ id: c.id, hora: c.at_time?.slice(0, 5) ?? null, titulo: c.title, anotacao: c.details ?? "" }));
+  return {
+    hoje,
+    inicio,
+    fim,
+    tamanho,
+    dias: dias.map((d) => ({ data: d.data, itens: d.itens.map((i) => marcar(i, sim)), compromissos: doDia(d.data) })),
+  };
 }
 
 // Topo do início: as sessões de hoje (ou do próximo dia com sessão) e o que chegou desde a última.

@@ -9,6 +9,7 @@ import { NaoCarregou } from "@/components/tentar";
 import { carregarPedidos, carregarPeriodo, type Modo } from "@/lib/dados/agenda";
 import { opcional } from "@/lib/dados/opcional";
 import { dm, fmt, somar } from "@/lib/datas";
+import { DiaDaAgenda } from "./dia";
 
 export const metadata: Metadata = { title: "Agenda · Entre Sessões" };
 
@@ -25,7 +26,7 @@ export default function AgendaPage({ searchParams }: PageProps<"/painel/agenda">
       <header className="topo">
         <div>
           <h2 className="ptitle">Agenda</h2>
-          <p className="hint">Dia, semana e lista</p>
+          <p className="hint">Toque em um dia para ver os horários e anotar</p>
         </div>
       </header>
       <Suspense fallback={<EsqueletoBloco altura={360} />}>
@@ -73,7 +74,11 @@ async function Periodo({ searchParams }: Pick<PageProps<"/painel/agenda">, "sear
         </nav>
       </div>
 
-      {modo === "semana" ? <GradeSemana dias={a.dias} hoje={a.hoje} /> : <ListaDeDias dias={a.dias} hoje={a.hoje} pular={modo === "lista"} />}
+      {modo === "semana" && <GradeSemana dias={a.dias} hoje={a.hoje} />}
+      {modo === "lista" && <ListaDeDias dias={a.dias} hoje={a.hoje} />}
+      {modo === "dia" && (
+        <DiaDaAgenda key={a.inicio} data={a.inicio} sessoes={a.dias[0].itens} compromissos={a.dias[0].compromissos} />
+      )}
       <p className="note">
         “Prevista” vem da repetição de cada paciente e passa a ser a próxima sessão quando você marca a anterior como feita.
       </p>
