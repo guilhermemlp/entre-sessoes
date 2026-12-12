@@ -2,7 +2,7 @@
 -- Rodar com: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(34);
 
 -- P: profissional da Ana. Q: outro profissional. A: Ana. B: Bruno, sem vínculo.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -104,12 +104,38 @@ select throws_ok($$ insert into public.invites (professional_id, patient_name) v
 select pg_temp.como('c0000000-0000-0000-0000-00000000000c');
 select is((select count(*)::int from public.audit_logs where action = 'read_summary'), 1, 'Ana vê a leitura do profissional');
 
--- Vínculo encerrado: P deixa de ver.
+-- Vínculo encerrado: P deixa de ver e de mudar. Antes, com o vínculo ativo, P marca uma sessão como feita.
+reset role;
+create temp table v as select id from public.care_links where patient_id = 'c0000000-0000-0000-0000-00000000000c';
+grant select on v to authenticated;
+insert into public.session_requests (care_link_id, kind, session_on, session_time, status, resolved_at)
+select id, 'cancel', current_date + 1, '15:00', 'declined', now() from v;
+select pg_temp.como('a0000000-0000-0000-0000-00000000000a');
+select lives_ok($$ insert into public.sessions (care_link_id, held_on) select id, current_date - 1 from v $$,
+  'com o vínculo ativo, P marca a sessão como feita');
 reset role;
 update public.care_links set status = 'ended', ended_at = now(), ended_by = 'patient';
 select pg_temp.como('a0000000-0000-0000-0000-00000000000a');
 select is((select count(*)::int from public.daily_records) + (select count(*)::int from public.notes), 0,
   'com o vínculo encerrado, P não vê mais nada');
+select is((select count(*)::int from public.sessions), 0, 'encerrado: P não vê as sessões');
+select is((select count(*)::int from public.session_requests), 0, 'encerrado: P não vê os pedidos');
+select is((select count(*)::int from public.link_questions), 0, 'encerrado: P não vê as perguntas do vínculo');
+select throws_ok($$ insert into public.sessions (care_link_id, held_on) select id, current_date from v $$, '42501', null,
+  'encerrado: P não marca sessão');
+select throws_ok($$ insert into public.link_questions (care_link_id, variable_definition_id)
+  select v.id, d.id from v, public.variable_definitions d where d.owner_id = auth.uid() and d.key <> 'irrit' limit 1 $$, '42501', null,
+  'encerrado: P não acrescenta pergunta');
+update public.link_questions set disabled_at = now();
+delete from public.sessions;
+reset role;
+select is((select count(*)::int from public.link_questions where care_link_id = (select id from v) and disabled_at is null), 1, 'encerrado: P não desliga pergunta');
+select is((select count(*)::int from public.sessions where care_link_id = (select id from v)), 1, 'encerrado: P não apaga sessão');
+
+-- A Ana continua vendo o histórico dela.
+select pg_temp.como('c0000000-0000-0000-0000-00000000000c');
+select is((select count(*)::int from public.sessions), 1, 'encerrado: Ana continua vendo as sessões');
+select is((select count(*)::int from public.session_requests), 1, 'encerrado: Ana continua vendo os pedidos');
 
 select * from finish();
 rollback;
