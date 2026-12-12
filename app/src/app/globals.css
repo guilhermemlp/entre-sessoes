@@ -784,6 +784,7 @@ body{overflow-wrap:break-word}
 .hoje-sono .step{margin-bottom:12px}
 .hoje-estado>.q:first-of-type{margin-top:12px}
 .hoje-opcional{align-self:start}
+@media(min-width:900px){.hoje-opcional{grid-column:1/-1}}
 .hoje-detalhe-ajuda{margin-top:12px}
 .hoje-escrita .hoje-bloco-cabecalho{margin-bottom:12px}
 .hoje-escrita textarea{min-height:180px;line-height:1.65}
