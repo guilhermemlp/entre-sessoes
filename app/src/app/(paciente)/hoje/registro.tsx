@@ -297,7 +297,7 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
                   −
                 </button>
                 <output aria-live="polite" className={sono == null ? "vazio" : undefined}>
-                  {sono == null ? "7 h" : sono + " h"}
+                  {sono == null ? "Toque em − ou +" : sono + " h"}
                 </output>
                 <button type="button" aria-label="Mais uma hora" onClick={() => tocar(nucleo.sono, sono == null ? 7 : Math.min(14, sono + 1))}>
                   +
