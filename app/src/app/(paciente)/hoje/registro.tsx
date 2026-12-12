@@ -294,7 +294,7 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
                 <p className="olho">Corpo e rotina</p>
                 <h3 id="hoje-sono-titulo">Sono e descanso</h3>
               </div>
-              <span className="hoje-indicador">{sono == null ? "Não registrado" : sono + " h"}</span>
+              <span className="hoje-indicador">{sono == null ? "Opcional" : "Registrado"}</span>
             </div>
             <div className="q">
               <span>Quantas horas você dormiu?</span>
@@ -384,11 +384,9 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
                 <p className="hint">Um acontecimento, um pensamento, algo que você sentiu ou queira conversar depois.</p>
               </div>
             </div>
-            {quemVeFrase !== quemVe && (
-              <p className="hoje-privacidade-texto">
-                {quemVeFrase ? "Quem pode ver este texto: " + quemVeFrase + "." : "Este texto é privado e só você pode vê-lo."}
-              </p>
-            )}
+            <p className="hoje-privacidade-texto">
+              {quemVeFrase ? "Quem pode ver este texto: " + quemVeFrase + "." : "Este texto é privado e só você pode vê-lo."}
+            </p>
             <textarea
               id="evento"
               maxLength={MAXIMO_DO_DIA}
