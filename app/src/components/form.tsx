@@ -1,3 +1,4 @@
+import { Folhas } from "@/components/icones";
 import type { ComponentProps, ReactNode } from "react";
 
 // Peças de formulário com as classes do protótipo (.card, .primary, .ghost, campos de 48 px).
@@ -41,7 +42,7 @@ export function Mensagens({ erro, aviso }: { erro?: string; aviso?: string }) {
 export function Marca() {
   return (
     <div className="brand">
-      <i aria-hidden="true"></i>Entre Sessões
+      <Folhas className="marca" />Entre Sessões
     </div>
   );
 }

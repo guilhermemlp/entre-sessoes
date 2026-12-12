@@ -23,12 +23,12 @@ function numero(get: (d: Dia) => number | undefined, lo: number, hi: number, esc
 }
 
 const REMEDIO = { tomei: { texto: "tomou", classe: "took" }, esqueci: { texto: "esqueceu", classe: "flag" }, nao: { texto: "não usa", classe: "none" } };
-const ACORDOU = ["cansado(a)", "mais ou menos", "descansado(a)"];
+const ACORDOU = ["muito cansado(a)", "cansado(a)", "neutro", "bem disposto(a)", "muito disposto(a)"];
 
 function linhas(registros: Dia[], extras: Extra[]): Linha[] {
   return [
     { rotulo: "Sono", ler: numero((d) => d.sono, 3, 9, (v) => `${v} h`) },
-    { rotulo: "Como acordou", ler: numero((d) => d.acordou, 1, 3, (v) => ACORDOU[v - 1] ?? String(v)) },
+    { rotulo: "Como acordou", ler: numero((d) => d.acordou, 1, 5, (v) => ACORDOU[v - 1] ?? String(v)) },
     ...METRICAS.map((m) => ({ rotulo: m.label, ler: numero((d) => d[m.k], 1, 5, (v) => `${v} de 5, ${m.w[v - 1].toLowerCase()}`) })),
     { rotulo: "Remédio", ler: (d) => (d.remedio ? REMEDIO[d.remedio] : null) },
     ...extras.map((e): Linha => {

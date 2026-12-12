@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anterior, atividadeRecente, estatistica, periodo, poucas, marcas, ausencia, redacoes } from "./registros";
+import { anterior, atividadeRecente, estatistica, periodo, poucas, marcas, ausencia, redacoes, indicadores } from "./registros";
 import type { Dia } from "./resumo";
 
 const HOJE = "2026-12-28";
@@ -100,5 +100,12 @@ describe("ausencia", () => {
 
   it("depois de desligada, a pergunta não era mais feita", () => {
     expect(ausencia(dia, "2026-12-05", { ate: "2026-12-02" })).toBe("a pergunta não era mais feita");
+  });
+});
+
+describe("como acordou", () => {
+  it("vai de 1 a 5, com uma palavra para cada ponto", () => {
+    const i = indicadores([]).find((x) => x.k === "acordou")!;
+    expect([i.min, i.max, i.palavras?.length]).toEqual([1, 5, 5]);
   });
 });

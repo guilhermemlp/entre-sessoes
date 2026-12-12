@@ -27,7 +27,7 @@ O Entre Sessões guarda isso no dia em que acontece. O paciente chega com os ass
 
 **Paciente**
 
-- Registrar sono, como acordou, humor, energia, ansiedade, remédio e escrever livremente sobre o dia (até 5.000 caracteres). Pode pular perguntas e ver, editar ou preencher dias das últimas 4 semanas.
+- Registrar sono, como acordou (de 1 a 5), humor, energia, ansiedade, remédio e escrever livremente sobre o dia (até 5.000 caracteres). Pode pular perguntas e ver, editar ou preencher dias das últimas 4 semanas.
 - Responder às perguntas extras que o profissional escolheu.
 - Guardar anotações "para a sessão" ou "só para mim".
 - Criar um lembrete diário na própria agenda, no horário que escolher.

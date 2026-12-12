@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { Icone } from "@/components/icones";
 import { aplicarTema, lerTema, type Tema } from "@/lib/tema";
 
 const OPCOES: { v: Tema; rotulo: string }[] = [
@@ -14,12 +15,29 @@ const assinar = (avisar: () => void) => {
   return () => window.removeEventListener(MUDOU, avisar);
 };
 
+const useTema = () => useSyncExternalStore(assinar, () => lerTema(localStorage), () => "auto" as Tema);
+const escolher = (t: Tema) => {
+  aplicarTema(t, document.documentElement, localStorage);
+  window.dispatchEvent(new Event(MUDOU));
+};
+
+// Atalho do menu lateral. Voltar para a automática é no Perfil.
+export function AlternarTema() {
+  const atual = useTema();
+  return (
+    <div className="tema so-web" role="group" aria-label="Aparência">
+      <button type="button" aria-label="Aparência clara" aria-pressed={atual === "claro"} onClick={() => escolher("claro")}>
+        <Icone nome="sol" />
+      </button>
+      <button type="button" aria-label="Aparência escura" aria-pressed={atual === "escuro"} onClick={() => escolher("escuro")}>
+        <Icone nome="lua" />
+      </button>
+    </div>
+  );
+}
+
 export function Aparencia() {
-  const atual = useSyncExternalStore(assinar, () => lerTema(localStorage), () => "auto" as Tema);
-  const escolher = (t: Tema) => {
-    aplicarTema(t, document.documentElement, localStorage);
-    window.dispatchEvent(new Event(MUDOU));
-  };
+  const atual = useTema();
   return (
     <div className="card">
       <h3>Aparência</h3>

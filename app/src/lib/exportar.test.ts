@@ -11,6 +11,7 @@ describe("exportar", () => {
     expect(respostaEmTexto({ tipo: "yes_no", anchors: null }, 0)).toBe("Não");
     expect(respostaEmTexto({ tipo: "medication", anchors: ["Tomei", "Esqueci", "Não uso"] }, 2)).toBe("Esqueci");
     expect(respostaEmTexto({ tipo: "scale5", anchors: ["a", "b", "c", "d", "e"] }, 4)).toBe("4");
+    expect(respostaEmTexto({ key: "acordou", tipo: "scale5", anchors: ["a", "b", "c", "d", "e"] }, 4)).toBe("d");
     expect(respostaEmTexto({ tipo: "hours", anchors: null }, 0)).toBe("0");
     expect(respostaEmTexto({ tipo: "hours", anchors: null }, undefined)).toBe("");
   });

@@ -1,3 +1,4 @@
+import { Folhas } from "@/components/icones";
 import Link from "next/link";
 import { EsquecerCopia } from "@/components/abrir-sem-internet";
 
@@ -59,7 +60,7 @@ export default function Home() {
       <EsquecerCopia />
       <header className="land-top">
         <span className="brand">
-          <i aria-hidden="true" />
+          <Folhas className="marca" />
           Entre Sessões
         </span>
         <Link href="/entrar" className="ghost">

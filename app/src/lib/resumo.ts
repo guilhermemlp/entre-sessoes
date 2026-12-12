@@ -10,7 +10,7 @@ export type Remedio = "tomei" | "esqueci" | "nao";
 export type Dia = {
   date: DataISO;
   sono?: number;
-  acordou?: number; // 1 cansado(a), 2 mais ou menos, 3 descansado(a)
+  acordou?: number; // 1 muito cansado(a) … 5 muito disposto(a)
   humor?: number;
   energia?: number;
   ansiedade?: number;
@@ -87,7 +87,7 @@ export function resumir(
   const val = (x: Dia, k: string, ex?: boolean) => (ex ? x.x[k] : x[k as Chave]);
   const defs = [
     { k: "sono", label: "Sono (h)" },
-    { k: "acordou", label: "Acordou descansado (1–3)" },
+    { k: "acordou", label: "Acordou descansado (1–5)" },
     ...METRICAS.map((m) => ({ k: m.k, label: `${m.label} (1–5)` })),
     ...extras
       .filter((e) => e.tipo === "scale")
@@ -113,7 +113,7 @@ export function resumir(
     rows,
     yn,
     forgot: since.filter((x) => x.remedio === "esqueci"),
-    tired: since.filter((x) => x.acordou === 1).length,
+    tired: since.filter((x) => x.acordou != null && x.acordou <= 2).length,
     late: since.filter(atrasado),
     events: since.filter((x) => x.evento).map((x) => ({ date: x.date, text: x.evento as string })),
     topics: assuntos.filter((n) => paraAProxima(n.em, fechada)),

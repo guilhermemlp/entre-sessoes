@@ -143,13 +143,10 @@ label.ck input{width:20px;height:20px;accent-color:var(--brand);flex:none}
 .associada h3{font-size:var(--t-apoio);color:var(--mute);font-weight:600}
 .associada ul{list-style:none;margin:0;padding:0;font-weight:600;display:grid;gap:var(--e1)}
 .associada .primary{display:grid;place-items:center;text-decoration:none}
-/* Como acordou: os três tons do desenho, sempre com o texto. O escolhido ganha contorno. */
-.seg.tons button:nth-child(1){background:var(--err-soft);color:var(--err)}
-.seg.tons button:nth-child(2){background:var(--accent-soft);color:var(--warn-ink)}
-.seg.tons button:nth-child(3){background:var(--soft);color:var(--brand-text)}
-.seg.tons button[aria-pressed=true]{border:2px solid currentColor;font-weight:700}
 /* No celular, a faixa azul-marinho com o nome do app. No computador ele já está no menu. */
-@media(max-width:759px){.pac::before{content:'entre sessões';display:block;background:var(--navy);color:#fff;font-weight:700;font-size:var(--t-bloco);letter-spacing:-.01em;padding:calc(14px + env(safe-area-inset-top,0px)) 22px 16px;border-radius:0 0 24px 24px}}
+@media(max-width:759px){
+ .pac::before{content:'Entre Sessões';display:block;font-weight:600;font-size:var(--t-bloco);padding:calc(14px + env(safe-area-inset-top,0px)) 22px 4px}
+}
 /* Filtro por profissional (agenda) e escolha de para quem escrever (mensagens). */
 .filtro{display:flex;flex-wrap:wrap;gap:var(--e2)}
 .filtro button{border:1px solid var(--line);background:var(--card);border-radius:var(--r-pilula);min-height:var(--toque);padding:6px 16px;font-weight:600;font-size:var(--t-texto);overflow-wrap:anywhere}
@@ -169,8 +166,6 @@ label.ck input{width:20px;height:20px;accent-color:var(--brand);flex:none}
 .pro{display:grid;grid-template-columns:240px minmax(0,1fr);height:100%;background:var(--bg)}
 .side{background:var(--card);border-right:1px solid var(--line);padding:18px 12px;overflow:auto;display:flex;flex-direction:column;gap:var(--e3)}
 .brand{font-weight:600;font-size:var(--t-bloco);padding:0 8px;display:flex;align-items:center;gap:var(--e2)}
-.brand i{width:26px;height:26px;border-radius:8px;background:var(--brand);display:inline-block;position:relative}
-.brand i::after{content:'';position:absolute;inset:7px 6px;border-left:3px solid var(--brand-ink);border-right:3px solid var(--brand-ink)}
 .search{position:relative;display:block}
 .search svg{position:absolute;left:12px;top:13px;width:20px;height:20px;color:var(--mute)}
 .search input{padding-left:40px;background:var(--panel);border-color:transparent}
@@ -476,8 +471,9 @@ button:disabled{opacity:.55;cursor:default}
  .tabs .brand{padding:0 10px 18px}
  .tabs a{flex-direction:row;justify-content:flex-start;gap:var(--e3);min-height:var(--toque);padding:0 10px;font-size:var(--t-texto);color:var(--ink)}
  .tabs a:hover{background:var(--panel)}
- .tabs a[aria-current=page]{background:var(--soft)}
+ .tabs a[aria-current=page]{background:var(--soft);box-shadow:inset 3px 0 0 var(--brand)}
  .tabs .badge{position:static;margin-left:auto}
+ .tabs{overflow-y:auto}
  .pac .savebar{bottom:0;padding-bottom:12px}
 }
 @media(min-width:760px) and (max-width:1079px){.pac .ptab>.hello,.pac .ptab>.proxima{grid-column:1/-1}.colunas>.coluna{display:grid;gap:20px}.colunas{display:grid;gap:20px}}
@@ -492,6 +488,96 @@ button:disabled{opacity:.55;cursor:default}
  .colunas.tres>.coluna:last-child{grid-column:2;grid-row:1/span 2}
 }
 @media(min-width:1500px){.colunas.tres{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---------- Hoje, conforme a imagem de referência: uma coluna e um cartão para o registro ---------- */
+.hello{position:relative;isolation:isolate}
+.hello .av{position:absolute;top:8px;right:4px;text-decoration:none;width:var(--toque);height:var(--toque)}
+.hello h2,.hello .d{padding-right:56px}
+.hello .folhas{position:absolute;right:64px;bottom:-14px;width:150px;height:125px;z-index:-1;fill:var(--brand);opacity:.13;pointer-events:none}
+.brand .marca{width:30px;height:26px;fill:var(--brand);flex:none}
+.proxima{justify-content:flex-start;flex-wrap:nowrap}
+.proxima>svg{color:var(--brand-text)}
+.proxima .quando{flex:1}
+.proxima .t{border:1px solid var(--line);background:var(--card);border-radius:var(--r-pilula);padding:6px 14px;white-space:nowrap}
+.tema{margin-top:auto;display:flex;gap:var(--e1);width:fit-content;background:var(--panel);border-radius:var(--r-pilula);padding:4px}
+.tema button{width:var(--toque);height:var(--toque);display:grid;place-items:center;border:0;background:none;border-radius:50%;color:var(--mute)}
+.tema button[aria-pressed=true]{background:var(--card);color:var(--brand-text);box-shadow:var(--sombra)}
+.registro{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e3);padding:16px}
+.registro .cabeca{display:flex;align-items:flex-start;gap:var(--e3)}
+.registro .cabeca>div{flex:1}
+.registro .cabeca>svg{width:28px;height:28px;margin-top:2px}
+.registro .cabeca .status{margin-top:2px}
+.chip{display:inline-flex;align-items:center;gap:var(--e2);background:var(--soft);color:var(--brand-text);border-radius:var(--r-pilula);padding:4px 12px;font-size:var(--t-apoio);font-weight:600;white-space:nowrap}
+.chip::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.chip.feito::before{background:var(--ok)}
+.registro .dia{display:grid}
+.registro .par{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e3)}
+.bloco{border:1px solid var(--line);border-radius:var(--r-campo);padding:14px}
+.bloco h4{display:flex;align-items:center;gap:var(--e2);margin:0;font-size:var(--t-texto);font-weight:600}
+.bloco h4 i{font-style:normal;font-weight:400;color:var(--mute)}
+.bloco>h4{margin-bottom:12px}
+details.bloco{align-self:start}
+details.bloco summary{margin:-6px 0}
+details.bloco[open] summary{margin-bottom:0}
+details.bloco summary>svg{color:var(--brand-text)}
+.carinhas{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--toque),1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px}
+.carinhas button{display:grid;justify-items:center;align-content:start;gap:var(--e1);border:1px solid transparent;background:none;border-radius:var(--r-campo);padding:8px 0;min-height:var(--toque);font-size:var(--t-mini);line-height:1.3}
+.carinhas button[aria-pressed=true]{background:var(--soft);border-color:var(--brand);color:var(--brand-text);font-weight:600}
+.carinhas svg.i{width:30px;height:30px;stroke-width:1.6}
+.info{display:inline-grid;place-items:center;width:var(--toque);height:var(--toque);margin:-12px -8px;border:0;background:none;color:var(--mute);pointer-events:auto}
+.info svg.i{width:18px;height:18px}
+.explica{max-width:min(320px,calc(100vw - 40px));margin:auto;padding:16px;border:1px solid var(--line);border-radius:var(--r-campo);background:var(--card);color:var(--ink);font-size:var(--t-apoio);font-weight:400;line-height:1.5}
+.versao{color:var(--mute);font-size:var(--t-mini);padding:var(--e2) 10px 0}
+/* Humor, energia e ansiedade em linha, como na imagem, quando o bloco tem largura para isso. */
+.como-estou{container-type:inline-size}
+.como-estou .q{margin:16px 0 8px}
+@container (min-width:336px){
+ .como-estou>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--e2);margin-top:10px}
+ .como-estou>div .q{display:grid;justify-content:start;gap:0;margin:0;line-height:1.3}
+ .como-estou>div .q .val{text-align:left;font-size:var(--t-mini)}
+ .como-estou>div .seg.barra{grid-template-columns:repeat(5,var(--toque));gap:var(--e1)}
+ .como-estou>div .ends{grid-column:2;margin-top:0;font-size:var(--t-mini)}
+}
+/* Cinco círculos, um por ponto da escala. */
+.registro .seg.barra{gap:var(--e2);grid-template-columns:repeat(5,var(--toque));justify-content:space-between}
+.registro .seg.barra button,.registro .seg.barra button:first-child,.registro .seg.barra button:last-child{width:var(--toque);height:var(--toque);min-height:0;border-radius:50%;border:1px solid var(--line);background:var(--card);padding:0}
+.registro .seg.barra button.ate{background:var(--soft);border-color:var(--soft);color:var(--brand-text)}
+.registro .seg.barra button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.escrita .caixa{position:relative}
+.registro .escrita textarea{min-height:120px;padding-bottom:30px}
+.contador{position:absolute;right:12px;bottom:10px;font-size:var(--t-mini);color:var(--mute);pointer-events:none}
+.registro .escrita .hint{margin:8px 0 0}
+.registro .quem-ve{display:flex;gap:var(--e3);align-items:center;background:var(--soft);border-radius:var(--r-campo);padding:10px 14px;margin:0}
+.registro .quem-ve.so-voce{background:var(--priv-soft)}
+.registro .savebar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--e2) var(--e3);background:var(--card);padding:10px 0}
+.registro .savebar>div{flex:1 1 200px}
+.registro .savebar .status{margin:0;min-height:24px}
+.registro .savebar .status svg.i{width:18px;height:18px;margin-top:2px}
+.conexao{display:flex;align-items:center;gap:var(--e2);font-size:var(--t-apoio);color:var(--mute);padding-left:26px}
+.conexao::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.conexao.off::before{background:var(--warn)}
+.registro .savebar .primary{display:inline-flex;align-items:center;gap:var(--e2)}
+@media(min-width:1120px){.registro .par{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+@media(min-width:760px){
+ .registro{padding:20px 22px}
+
+ .pac .ptab.hoje{max-width:900px;margin:0 auto;grid-template-columns:minmax(0,1fr);align-content:start}
+ .pac .ptab.hoje>.hello,.pac .ptab.hoje>.proxima{grid-column:1}
+ .como-estou>summary{pointer-events:none}
+ .como-estou>summary::after,.como-estou .quantas{display:none}
+}
+
+@media(max-width:759px){
+ .pac:has(.marca-topo)::before{display:none}
+ .brand.marca-topo{order:-1;padding:calc(14px + env(safe-area-inset-top,0px)) 22px 4px}
+ .pac:has(.marca-topo) .hello .av{top:-44px}
+ .pac:has(.marca-topo) .hello .d,.pac:has(.marca-topo) .hello h2{padding-right:0}
+ .proxima .t{border:0;background:none;padding:0;font-size:var(--t-bloco)}
+ .registro .savebar{flex-wrap:nowrap}
+ .registro .savebar>div{flex:1 1 0}
+ .registro .savebar .primary{flex:none;padding:0 12px;font-size:var(--t-apoio)}
+ .registro .savebar .primary svg{display:none}
+}
 
 /* ---------- Boas-vindas do paciente ---------- */
 .bv-titulo:focus{outline:none}

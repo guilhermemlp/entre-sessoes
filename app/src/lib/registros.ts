@@ -61,7 +61,7 @@ export function indicadores(extras: Extra[]): Indicador[] {
   return [
     ...METRICAS.map((m) => ({ k: m.k, rotulo: m.label, min: 1, max: 5, palavras: m.w })),
     { k: "sono", rotulo: "Sono", min: 0, max: 14 },
-    { k: "acordou", rotulo: "Como acordou", min: 1, max: 3, palavras: ["Cansado(a)", "Mais ou menos", "Descansado(a)"] },
+    { k: "acordou", rotulo: "Como acordou", min: 1, max: 5, palavras: ["Muito cansado(a)", "Cansado(a)", "Neutro", "Bem disposto(a)", "Muito disposto(a)"] },
     ...extras.filter((e) => e.tipo === "scale").map((e) => ({ k: e.id, rotulo: e.label + (e.off ? OFF_NOTE : ""), min: 1, max: 5, extra: true })),
   ];
 }

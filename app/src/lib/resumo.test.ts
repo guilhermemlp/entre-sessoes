@@ -7,8 +7,8 @@ const HOJE = "2026-12-11";
 const add = (n: number) => somar(n, HOJE);
 
 function exemplo(): Dia[] {
-  const pre = { sono: [7, 7, 8, 7, 6, 7, 8], desc: [3, 3, 3, 2, 3, 3, 3], humor: [4, 3, 4, 4, 3, 4, 3], energia: [3, 3, 4, 3, 3, 4, 3], ansiedade: [2, 2, 1, 2, 3, 2, 2], irrit: [1, 2, 1, 1, 2, 1, 1] };
-  const post = { sono: [6, 6, 6, 5, 5, 4, 5], desc: [2, 2, 1, 1, 2, 1, 2], humor: [3, 3, 3, 2, 3, 3, 3], energia: [3, 4, 3, 3, 3, 4, 3], ansiedade: [3, 3, 3, 4, 4, 4, 4], irrit: [2, 2, 3, 3, 3, 3, 3] };
+  const pre = { sono: [7, 7, 8, 7, 6, 7, 8], desc: [4, 4, 4, 3, 4, 4, 4], humor: [4, 3, 4, 4, 3, 4, 3], energia: [3, 3, 4, 3, 3, 4, 3], ansiedade: [2, 2, 1, 2, 3, 2, 2], irrit: [1, 2, 1, 1, 2, 1, 1] };
+  const post = { sono: [6, 6, 6, 5, 5, 4, 5], desc: [3, 3, 2, 2, 3, 2, 3], humor: [3, 3, 3, 2, 3, 3, 3], energia: [3, 4, 3, 3, 3, 4, 3], ansiedade: [3, 3, 3, 4, 4, 4, 4], irrit: [2, 2, 3, 3, 3, 3, 3] };
   const miss = [-17, -10, -3];
   const forgot = [-5, -2];
   const out: Dia[] = [];
@@ -58,6 +58,7 @@ describe("resumir", () => {
   it("acha doses esquecidas, dias cansados, o que marcou os dias e os assuntos", () => {
     expect(r.forgot.map((x) => x.date)).toEqual([add(-5), add(-2)]);
     expect(r.tired).toBe(3);
+    expect(r.rows.map((x) => x.label)).toContain("Acordou descansado (1–5)");
     expect(r.events.map((e) => e.text)).toEqual(["Discussão com a chefe", "Voltei a correr"]);
     expect(r.topics.length).toBe(2);
   });
@@ -100,7 +101,7 @@ describe("atrasado", () => {
 describe("plural no texto copiado", () => {
   it("um dia só, desde a sessão de ontem", () => {
     const ontem = add(-1);
-    const dia: Dia = { date: HOJE, acordou: 1, x: { panico: 0 }, em: HOJE };
+    const dia: Dia = { date: HOJE, acordou: 2, x: { panico: 0 }, em: HOJE };
     const r = resumir([dia], [], ontem, HOJE, [{ id: "panico", label: "Pânico", tipo: "yn" }], null);
     const texto = resumoEmTexto("Ana", "hoje", ontem, r);
     expect(texto).toContain("registrou 1 de 1 dia desde");

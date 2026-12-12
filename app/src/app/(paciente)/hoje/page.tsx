@@ -25,7 +25,7 @@ async function Conteudo() {
   if (dados.novo) redirect("/boas-vindas");
   return (
     <>
-      <section className="ptab">
+      <section className="ptab hoje">
         <Cabecalho dados={dados} />
         <Novidades avisos={dados.avisos} />
         <Registro dados={dados} />

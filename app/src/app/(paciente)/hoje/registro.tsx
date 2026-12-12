@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Carinha, Icone } from "@/components/icones";
 import { salvarFrase, salvarValor } from "@/lib/dados/acoes-paciente";
 import type { DadosPaciente, DiaRegistrado, Pergunta } from "@/lib/dados/paciente";
 import { cap, dias, dm, fmt, somar, DIAS_PARA_TRAS, type DataISO } from "@/lib/datas";
@@ -23,6 +24,28 @@ function palavra(p: Pergunta, v: number | undefined) {
   return v === 1 ? cap(p.lo ?? "") : v === 5 ? cap(p.hi ?? "") : `${v} de 5`;
 }
 
+// No celular, "Como estou" começa recolhido.
+const TELA_LARGA = "(min-width: 760px)";
+const assinarLargura = (avisar: () => void) => {
+  const m = window.matchMedia(TELA_LARGA);
+  m.addEventListener("change", avisar);
+  return () => m.removeEventListener("change", avisar);
+};
+
+// O (i) da imagem: abre uma explicação curta ao lado do título do bloco.
+function Explicacao({ id, sobre, children }: { id: string; sobre: string; children: string }) {
+  return (
+    <>
+      <button type="button" className="info" popoverTarget={id} aria-label={`O que é: ${sobre}`}>
+        <Icone nome="info" />
+      </button>
+      <p id={id} popover="auto" className="explica">
+        {children}
+      </p>
+    </>
+  );
+}
+
 export function Registro({ dados, semInternet = false }: { dados: DadosPaciente; semInternet?: boolean }) {
   const { dono, hoje, nucleo, extras } = dados;
   const nomesQueVeem = (item: "registros" | "frase") =>
@@ -41,6 +64,9 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const recuperado = useRef(false);
+  const larga = useSyncExternalStore(assinarLargura, () => window.matchMedia(TELA_LARGA).matches, () => true);
+  // null: a pessoa ainda não abriu nem fechou, então vale o tamanho da tela.
+  const [comoEstou, setComoEstou] = useState<boolean | null>(null);
 
   // Cada envio passa por aqui: só sai do rascunho o que o banco confirmou.
   const enviarValor = (r: Resposta) => {
@@ -113,7 +139,7 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
   const desligado = semInternet || (falhou && !navigator.onLine);
   // A chave de cada resposta começa pelo dia a que ela se refere.
   const mensagem = () => {
-    if (!situacao) return semInternet ? "Sem internet: o que você tocar fica guardado neste aparelho." : "Cada toque é salvo na hora.";
+    if (!situacao) return semInternet ? "Sem internet: o que você tocar fica guardado neste aparelho." : "Salvo automaticamente.";
     if (situacao.tipo === "falhou" && desligado) return "Guardado neste aparelho. Vai ser enviado quando a conexão voltar.";
     if (situacao.tipo === "salvando") return "Salvando…";
     if (situacao.tipo === "falhou")
@@ -150,6 +176,12 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
   }
 
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Cada toque já salva. O botão grava o texto sem esperar e reenvia o que tinha falhado.
+  const salvarAgora = () => {
+    gravarFrase(frase);
+    void salvamento.tentarDeNovo();
+  };
 
   const sono = valor(nucleo.sono);
   const perguntasExtras = juntarPerguntas(extras);
@@ -206,192 +238,247 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
     </div>
   );
 
+  const humor = [nucleo.humor, nucleo.energia, nucleo.ansiedade];
+  const marcadas = humor.filter((p) => valor(p) != null).length;
+
   return (
-    <>
-      <div className="colunas tres">
-        <div className="coluna">
-          <div className="dia">
-            <h3 className="sr">Que dia você quer registrar?</h3>
-            <div className="nav-dia" role="group" aria-label="Dia do registro">
-              <button type="button" aria-label="Dia anterior" disabled={dia <= primeiro} onClick={() => irPara(somar(-1, dia))}>
-                ‹
-              </button>
-              {/* O calendário é o do aparelho: o campo fica por cima do nome do dia. */}
-              <label className="escolher-dia">
-                <b aria-hidden="true">{rotuloDoDia}</b>
-                <small aria-hidden="true">Escolher no calendário</small>
-                <input
-                  type="date"
-                  aria-label="Escolher o dia no calendário"
-                  value={dia}
-                  min={primeiro}
-                  max={hoje}
-                  onClick={(e) => {
-                    try {
-                      e.currentTarget.showPicker();
-                    } catch {
-                      // Sem suporte: o próprio campo abre o calendário.
-                    }
-                  }}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (v) irPara(somar(Math.max(-DIAS_PARA_TRAS, Math.min(0, dias(v, hoje))), hoje));
-                  }}
-                />
-              </label>
-              <button type="button" aria-label="Dia seguinte" disabled={dia >= hoje} onClick={() => irPara(somar(1, dia))}>
-                ›
-              </button>
-            </div>
-            {dia !== hoje && (
-              <button type="button" className="alink" onClick={() => irPara(hoje)}>
-                Voltar para hoje
-              </button>
-            )}
-            <p className={`status${tem && !falhou ? " done" : ""}`}>
-              {falhou
-                ? desligado
-                  ? "Há respostas guardadas só neste aparelho, por enquanto."
-                  : "Ainda há respostas que não foram salvas."
-                : tem
-                  ? `Você já registrou ${nome}. Pode ajustar se quiser.`
-                  : dia < somar(-1, hoje)
-                    ? `Registrando ${nome}. Responda como você lembra daquele dia.`
-                    : "Leva uns 25 segundos. Pule o que quiser."}
-            </p>
-          </div>
-
-          <div className="card">
-            <h3>Sono</h3>
-            <div className="q">
-              <span>Horas de sono</span>
-            </div>
-            <div className="step">
-              <button type="button" aria-label="Menos uma hora" onClick={() => tocar(nucleo.sono, sono == null ? 7 : Math.max(0, sono - 1))}>
-                −
-              </button>
-              <output aria-live="polite" className={sono == null ? "vazio" : undefined}>
-                {sono == null ? "Toque em − ou +" : `${sono} h`}
-              </output>
-              <button type="button" aria-label="Mais uma hora" onClick={() => tocar(nucleo.sono, sono == null ? 7 : Math.min(14, sono + 1))}>
-                +
-              </button>
-            </div>
-            <div className="q">
-              <span>Como acordou?</span>
-            </div>
-            <div className="seg chips tons" style={{ ["--n" as string]: 3 }} role="group" aria-label="Como acordou">
-              {(nucleo.acordou.anchors ?? []).map((txt, i) => (
-                <button key={txt} type="button" aria-pressed={valor(nucleo.acordou) === i + 1} onClick={() => tocar(nucleo.acordou, i + 1)}>
-                  {txt}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="coluna">
-          <div className="card">
-            <h3>Como estou</h3>
-            {[nucleo.humor, nucleo.energia, nucleo.ansiedade].map((p) => escala(p))}
-          </div>
-
-          <details className="card dobra">
-            <summary>
-              <div>
-                <h3>Medicação</h3>
-                <small>{palavra(nucleo.remedio, valor(nucleo.remedio)) || "Abrir registro opcional"}</small>
-              </div>
-            </summary>
-            <div className="seg chips" style={{ ["--n" as string]: 3, marginTop: 14 }} role="group" aria-label="Medicação">
-              {(nucleo.remedio.anchors ?? []).map((txt, i) => (
-                <button key={txt} type="button" aria-pressed={valor(nucleo.remedio) === i + 1} onClick={() => tocar(nucleo.remedio, i + 1)}>
-                  {txt}
-                </button>
-              ))}
-            </div>
-          </details>
-        </div>
-        <div className="coluna">
-          {perguntasExtras.length > 0 && (
-            <details className="card dobra">
-              <summary>
-                <div>
-                  <h3>Perguntas adicionais</h3>
-                  <small>Definidas com seu profissional</small>
-                </div>
-                <span>
-                  {respondidas} de {perguntasExtras.length}
-                  <span className="sr"> respondidas</span>
-                </span>
-              </summary>
-              {[...blocos].map(([nomes, lista]) => (
-                <section key={nomes} aria-label={`Pedidas por ${nomes}`}>
-                  <p className="hint quem-pediu">Pedidas por {nomes}</p>
-                  {lista.map((j) =>
-                    j.pergunta.tipo === "yes_no" ? simNao(j.pergunta, respondido(j), j.ids) : escala(j.pergunta, respondido(j), j.ids),
-                  )}
-                </section>
-              ))}
-            </details>
-          )}
-
-          <div className="card escrita">
-            <h3>
-              <label htmlFor="evento">{dia === hoje ? "Como foi o seu dia?" : "Como foi esse dia?"}</label>
-            </h3>
-            <p className="hint">
-              Escreva do seu jeito, o quanto quiser. Dá para voltar e completar depois.
-              {quemVeFrase !== quemVe && (quemVeFrase ? ` Quem vê o que você escrever: ${quemVeFrase}.` : " Só você vê o que escrever aqui.")}
-            </p>
-            <textarea
-              id="evento"
-              maxLength={MAXIMO_DO_DIA}
-              placeholder="O que aconteceu, o que você sentiu, o que quer lembrar ou conversar…"
-              value={frase}
-              onChange={(e) => {
-                const t = e.target.value;
-                setFrase(t);
-                rascunhos(dono).guardar(`frase:${dia}`, t);
-                clearTimeout(timer.current);
-                timer.current = setTimeout(() => gravarFrase(t), 1200);
-              }}
-              onBlur={() => gravarFrase(frase)}
-            />
-            {frase.length > MAXIMO_DO_DIA - 500 && <p className="hint">Restam {MAXIMO_DO_DIA - frase.length} caracteres.</p>}
-          </div>
-
-          <p className="quem-ve">
-            {quemVe ? (
-              <>
-                <span className="tag">Compartilhado</span> Quem vê este registro: <b>{quemVe}</b>.
-              </>
-            ) : (
-              <>
-                <span className="tag priv">Só você</span> Ninguém mais vê os números deste registro por enquanto.
-              </>
-            )}
-          </p>
-          <p className="help">
-            Precisa de ajuda agora? Ligue <b>188</b> (CVV, 24 h) ou <b>192</b> (SAMU). Este app não acompanha em tempo real.
+    <div className="card registro">
+      <div className="cabeca">
+        <Icone nome="lapis" />
+        <div>
+          <h3>{dia === hoje ? "Seu registro de hoje" : dia === somar(-1, hoje) ? "Seu registro de ontem" : `Seu registro de ${dm(dia)}`}</h3>
+          <p className={`status${tem && !falhou ? " done" : ""}`}>
+            {falhou
+              ? desligado
+                ? "Há respostas guardadas só neste aparelho, por enquanto."
+                : "Ainda há respostas que não foram salvas."
+              : tem
+                ? `Você já registrou ${nome}. Pode ajustar se quiser.`
+                : dia < somar(-1, hoje)
+                  ? `Registrando ${nome}. Responda como você lembra daquele dia.`
+                  : "Reserve um momento para registrar sua experiência do dia. Pule o que quiser."}
           </p>
         </div>
+        <span className={`chip${tem ? " feito" : ""}`}>{tem ? "Registrado" : "Pendente"}</span>
       </div>
 
-      {/* Sem internet não há menu embaixo. */}
-      <div className="savebar" style={semInternet ? { bottom: 0 } : undefined}>
-        <p
-          className={`status${situacao?.tipo === "salvo" ? " done" : falhou ? " err" : ""}`}
-          role="status"
-          style={{ minHeight: 24 }}
-        >
-          {mensagem()}
-        </p>
-        {falhou && !semInternet && (
-          <button type="button" className="ghost" onClick={() => void salvamento.tentarDeNovo()}>
-            Tentar de novo
+      <div className="dia">
+        <div className="nav-dia" role="group" aria-label="Dia do registro">
+          <button type="button" aria-label="Dia anterior" disabled={dia <= primeiro} onClick={() => irPara(somar(-1, dia))}>
+            ‹
+          </button>
+          {/* O calendário é o do aparelho: o campo fica por cima do nome do dia. */}
+          <label className="escolher-dia">
+            <b aria-hidden="true">{rotuloDoDia}</b>
+            <small aria-hidden="true">Escolher no calendário</small>
+            <input
+              type="date"
+              aria-label="Escolher o dia no calendário"
+              value={dia}
+              min={primeiro}
+              max={hoje}
+              onClick={(e) => {
+                try {
+                  e.currentTarget.showPicker();
+                } catch {
+                  // Sem suporte: o próprio campo abre o calendário.
+                }
+              }}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v) irPara(somar(Math.max(-DIAS_PARA_TRAS, Math.min(0, dias(v, hoje))), hoje));
+              }}
+            />
+          </label>
+          <button type="button" aria-label="Dia seguinte" disabled={dia >= hoje} onClick={() => irPara(somar(1, dia))}>
+            ›
+          </button>
+        </div>
+        {dia !== hoje && (
+          <button type="button" className="alink" onClick={() => irPara(hoje)}>
+            Voltar para hoje
           </button>
         )}
       </div>
-    </>
+
+      <div className="par">
+        <section className="bloco" aria-labelledby="t-sono">
+          <h4 id="t-sono">
+            <Icone nome="cama" />
+            Sono
+            <Explicacao id="sobre-sono" sobre="Sono">
+              Conte as horas que você dormiu na noite anterior a este dia e como se sentiu ao acordar.
+            </Explicacao>
+          </h4>
+          <div className="step">
+            <button type="button" aria-label="Menos uma hora" onClick={() => tocar(nucleo.sono, sono == null ? 7 : Math.max(0, sono - 1))}>
+              −
+            </button>
+            <output aria-live="polite" aria-label="Horas de sono" className={sono == null ? "vazio" : undefined}>
+              {sono == null ? "Toque em − ou +" : `${sono} h`}
+            </output>
+            <button type="button" aria-label="Mais uma hora" onClick={() => tocar(nucleo.sono, sono == null ? 7 : Math.min(14, sono + 1))}>
+              +
+            </button>
+          </div>
+          <div className="q">
+            <span>Como acordou?</span>
+          </div>
+          <div className="carinhas" role="group" aria-label="Como acordou">
+            {(nucleo.acordou.anchors ?? []).map((txt, i) => (
+              <button key={txt} type="button" aria-pressed={valor(nucleo.acordou) === i + 1} onClick={() => tocar(nucleo.acordou, i + 1)}>
+                <Carinha nivel={i + 1} de={(nucleo.acordou.anchors ?? []).length} />
+                {/* Em tela estreita o "(a)" desce inteiro, sem partir a palavra. */}
+                <span>
+                  {txt.replace("(a)", "")}
+                  {txt.includes("(a)") && (
+                    <>
+                      <wbr />
+                      (a)
+                    </>
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <details
+          className="bloco dobra como-estou"
+          open={comoEstou ?? larga}
+          onToggle={(e) => {
+            const aberto = e.currentTarget.open;
+            if (aberto !== (comoEstou ?? larga)) setComoEstou(aberto);
+          }}
+        >
+          <summary>
+            <Icone nome="rosto" />
+            <div>
+              <h4>
+                Como estou?
+                <Explicacao id="sobre-estou" sobre="Como estou">
+                  Marque de 1 a 5 como foi o seu humor, a sua energia e a sua ansiedade nesse dia. Não há resposta certa.
+                </Explicacao>
+              </h4>
+            </div>
+            <span className="quantas">
+              {marcadas} de 3<span className="sr"> respondidas</span>
+            </span>
+          </summary>
+          {humor.map((p) => escala(p))}
+        </details>
+      </div>
+
+      <details className="bloco dobra">
+        <summary>
+          <Icone nome="remedio" />
+          <div>
+            <h4>
+              <span>
+                Medicação <i>(opcional)</i>
+              </span>
+            </h4>
+          </div>
+          <span>{palavra(nucleo.remedio, valor(nucleo.remedio))}</span>
+        </summary>
+        <div className="seg chips" style={{ ["--n" as string]: 3, marginTop: 14 }} role="group" aria-label="Medicação">
+          {(nucleo.remedio.anchors ?? []).map((txt, i) => (
+            <button key={txt} type="button" aria-pressed={valor(nucleo.remedio) === i + 1} onClick={() => tocar(nucleo.remedio, i + 1)}>
+              {txt}
+            </button>
+          ))}
+        </div>
+      </details>
+
+      {perguntasExtras.length > 0 && (
+        <details className="bloco dobra">
+          <summary>
+            <Icone nome="lista" />
+            <div>
+              <h4>
+                <span>
+                  Perguntas adicionais <i>(definidas com seu profissional)</i>
+                </span>
+              </h4>
+            </div>
+            <span>
+              {respondidas} de {perguntasExtras.length}
+              <span className="sr"> respondidas</span>
+            </span>
+          </summary>
+          {[...blocos].map(([nomes, lista]) => (
+            <section key={nomes} aria-label={`Pedidas por ${nomes}`}>
+              <p className="hint quem-pediu">Pedidas por {nomes}</p>
+              {lista.map((j) =>
+                j.pergunta.tipo === "yes_no" ? simNao(j.pergunta, respondido(j), j.ids) : escala(j.pergunta, respondido(j), j.ids),
+              )}
+            </section>
+          ))}
+        </details>
+      )}
+
+      <div className="bloco escrita">
+        <h4>
+          <Icone nome="conversa" />
+          <label htmlFor="evento">{dia === hoje ? "Como foi o seu dia?" : "Como foi esse dia?"}</label>
+        </h4>
+        <div className="caixa">
+          <textarea
+            id="evento"
+            maxLength={MAXIMO_DO_DIA}
+            placeholder="Conte o que foi importante, o que te afetou, ou o que quer lembrar ou conversar…"
+            value={frase}
+            onChange={(e) => {
+              const t = e.target.value;
+              setFrase(t);
+              rascunhos(dono).guardar(`frase:${dia}`, t);
+              clearTimeout(timer.current);
+              timer.current = setTimeout(() => gravarFrase(t), 1200);
+            }}
+            onBlur={() => gravarFrase(frase)}
+          />
+          <span className="contador">
+            {frase.length.toLocaleString("pt-BR")} / {MAXIMO_DO_DIA.toLocaleString("pt-BR")}
+          </span>
+        </div>
+        {quemVeFrase !== quemVe && (
+          <p className="hint">{quemVeFrase ? `Quem vê o que você escrever: ${quemVeFrase}.` : "Só você vê o que escrever aqui."}</p>
+        )}
+      </div>
+
+      <p className={`quem-ve${quemVe ? "" : " so-voce"}`}>
+        <Icone nome="cadeado" />
+        <span>
+          {quemVe ? (
+            <>
+              <b>Quem vê este registro:</b> você e {quemVe}.
+            </>
+          ) : (
+            <>
+              <b>Só você</b> vê os números deste registro por enquanto.
+            </>
+          )}
+        </span>
+      </p>
+
+      {/* Sem internet não há menu embaixo. */}
+      <div className="savebar" style={semInternet ? { bottom: 0 } : undefined}>
+        <div>
+          <p className={`status${situacao?.tipo === "salvo" ? " done" : falhou ? " err" : ""}`} role="status">
+            <Icone nome="ok" />
+            {mensagem()}
+          </p>
+          <p className={`conexao${desligado ? " off" : ""}`}>{desligado ? "Sem internet" : "Online"}</p>
+        </div>
+        <button type="button" className="primary sm" onClick={salvarAgora}>
+          <Icone nome="salvar" />
+          Salvar registro
+        </button>
+      </div>
+
+      <p className="help">
+        Precisa de ajuda agora? Ligue <b>188</b> (CVV, 24 h) ou <b>192</b> (SAMU). Este app não acompanha em tempo real.
+      </p>
+    </div>
   );
 }

@@ -22,7 +22,7 @@ export function CopiaGuardada() {
 
   if (dados === undefined) return null;
   return (
-    <section className="ptab">
+    <section className="ptab hoje">
       <div className="hello">
         {dados && <p className="d">{cap(dataLonga(dados.hoje))}</p>}
         <h2>Sem internet</h2>
