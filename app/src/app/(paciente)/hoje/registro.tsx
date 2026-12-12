@@ -5,6 +5,7 @@ import { salvarFrase, salvarValor } from "@/lib/dados/acoes-paciente";
 import type { DadosPaciente, DiaRegistrado, Pergunta } from "@/lib/dados/paciente";
 import { cap, dias, fmt, somar, DIAS_PARA_TRAS, type DataISO } from "@/lib/datas";
 import { juntarNomes } from "@/lib/assuntos";
+import { juntarPerguntas, type PerguntaJunta } from "@/lib/perguntas";
 import { criarSalvamento, type Situacao } from "@/lib/salvamento";
 
 // O registro do dia, com salvamento a cada toque. O que é opcional fica recolhido.
@@ -54,9 +55,10 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
   const marcarLocal = (muda: (d: DiaRegistrado) => DiaRegistrado) =>
     setRegistros((r) => ({ ...r, [dia]: muda(r[dia] ?? { v: {}, frase: "", em: hoje }) }));
 
-  function tocar(p: Pergunta, v: number) {
-    marcarLocal((d) => ({ ...d, v: { ...d.v, [p.id]: v } }));
-    void salvamento.salvar(`${dia}:${p.id}`, () => salvarValor(dia, p.id, v));
+  // ids: a pergunta e as iguais a ela, pedidas por outro profissional.
+  function tocar(p: Pergunta, v: number, ids = [p.id]) {
+    marcarLocal((d) => ({ ...d, v: { ...d.v, ...Object.fromEntries(ids.map((id) => [id, v])) } }));
+    void salvamento.salvar(`${dia}:${ids.join()}`, () => salvarValor(dia, ids, v));
   }
 
   function gravarFrase(texto: string, data = dia) {
@@ -79,21 +81,28 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const sono = valor(nucleo.sono);
-  const perguntasExtras = extras.flatMap((e) => e.perguntas);
-  const respondidas = perguntasExtras.filter((p) => valor(p) != null).length;
+  const perguntasExtras = juntarPerguntas(extras);
+  const respondido = (j: PerguntaJunta) => j.ids.map((id) => atual?.v[id]).find((v) => v != null);
+  const respondidas = perguntasExtras.filter((j) => respondido(j) != null).length;
+  // Um bloco para cada combinação de quem pediu.
+  const blocos = new Map<string, PerguntaJunta[]>();
+  for (const j of perguntasExtras) {
+    const nomes = juntarNomes(j.de);
+    blocos.set(nomes, [...(blocos.get(nomes) ?? []), j]);
+  }
   const faltam = Array.from({ length: 14 }, (_, i) => somar(-2 - i, hoje)).filter((d) => !registros[d]);
 
-  const escala = (p: Pergunta) => (
+  const escala = (p: Pergunta, marcado = valor(p), ids?: string[]) => (
     <div key={p.id}>
       <div className="q">
         <span>{p.label}</span>
         <span className="val" aria-live="polite">
-          {palavra(p, valor(p))}
+          {palavra(p, marcado)}
         </span>
       </div>
       <div className="seg scale" role="group" aria-label={p.label}>
         {[1, 2, 3, 4, 5].map((v) => (
-          <button key={v} type="button" aria-pressed={valor(p) === v} onClick={() => tocar(p, v)}>
+          <button key={v} type="button" aria-pressed={marcado === v} onClick={() => tocar(p, v, ids)}>
             {v}
           </button>
         ))}
@@ -105,7 +114,7 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
     </div>
   );
 
-  const simNao = (p: Pergunta) => (
+  const simNao = (p: Pergunta, marcado: number | undefined, ids: string[]) => (
     <div key={p.id}>
       <div className="q">
         <span>
@@ -114,10 +123,10 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
         </span>
       </div>
       <div className="seg yn" style={{ ["--n" as string]: 2 }} role="group" aria-label={p.label}>
-        <button type="button" aria-pressed={valor(p) === 0} onClick={() => tocar(p, 0)}>
+        <button type="button" aria-pressed={marcado === 0} onClick={() => tocar(p, 0, ids)}>
           Não
         </button>
-        <button type="button" aria-pressed={valor(p) === 1} onClick={() => tocar(p, 1)}>
+        <button type="button" aria-pressed={marcado === 1} onClick={() => tocar(p, 1, ids)}>
           Sim
         </button>
       </div>
@@ -217,7 +226,7 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
         <div className="coluna">
           <div className="card">
             <h3>2. Como estou</h3>
-            {[nucleo.humor, nucleo.energia, nucleo.ansiedade].map(escala)}
+            {[nucleo.humor, nucleo.energia, nucleo.ansiedade].map((p) => escala(p))}
           </div>
 
           <details className="card dobra">
@@ -244,10 +253,12 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
                   <span className="sr"> respondidas</span>
                 </span>
               </summary>
-              {extras.map((e) => (
-                <section key={e.vinculo} aria-label={`Pedidas por ${e.profissional}`}>
-                  <p className="hint quem-pediu">Pedidas por {e.profissional}</p>
-                  {e.perguntas.map((p) => (p.tipo === "yes_no" ? simNao(p) : escala(p)))}
+              {[...blocos].map(([nomes, lista]) => (
+                <section key={nomes} aria-label={`Pedidas por ${nomes}`}>
+                  <p className="hint quem-pediu">Pedidas por {nomes}</p>
+                  {lista.map((j) =>
+                    j.pergunta.tipo === "yes_no" ? simNao(j.pergunta, respondido(j), j.ids) : escala(j.pergunta, respondido(j), j.ids),
+                  )}
                 </section>
               ))}
             </details>

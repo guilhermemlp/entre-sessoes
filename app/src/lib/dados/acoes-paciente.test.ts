@@ -5,7 +5,7 @@ import { bancoDeTeste, falhar } from "./banco-de-teste";
 let banco: ReturnType<typeof bancoDeTeste>;
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => banco.cliente }));
 
-const { salvarFrase, guardarAnotacao, editarAnotacao } = await import("./acoes-paciente");
+const { salvarFrase, salvarValor, guardarAnotacao, compartilharAnotacao, editarAnotacao } = await import("./acoes-paciente");
 
 const hoje = hojeNoFuso("America/Sao_Paulo");
 const perfil = { corpo: { timezone: "America/Sao_Paulo" } };
@@ -96,6 +96,18 @@ describe("anotações", () => {
     expect(gravado()).toMatchObject({ kind: "private", care_link_id: null });
   });
 
+  it("compartilha um assunto guardado com o profissional escolhido, com a data de hoje", async () => {
+    banco = comVinculos([CAMILA]);
+    expect(await compartilharAnotacao(NOTA, CAMILA)).toEqual({ ok: true });
+    expect(gravado()).toEqual({ care_link_id: CAMILA, record_date: hoje });
+  });
+
+  it("não compartilha um assunto guardado com vínculo que não está ativo", async () => {
+    banco = comVinculos([]);
+    expect((await compartilharAnotacao(NOTA, CAMILA)).ok).toBe(false);
+    expect(gravado()).toBe(undefined);
+  });
+
   it("editar muda o texto sem mudar quem vê", async () => {
     banco = comVinculos([CAMILA]);
     expect(await editarAnotacao(NOTA, "Outro texto")).toEqual({ ok: true });
@@ -105,5 +117,33 @@ describe("anotações", () => {
   it("editar uma anotação que não existe mais avisa", async () => {
     banco = bancoDeTeste(() => ({ corpo: [] }));
     expect((await editarAnotacao(NOTA, "Outro texto")).ok).toBe(false);
+  });
+});
+
+describe("salvarValor", () => {
+  const A = "a1000000-0000-0000-0000-000000000001";
+  const B = "b1000000-0000-0000-0000-000000000002";
+  const comPerguntas = (achadas: string[]) =>
+    bancoDeTeste(({ metodo, caminho }) => {
+      if (caminho === "profiles") return perfil;
+      if (caminho === "variable_definitions") return { corpo: achadas.map((id) => ({ id, current_version_id: `v-${id}` })) };
+      if (caminho === "daily_records" && metodo === "GET") return { corpo: { id: "dia-1" } };
+    });
+  const gravado = () => banco.pedidos.filter((p) => p.caminho === "metric_entries");
+
+  it("grava uma resposta em todas as perguntas iguais, num pedido só", async () => {
+    banco = comPerguntas([A, B]);
+    expect(await salvarValor(hoje, [A, B], 4)).toEqual({ ok: true });
+    expect(gravado()).toHaveLength(1);
+    expect(gravado()[0].corpo).toMatchObject([
+      { variable_definition_id: A, scale_version_id: `v-${A}`, value_numeric: 4 },
+      { variable_definition_id: B, scale_version_id: `v-${B}`, value_numeric: 4 },
+    ]);
+  });
+
+  it("não grava pela metade quando uma das perguntas não é encontrada", async () => {
+    banco = comPerguntas([A]);
+    expect((await salvarValor(hoje, [A, B], 4)).ok).toBe(false);
+    expect(gravado()).toHaveLength(0);
   });
 });

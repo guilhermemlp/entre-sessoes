@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Horario } from "@/lib/agenda";
@@ -15,34 +16,95 @@ type Props = {
   anteriores: { id: string; data: DataISO; profissional: string }[];
 };
 
+type Resposta = { ok: true } | { ok: false; erro: string };
+
+// Envia e relê a agenda. Sem internet a chamada nem responde: avisa em vez de ficar parada.
+function useEnvio() {
+  const router = useRouter();
+  const [erro, setErro] = useState("");
+  const [pendente, iniciar] = useTransition();
+  const rodar = (acao: () => Promise<Resposta>, aoConcluir?: () => void) =>
+    iniciar(async () => {
+      const r: Resposta = await acao().catch(() => ({ ok: false as const, erro: "Não foi enviado. Confira a conexão e tente de novo." }));
+      setErro(r.ok ? "" : r.erro);
+      if (r.ok) aoConcluir?.();
+      router.refresh();
+    });
+  return { erro, pendente, rodar };
+}
+
+const Erro = ({ texto }: { texto: string }) =>
+  texto ? (
+    <p className="err" role="alert" style={{ marginTop: 10 }}>
+      {texto}
+    </p>
+  ) : null;
+
+type Aba = "proximas" | "pedidos" | "anteriores";
+
 export function Agenda({ hoje, sessoes, anteriores }: Props) {
-  const [ver, setVer] = useState<"proximas" | "anteriores">("proximas");
+  const [ver, setVer] = useState<Aba>("proximas");
+  const [quem, setQuem] = useState<string | null>(null);
+  // Com mais de um profissional dá para ver um de cada vez. O nome segue escrito em cada compromisso.
+  const nomes = [...new Set([...sessoes, ...anteriores].map((x) => x.profissional))];
+  const doFiltro = <T extends { profissional: string }>(lista: T[]) => (quem ? lista.filter((x) => x.profissional === quem) : lista);
+  const proximas = doFiltro(sessoes);
+  const pedidos = proximas.filter((s) => s.pedido);
+  const abas: [Aba, string][] = [
+    ["proximas", "Próximas"],
+    ["pedidos", pedidos.length ? `Pedidos (${pedidos.length})` : "Pedidos"],
+    ["anteriores", "Anteriores"],
+  ];
+  const coluna = (aba: Aba) => (ver === aba ? "" : " so-web");
+
   return (
     <>
-      <div className="pill duas so-celular" role="group" aria-label="Mostrar sessões">
-        <button aria-pressed={ver === "proximas"} onClick={() => setVer("proximas")}>
-          Próximas
-        </button>
-        <button aria-pressed={ver === "anteriores"} onClick={() => setVer("anteriores")}>
-          Anteriores
-        </button>
+      {nomes.length > 1 && (
+        <div className="filtro" role="group" aria-label="Filtrar por profissional">
+          {[null, ...nomes].map((n) => (
+            <button key={n ?? ""} type="button" aria-pressed={quem === n} onClick={() => setQuem(n)}>
+              {n ?? "Todos"}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="pill so-celular" role="group" aria-label="Mostrar">
+        {abas.map(([aba, rotulo]) => (
+          <button key={aba} aria-pressed={ver === aba} onClick={() => setVer(aba)}>
+            {rotulo}
+          </button>
+        ))}
       </div>
-      {/* No celular, uma lista por vez. No computador, as duas lado a lado, sem o seletor. */}
+      {/* No celular, uma parte por vez. No computador, lado a lado, sem o seletor. */}
       <div className="colunas">
-        <div className={`coluna${ver === "proximas" ? "" : " so-web"}`}>
+        <section className={`coluna${coluna("proximas")}`} aria-label="Próximas sessões">
           <h3 className="so-web">Próximas</h3>
-          {sessoes.length ? (
-            sessoes.map((s) => <Sessao key={s.linkId} s={s} hoje={hoje} />)
+          {proximas.length ? (
+            proximas.map((s) => <Sessao key={s.linkId} s={s} hoje={hoje} />)
           ) : (
             <div className="card">
-              <h3>Nenhum profissional vinculado</h3>
-              <p className="hint">Quando você aceitar um convite, as sessões aparecem aqui.</p>
+              <h3>{sessoes.length ? "Nenhuma sessão deste profissional" : "Nenhum profissional vinculado"}</h3>
+              <p className="hint">
+                {sessoes.length ? "O compartilhamento com ele foi encerrado." : "Quando você aceitar um convite, as sessões aparecem aqui."}
+              </p>
             </div>
           )}
-        </div>
-        <div className={`coluna${ver === "anteriores" ? "" : " so-web"}`}>
-          <h3 className="so-web">Anteriores</h3>
-          <Anteriores lista={anteriores} />
+        </section>
+        <div className={`coluna${ver === "proximas" ? " so-web" : ""}`}>
+          <section className={`coluna${coluna("pedidos")}`} aria-label="Pedidos de alteração">
+            <h3 className="so-web">Pedidos de alteração</h3>
+            {pedidos.length ? (
+              pedidos.map((s) => <Pedido key={s.linkId} s={s} />)
+            ) : (
+              <div className="card">
+                <p className="hint">Nenhum pedido para remarcar ou cancelar.</p>
+              </div>
+            )}
+          </section>
+          <section className={`coluna${coluna("anteriores")}`} aria-label="Sessões anteriores">
+            <h3 className="so-web">Anteriores</h3>
+            <Anteriores lista={doFiltro(anteriores)} />
+          </section>
         </div>
       </div>
     </>
@@ -68,33 +130,53 @@ function Anteriores({ lista }: { lista: Props["anteriores"] }) {
   );
 }
 
+const verbo = (tipo: "reschedule" | "cancel") => (tipo === "cancel" ? "cancelar" : "remarcar");
+
+function Pedido({ s }: { s: SessaoDoPaciente }) {
+  const { erro, pendente, rodar } = useEnvio();
+  const p = s.pedido!;
+  const estado = { pending: "Aguardando resposta", accepted: "Aceito", declined: "Não aceito" }[p.situacao];
+  return (
+    <div className="card">
+      <h3>{s.profissional}</h3>
+      <p>
+        <span className="tag">{estado}</span>
+      </p>
+      <p>
+        Pedido para {verbo(p.tipo)} a sessão de {quando(p.de)}
+        {p.para && ` para ${quando(p.para)}`}.
+      </p>
+      {p.situacao === "pending" && (
+        <>
+          <p className="hint">Até a resposta, vale {quando(p.de)}.</p>
+          <button className="ghost cheio" disabled={pendente} onClick={() => rodar(() => retirarPedido(p.id))}>
+            {pendente ? "Retirando…" : "Retirar pedido"}
+          </button>
+        </>
+      )}
+      {p.situacao === "declined" && <p className="hint">{s.profissional} não pôde aceitar. Se precisar, combinem por fora do app.</p>}
+      <Erro texto={erro} />
+    </div>
+  );
+}
+
 function Sessao({ s, hoje }: { s: SessaoDoPaciente; hoje: DataISO }) {
-  const router = useRouter();
+  const { erro, pendente, rodar } = useEnvio();
   const [aberto, setAberto] = useState<"remarcar" | "cancelar" | null>(null);
   const [data, setData] = useState("");
   const [hora, setHora] = useState(s.proxima?.hora ?? "");
-  const [erro, setErro] = useState("");
-  const [pendente, iniciar] = useTransition();
-
-  const rodar = (acao: () => Promise<{ ok: true } | { ok: false; erro: string }>) =>
-    iniciar(async () => {
-      const r = await acao();
-      setErro(r.ok ? "" : r.erro);
-      if (r.ok) {
-        setAberto(null);
-        setData("");
-      }
-      router.refresh();
-    });
+  const fechar = () => {
+    setAberto(null);
+    setData("");
+  };
 
   const passou = !!s.proxima && s.proxima.data < hoje;
   const emAberto = s.pedido?.situacao === "pending" ? s.pedido : null;
-  const respondido = s.pedido && s.pedido.situacao !== "pending" ? s.pedido : null;
-  const acao = respondido?.tipo === "cancel" ? "cancelar" : "remarcar";
+  const marcada = !!s.proxima && !passou;
 
   return (
     <div className="card">
-      <p className="hint">{s.profissional}</p>
+      <h3>{s.profissional}</h3>
       <p className="quando">{s.proxima ? cap(quando(s.proxima)) : "Sem data marcada"}</p>
       <p className="hint">
         {!s.proxima
@@ -104,32 +186,13 @@ function Sessao({ s, hoje }: { s: SessaoDoPaciente; hoje: DataISO }) {
             : cap(rel(s.proxima.data, hoje))}
       </p>
 
-      {respondido?.situacao === "accepted" && (
-        <p className="aviso ok">
-          Seu pedido para {acao} a sessão de {fmt(respondido.de.data)} foi aceito.
-        </p>
-      )}
-      {respondido?.situacao === "declined" && (
-        <p className="aviso">
-          {s.profissional} não pôde aceitar o pedido para {acao} a sessão de {quando(respondido.de)}. Se precisar, combinem por
-          fora do app.
-        </p>
-      )}
-
       {emAberto && (
-        <div className="confirma">
-          <p>
-            <b>Aguardando resposta de {s.profissional}.</b>{" "}
-            {emAberto.para ? `Você pediu para mudar para ${quando(emAberto.para)}.` : "Você pediu para cancelar esta sessão."} Até
-            a resposta, vale {quando(emAberto.de)}.
-          </p>
-          <button className="ghost" disabled={pendente} onClick={() => rodar(() => retirarPedido(emAberto.id))}>
-            Retirar pedido
-          </button>
-        </div>
+        <p className="aviso">
+          Você pediu para {verbo(emAberto.tipo)} esta sessão. Aguardando resposta, em Pedidos de alteração.
+        </p>
       )}
 
-      {s.proxima && !passou && !emAberto && !aberto && (
+      {marcada && !emAberto && !aberto && (
         <div className="baixar">
           <button className="ghost" onClick={() => setAberto("remarcar")}>
             Pedir para remarcar
@@ -145,7 +208,7 @@ function Sessao({ s, hoje }: { s: SessaoDoPaciente; hoje: DataISO }) {
           className="confirma"
           onSubmit={(e) => {
             e.preventDefault();
-            rodar(() => pedirRemarcacao(s.linkId, data, hora));
+            rodar(() => pedirRemarcacao(s.linkId, data, hora), fechar);
           }}
         >
           <div className="sgrid">
@@ -160,7 +223,7 @@ function Sessao({ s, hoje }: { s: SessaoDoPaciente; hoje: DataISO }) {
           </div>
           <p className="hint">A sessão só muda quando {s.profissional} aceitar.</p>
           <div className="acts">
-            <button type="button" className="ghost" disabled={pendente} onClick={() => setAberto(null)}>
+            <button type="button" className="ghost" disabled={pendente} onClick={fechar}>
               Voltar
             </button>
             <button className="primary sm" disabled={pendente}>
@@ -177,19 +240,21 @@ function Sessao({ s, hoje }: { s: SessaoDoPaciente; hoje: DataISO }) {
             cancelamento são as que vocês combinaram.
           </p>
           <div className="acts">
-            <button className="ghost" disabled={pendente} onClick={() => setAberto(null)}>
+            <button className="ghost" disabled={pendente} onClick={fechar}>
               Voltar
             </button>
-            <button className="primary sm" disabled={pendente} onClick={() => rodar(() => pedirCancelamento(s.linkId))}>
+            <button className="primary sm" disabled={pendente} onClick={() => rodar(() => pedirCancelamento(s.linkId), fechar)}>
               {pendente ? "Enviando…" : "Enviar pedido"}
             </button>
           </div>
         </div>
       )}
-      {erro && (
-        <p className="err" role="status" style={{ marginTop: 10 }}>
-          {erro}
-        </p>
+      <Erro texto={erro} />
+
+      {marcada && (
+        <Link href="/sessao" className="alink">
+          Preparar esta sessão
+        </Link>
       )}
 
       {s.previstas.length > 0 && (

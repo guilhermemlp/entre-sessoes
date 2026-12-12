@@ -56,8 +56,10 @@ insert into public.metric_entries (daily_record_id, variable_definition_id, user
 select r.id, v.id, auth.uid(), v.current_version_id, 2
 from public.daily_records r, public.variable_definitions v
 where v.key = 'irrit' and v.owner_id is not null;
+insert into public.notes (user_id, kind, record_date, body, care_link_id)
+values (auth.uid(), 'session', current_date, 'Como dizer não no trabalho',
+  (select id from public.care_links where patient_id = auth.uid()));
 insert into public.notes (user_id, kind, record_date, body) values
-  (auth.uid(), 'session', current_date, 'Como dizer não no trabalho'),
   (auth.uid(), 'private', current_date, 'Pensei muito na minha mãe hoje'),
   (auth.uid(), 'day', current_date, 'Voltei a correr');
 

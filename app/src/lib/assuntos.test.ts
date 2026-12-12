@@ -25,14 +25,13 @@ describe("separarAnotacoes", () => {
     expect(ids(separarAnotacoes([nota("a", HOJE, "x")], [camila, antigo]).anteriores)).toEqual(["a"]);
   });
 
-  it("assunto sem destinatário espera até a sessão com todos", () => {
-    const r = separarAnotacoes([nota("a", "2026-12-06", null)], [camila, rafael]);
-    expect(ids(r.pendentes)).toEqual(["a"]);
-    expect(ids(separarAnotacoes([nota("a", "2026-12-06", null)], [camila]).anteriores)).toEqual(["a"]);
+  it("assunto sem destinatário espera a pessoa escolher, mesmo depois de uma sessão", () => {
+    const r = separarAnotacoes([nota("a", "2026-12-06", null)], [camila]);
+    expect([ids(r.semDestino), ids(r.pendentes), ids(r.anteriores)]).toEqual([["a"], [], []]);
   });
 
-  it("sem profissional, todo assunto está pendente", () => {
-    expect(ids(separarAnotacoes([nota("a", "2026-01-01", null)], []).pendentes)).toEqual(["a"]);
+  it("sem profissional, o assunto também não vai para ninguém", () => {
+    expect(ids(separarAnotacoes([nota("a", "2026-01-01", null)], []).semDestino)).toEqual(["a"]);
   });
 });
 

@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition, type ReactNode } from "react";
-import { juntarNomes, separarAnotacoes, type Anotacao, type VinculoDoPaciente } from "@/lib/assuntos";
-import { apagarAnotacao, editarAnotacao, guardarAnotacao, type Destino } from "@/lib/dados/acoes-paciente";
+import { separarAnotacoes, type Anotacao, type VinculoDoPaciente } from "@/lib/assuntos";
+import { apagarAnotacao, compartilharAnotacao, editarAnotacao, guardarAnotacao, type Destino } from "@/lib/dados/acoes-paciente";
 import { cap, fmt } from "@/lib/datas";
 
 // Sem internet a chamada nem responde: avisa e mantém o que a pessoa escreveu.
@@ -13,14 +13,14 @@ type Props = { notas: Anotacao[]; vinculos: VinculoDoPaciente[] };
 
 // Duas áreas que nunca se misturam: o que vai para a sessão de um profissional e o que é só da pessoa.
 export function Preparar({ notas, vinculos }: Props) {
-  const { pendentes, anteriores, privadas } = separarAnotacoes(notas, vinculos);
+  const { semDestino, pendentes, anteriores, privadas } = separarAnotacoes(notas, vinculos);
   const ativos = vinculos.filter((v) => v.ativo);
   const [para, setPara] = useState<string | null>(null);
   const unico = ativos.length === 1 ? ativos[0] : null;
   const escolhido = unico ?? ativos.find((v) => v.id === para) ?? null;
 
   const quemVe = (n: Anotacao) => {
-    if (!n.vinculo) return ativos.length ? `com ${juntarNomes(ativos.map((v) => v.profissional))}` : "";
+    if (!n.vinculo) return "ninguém vê ainda";
     const v = vinculos.find((x) => x.id === n.vinculo);
     return v ? `com ${v.profissional}${v.ativo ? "" : " (encerrado)"}` : "";
   };
@@ -36,9 +36,20 @@ export function Preparar({ notas, vinculos }: Props) {
           </span>
         </p>
         {ativos.length === 0 && (
-          <p className="hint">Você ainda não tem profissional vinculado. Os assuntos ficam guardados para o primeiro que você vincular.</p>
+          <p className="hint">
+            Você ainda não tem profissional vinculado. Ninguém vê o que você anotar; quando vincular um, você escolhe o que
+            compartilhar.
+          </p>
         )}
-        <Lista notas={pendentes} detalhe={detalhe} vazio="Nenhum assunto anotado para a próxima sessão." />
+        {semDestino.length > 0 && ativos.length > 0 && (
+          <p className="hint">Há assuntos que ninguém vê ainda. Compartilhe os que quiser levar para uma sessão.</p>
+        )}
+        <Lista
+          notas={[...semDestino, ...pendentes]}
+          detalhe={detalhe}
+          destinos={ativos}
+          vazio="Nenhum assunto anotado para a próxima sessão."
+        />
         <Escrever
           rotulo="Novo assunto"
           exemplo="Ex.: quero falar sobre o trabalho"
@@ -151,20 +162,28 @@ function Escrever(p: {
   );
 }
 
-function Lista({ notas, detalhe, vazio }: { notas: Anotacao[]; detalhe: (n: Anotacao) => string; vazio: string }) {
+type PropsDaLista = {
+  notas: Anotacao[];
+  detalhe: (n: Anotacao) => string;
+  vazio: string;
+  // Profissionais para quem o assunto ainda pode ir. Sem isto, quem vê não muda.
+  destinos?: VinculoDoPaciente[];
+};
+
+function Lista({ notas, detalhe, vazio, destinos = [] }: PropsDaLista) {
   if (!notas.length) return <p className="empty">{vazio}</p>;
   return (
     <ul className="notes">
       {notas.map((n) => (
-        <Item key={n.id} nota={n} detalhe={cap(detalhe(n))} />
+        <Item key={n.id} nota={n} detalhe={cap(detalhe(n))} destinos={destinos.filter((v) => v.id !== n.vinculo)} />
       ))}
     </ul>
   );
 }
 
-function Item({ nota, detalhe }: { nota: Anotacao; detalhe: string }) {
+function Item({ nota, detalhe, destinos }: { nota: Anotacao; detalhe: string; destinos: VinculoDoPaciente[] }) {
   const router = useRouter();
-  const [modo, setModo] = useState<"ler" | "editar" | "apagar">("ler");
+  const [modo, setModo] = useState<"ler" | "editar" | "apagar" | "enviar">("ler");
   const [texto, setTexto] = useState(nota.text);
   const [erro, setErro] = useState("");
   const [pendente, iniciar] = useTransition();
@@ -191,9 +210,27 @@ function Item({ nota, detalhe }: { nota: Anotacao; detalhe: string }) {
       )}
       <small>{detalhe}</small>
       {modo === "apagar" && <p className="hint">Apagar esta anotação? Não dá para desfazer.</p>}
+      {modo === "enviar" && (
+        <div className="escolha" role="group" aria-label="Compartilhar com">
+          <p className="hint">
+            {nota.vinculo ? "Quem vê hoje deixa de ver. Passar para a sessão com:" : "Depois de compartilhar, essa pessoa passa a ver."}
+          </p>
+          {destinos.map((v) => (
+            <button key={v.id} type="button" disabled={pendente} onClick={() => rodar(() => compartilharAnotacao(nota.id, v.id))}>
+              <b>{v.profissional}</b>
+              <span>{v.data ? `${fmt(v.data)} às ${v.hora}` : "sem data marcada"}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="acts">
         {modo === "ler" ? (
           <>
+            {destinos.length > 0 && (
+              <button type="button" className="alink" aria-label={`${nota.vinculo ? "Mudar sessão" : "Compartilhar"}: ${nota.text}`} onClick={() => abrir("enviar")}>
+                {nota.vinculo ? "Mudar sessão" : "Compartilhar"}
+              </button>
+            )}
             <button type="button" className="alink" aria-label={`Editar: ${nota.text}`} onClick={() => abrir("editar")}>
               Editar
             </button>
@@ -204,9 +241,9 @@ function Item({ nota, detalhe }: { nota: Anotacao; detalhe: string }) {
         ) : (
           <>
             <button type="button" className="mini" disabled={pendente} onClick={() => abrir("ler")}>
-              {modo === "editar" ? "Cancelar" : "Manter"}
+              {modo === "apagar" ? "Manter" : "Cancelar"}
             </button>
-            {modo === "editar" ? (
+            {modo === "enviar" ? null : modo === "editar" ? (
               <button type="button" className="primary sm" disabled={pendente} onClick={() => rodar(() => editarAnotacao(nota.id, texto))}>
                 {pendente ? "Salvando…" : "Salvar"}
               </button>

@@ -35,25 +35,24 @@ async function idDoDia(ctx: NonNullable<Awaited<ReturnType<typeof contexto>>>, d
   return dia?.id ?? null;
 }
 
-export async function salvarValor(data: string, perguntaId: string, valor: number): Promise<Resultado> {
+// Perguntas iguais pedidas por profissionais diferentes recebem a mesma resposta, num pedido só.
+export async function salvarValor(data: string, perguntaIds: string | string[], valor: number): Promise<Resultado> {
+  const ids = [perguntaIds].flat();
   const ctx = await contexto(data);
-  if (!ctx || !Number.isInteger(valor)) return { ok: false, erro: ERRO };
-  const { data: pergunta } = await ctx.supabase
-    .from("variable_definitions")
-    .select("current_version_id")
-    .eq("id", perguntaId)
-    .single();
-  if (!pergunta?.current_version_id) return { ok: false, erro: ERRO };
+  if (!ctx || !ids.length || !Number.isInteger(valor)) return { ok: false, erro: ERRO };
+  const { data: perguntas } = await ctx.supabase.from("variable_definitions").select("id, current_version_id").in("id", ids);
+  const versoes = new Map(perguntas?.map((p) => [p.id, p.current_version_id]));
+  if (!ids.every((id) => versoes.get(id))) return { ok: false, erro: ERRO };
   const dia = await idDoDia(ctx, data);
   if (!dia) return { ok: false, erro: ERRO };
   const { error } = await ctx.supabase.from("metric_entries").upsert(
-    {
+    ids.map((id) => ({
       daily_record_id: dia,
-      variable_definition_id: perguntaId,
+      variable_definition_id: id,
       user_id: ctx.uid,
-      scale_version_id: pergunta.current_version_id,
+      scale_version_id: versoes.get(id)!,
       value_numeric: valor,
-    },
+    })),
     { onConflict: "daily_record_id,variable_definition_id" },
   );
   return error ? { ok: false, erro: ERRO } : { ok: true };
@@ -85,7 +84,7 @@ export async function salvarFrase(data: string, texto: string): Promise<Resultad
   return error ? { ok: false, erro: ERRO } : { ok: true };
 }
 
-// Privada, ou assunto para a sessão de um profissional. Sem profissional ativo, o assunto espera o primeiro (accept_invite).
+// Privada, ou assunto para a sessão de um profissional. Sem profissional ativo, o assunto espera a pessoa escolher.
 export type Destino = { privada: true } | { privada: false; vinculo: string | null };
 
 export async function guardarAnotacao(texto: string, destino: Destino): Promise<Resultado> {
@@ -114,6 +113,28 @@ export async function guardarAnotacao(texto: string, destino: Destino): Promise<
     body: corpo,
   });
   return error ? { ok: false, erro: ERRO } : { ok: true };
+}
+
+// Escolhe ou troca quem vê um assunto. Passa a valer como anotado hoje, para entrar na próxima sessão.
+export async function compartilharAnotacao(id: string, vinculo: string): Promise<Resultado> {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  const uid = auth?.claims.sub;
+  if (!uid) return { ok: false, erro: ERRO };
+  const [r1, r2] = await Promise.all([
+    supabase.from("profiles").select("timezone").eq("id", uid).single(),
+    supabase.from("care_links").select("id").eq("patient_id", uid).eq("status", "active"),
+  ]);
+  if (r1.error || r2.error) return { ok: false, erro: ERRO };
+  if (!r2.data.some((v) => v.id === vinculo)) return { ok: false, erro: "Escolha para qual sessão é este assunto." };
+  const { data, error } = await supabase
+    .from("notes")
+    .update({ care_link_id: vinculo, record_date: hojeNoFuso(r1.data.timezone ?? "America/Sao_Paulo") })
+    .eq("id", id)
+    .eq("kind", "session")
+    .select("id");
+  if (error) return { ok: false, erro: ERRO };
+  return data.length ? { ok: true } : { ok: false, erro: "Esta anotação não existe mais. Atualize a página." };
 }
 
 // Muda só o texto: quem vê continua o mesmo.

@@ -11,19 +11,16 @@ export type VinculoDoPaciente = {
   ultima: DataISO | null; // última sessão feita
 };
 
-// vinculo nulo, sem ser privada: anotada antes de haver destinatário. Vale para todos os profissionais ativos.
+// vinculo nulo, sem ser privada: anotada antes de haver destinatário. Ninguém vê até a pessoa escolher.
 export type Anotacao = { id: string; date: DataISO; text: string; priv: boolean; vinculo: string | null };
 
 export function separarAnotacoes(notas: Anotacao[], vinculos: VinculoDoPaciente[]) {
   const ativos = vinculos.filter((v) => v.ativo);
-  // Falta conversar com alguém que vê este assunto?
-  const pendente = (n: Anotacao) => {
-    const quemVe = n.vinculo ? ativos.filter((v) => v.id === n.vinculo) : ativos;
-    if (!n.vinculo && !ativos.length) return true;
-    return quemVe.some((v) => !v.ultima || n.date > v.ultima);
-  };
-  const assuntos = notas.filter((n) => !n.priv);
+  // Falta conversar com quem vê este assunto?
+  const pendente = (n: Anotacao) => ativos.some((v) => v.id === n.vinculo && (!v.ultima || n.date > v.ultima));
+  const assuntos = notas.filter((n) => !n.priv && n.vinculo);
   return {
+    semDestino: notas.filter((n) => !n.priv && !n.vinculo),
     pendentes: assuntos.filter(pendente),
     anteriores: assuntos.filter((n) => !pendente(n)),
     privadas: notas.filter((n) => n.priv),

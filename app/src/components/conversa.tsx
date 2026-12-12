@@ -242,6 +242,7 @@ export function Conversa({ inicial, com, lado }: Props) {
             enviar();
           }}
         >
+          {lado === "paciente" && <p className="hint quem-ve">Só você e {com} veem esta conversa.</p>}
           <label className="sr" htmlFor="mensagem">
             Mensagem para {com}
           </label>
@@ -259,8 +260,8 @@ export function Conversa({ inicial, com, lado }: Props) {
               setTexto(e.target.value);
             }}
           />
-          <button className="primary sm" disabled={enviando}>
-            {enviando ? "Enviando…" : "Enviar"}
+          <button className={lado === "paciente" ? "primary sm largo" : "primary sm"} disabled={enviando}>
+            {enviando ? "Enviando…" : lado === "paciente" ? `Enviar para ${com}` : "Enviar"}
           </button>
           <p className="hint" id="mensagem-dica">
             Depois de enviada, a mensagem não pode ser editada nem apagada.

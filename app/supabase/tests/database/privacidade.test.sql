@@ -34,8 +34,9 @@ select r.id, v.id, auth.uid(), v.current_version_id, 4
 from public.daily_records r, public.variable_definitions v
 where r.user_id = auth.uid() and v.key = 'humor' and v.owner_id is null;
 update public.metric_entries set value_numeric = 2 where user_id = auth.uid();
-insert into public.notes (user_id, kind, record_date, body) values
-  (auth.uid(), 'session', current_date, 'Assunto'), (auth.uid(), 'private', current_date, 'Só meu');
+insert into public.notes (user_id, kind, record_date, body, care_link_id)
+values (auth.uid(), 'session', current_date, 'Assunto', (select id from public.care_links where patient_id = auth.uid()));
+insert into public.notes (user_id, kind, record_date, body) values (auth.uid(), 'private', current_date, 'Só meu');
 
 -- O que cada um vê em my_care_links.
 select is((select count(*)::int from public.my_care_links()), 1, 'Ana vê só o próprio vínculo');
