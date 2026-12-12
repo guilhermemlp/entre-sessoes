@@ -849,3 +849,82 @@ body{overflow-wrap:break-word}
 @media(prefers-reduced-motion:reduce){
  .hoje-opcional summary::after{transition:none}
 }
+
+
+/* Ajuste fiel da composição da tela Hoje: escalas amplas e blocos proporcionais. */
+.hoje-painel-principal{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;
+}
+.hoje-sono,.hoje-estado{
+  min-width:0;
+  min-height:100%;
+}
+.hoje-sono .seg.tons{
+  display:flex;
+  align-items:center;
+  justify-content:space-around;
+  gap:18px;
+  min-height:72px;
+  background:transparent;
+}
+.hoje-sono .seg.tons button{
+  flex:1 1 0;
+  min-width:0;
+  min-height:64px;
+  padding:6px 8px;
+  border:0;
+  border-radius:0;
+  background:transparent!important;
+  box-shadow:none;
+  color:var(--ink);
+  font-size:var(--t-texto);
+}
+.hoje-sono .seg.tons button[aria-pressed=true]{
+  border:0;
+  border-bottom:3px solid var(--brand);
+  border-radius:0;
+  color:var(--brand-text);
+  background:transparent!important;
+  font-weight:700;
+}
+.hoje-estado .seg.barra{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:4px;
+  width:100%;
+}
+.hoje-estado .seg.barra button{
+  min-width:0;
+  min-height:54px;
+  border:1px solid var(--line);
+  border-radius:var(--r-campo);
+  background:var(--panel);
+  font-size:var(--t-bloco);
+  font-weight:650;
+}
+.hoje-estado .seg.barra button.ate{
+  background:var(--soft);
+  border-color:var(--brand);
+  color:var(--brand-text);
+}
+.hoje-estado .seg.barra button[aria-pressed=true]{
+  background:var(--brand);
+  border-color:var(--brand);
+  color:var(--brand-ink);
+  box-shadow:none;
+}
+.hoje-opcionais{
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+}
+.hoje-opcional{width:100%}
+.hoje-escrita{margin-top:0}
+@media(max-width:759px){
+  .hoje-painel-principal{grid-template-columns:minmax(0,1fr)}
+  .hoje-sono{padding:0 0 16px;border-right:0;border-bottom:1px solid var(--line)}
+  .hoje-estado{padding:0}
+  .hoje-sono .seg.tons{min-height:64px}
+  .hoje-sono .seg.tons button{min-height:58px}
+  .hoje-estado .seg.barra button{min-height:50px}
+}
