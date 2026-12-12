@@ -38,7 +38,7 @@ export function Notas({ notas }: { notas: Nota[] }) {
     });
 
   return (
-    <>
+    <div className="colunas">
       <div className="card">
         <h3>
           <label htmlFor="nota">O que você quer levar?</label>
@@ -87,6 +87,6 @@ export function Notas({ notas }: { notas: Nota[] }) {
           )}
         </ul>
       </div>
-    </>
+    </div>
   );
 }

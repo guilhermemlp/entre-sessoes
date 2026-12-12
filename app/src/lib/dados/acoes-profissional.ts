@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { hojeNoFuso, somar } from "@/lib/datas";
+import { depoisDeFeita, paraSerie } from "@/lib/agenda";
+import { hojeNoFuso } from "@/lib/datas";
 
 // Ações do painel: convite, perguntas extras e sessões. Todas passam pela RLS do profissional.
 
 type Resultado = { ok: true; msg?: string; token?: string } | { ok: false; erro: string };
 
+const SEM_HABITUAL = { regular_session_on: null, regular_session_time: null };
 const ERRO = "Não deu certo. Tente de novo em instantes.";
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -131,9 +133,18 @@ export async function salvarSessao(linkId: string, data: string, hora: string, f
   if (data < hoje) return { ok: false, erro: "Escolha hoje ou uma data futura." };
   if (!/^\d{2}:\d{2}$/.test(hora)) return { ok: false, erro: "Escolha um horário." };
   if (![0, 7, 14].includes(freq)) return { ok: false, erro: ERRO };
+  const { data: antes } = await supabase.from("care_links").select("next_session_on, next_session_time").eq("id", linkId).single();
+  if (!antes) return { ok: false, erro: ERRO };
+  // Data ou horário novos viram o habitual. Salvar sem mexer neles mantém uma remarcação "só desta vez".
+  const mudou = antes.next_session_on !== data || antes.next_session_time.slice(0, 5) !== hora;
   const { error } = await supabase
     .from("care_links")
-    .update({ next_session_on: data, next_session_time: hora, session_every_days: freq })
+    .update({
+      next_session_on: data,
+      next_session_time: hora,
+      session_every_days: freq,
+      ...(mudou || !freq ? SEM_HABITUAL : {}),
+    })
     .eq("id", linkId);
   if (error) return { ok: false, erro: ERRO };
   atualizar(linkId);
@@ -143,7 +154,7 @@ export async function salvarSessao(linkId: string, data: string, hora: string, f
 export async function desmarcarSessao(linkId: string): Promise<Resultado> {
   const { supabase } = await ctx();
   if (!UUID.test(linkId)) return { ok: false, erro: ERRO };
-  const { error } = await supabase.from("care_links").update({ next_session_on: null }).eq("id", linkId);
+  const { error } = await supabase.from("care_links").update({ next_session_on: null, ...SEM_HABITUAL }).eq("id", linkId);
   if (error) return { ok: false, erro: ERRO };
   atualizar(linkId);
   return { ok: true, msg: "Sessão desmarcada." };
@@ -155,21 +166,20 @@ export async function marcarFeita(linkId: string): Promise<Resultado> {
   if (!UUID.test(linkId)) return { ok: false, erro: ERRO };
   const { data: v } = await supabase
     .from("care_links")
-    .select("next_session_on, session_every_days")
+    .select("next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time")
     .eq("id", linkId)
     .single();
   if (!v) return { ok: false, erro: ERRO };
   const dia = v.next_session_on && v.next_session_on < hoje ? v.next_session_on : hoje;
   const { error } = await supabase.from("sessions").upsert({ care_link_id: linkId, held_on: dia }, { onConflict: "care_link_id,held_on", ignoreDuplicates: true });
   if (error) return { ok: false, erro: ERRO };
-  let proxima = v.next_session_on;
-  if (!proxima || proxima <= dia) {
-    if (!v.session_every_days) proxima = null;
-    else {
-      proxima = somar(v.session_every_days, dia);
-      while (proxima < hoje) proxima = somar(v.session_every_days, proxima);
-    }
-    await supabase.from("care_links").update({ next_session_on: proxima }).eq("id", linkId);
+  if (!v.next_session_on || v.next_session_on <= dia) {
+    const proxima = depoisDeFeita(paraSerie(v), dia, hoje);
+    const { error: e2 } = await supabase
+      .from("care_links")
+      .update({ next_session_on: proxima?.data ?? null, next_session_time: proxima?.hora ?? v.next_session_time, ...SEM_HABITUAL })
+      .eq("id", linkId);
+    if (e2) return { ok: false, erro: "A sessão foi marcada como feita, mas a próxima data não mudou. Confira em Sessões." };
   }
   atualizar(linkId);
   return { ok: true, msg: dia };

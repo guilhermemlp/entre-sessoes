@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { marcarFeita } from "@/lib/dados/acoes-profissional";
 import { dias, fmt, rel, type DataISO } from "@/lib/datas";
 
@@ -14,10 +14,11 @@ type Props = {
   hora: string;
   extras: number;
   texto: string;
+  children?: ReactNode;
 };
 
 // Protótipo: head(), banner() e .ptabs.
-export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto }: Props) {
+export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, children }: Props) {
   const base = `/painel/pacientes/${linkId}`;
   const caminho = usePathname();
   const router = useRouter();
@@ -105,6 +106,7 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto }: Pro
         </div>
       </div>
       {banner}
+      {children}
       <nav className="ptabs" aria-label="Seções da ficha">
         {abas.map((a) => (
           <Link key={a.href} href={a.href} aria-current={caminho === a.href ? "page" : undefined}>

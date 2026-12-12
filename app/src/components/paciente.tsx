@@ -39,9 +39,12 @@ export function Cabecalho({ dados }: { dados: DadosPaciente }) {
   );
 }
 
-export function Abas({ atual, pendentes }: { atual: "reg" | "notas" | "perfil"; pendentes: number }) {
+export function Abas({ atual, pendentes }: { atual: "reg" | "notas" | "agenda" | "perfil"; pendentes: number }) {
   return (
     <nav className="tabs" aria-label="Seções do app">
+      <span className="brand so-web">
+        <i aria-hidden="true"></i>Entre Sessões
+      </span>
       <Link href="/hoje" aria-current={atual === "reg" ? "page" : undefined}>
         <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 20h4L19 9l-4-4L4 16z" />
@@ -55,6 +58,12 @@ export function Abas({ atual, pendentes }: { atual: "reg" | "notas" | "perfil"; 
           <path d="M9 9h6M9 13h4" />
         </svg>
         Para a sessão<span className="badge">{pendentes || ""}</span>
+      </Link>
+      <Link href="/agenda" aria-current={atual === "agenda" ? "page" : undefined}>
+        <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" />
+        </svg>
+        Agenda
       </Link>
       <Link href="/conta" aria-current={atual === "perfil" ? "page" : undefined}>
         <svg className="i" viewBox="0 0 24 24" aria-hidden="true">

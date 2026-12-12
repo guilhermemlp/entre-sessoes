@@ -45,46 +45,50 @@ async function Conteudo() {
       <section className="ptab">
         <h2 className="ptitle">Perfil e privacidade</h2>
 
-        <div className="card">
-          <h3>Quem vê seus registros</h3>
-          {ativos.length === 0 && (
-            <p className="hint">Ninguém além de você. Para compartilhar, abra o convite que o seu profissional enviar.</p>
-          )}
-          {ativos.map((v) => (
-            <Compartilhado key={v.id} v={v} />
-          ))}
-          {encerrados.length > 0 && (
-            <ul className="encerrados">
-              {encerrados.map((v) => (
-                <li key={v.id}>
-                  {v.profissional}: encerrado{v.ate && ` em ${fmt(v.ate)}`}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="card">
-          <h3>Seus dados</h3>
-          <p className="hint">O arquivo completo inclui todas as suas anotações, até as “só para mim”. Guarde em um lugar só seu.</p>
-          <div className="baixar">
-            <a className="ghost" href="/conta/exportar?formato=csv" download>
-              Baixar planilha dos dias
-            </a>
-            <a className="ghost" href="/conta/exportar" download>
-              Baixar tudo (JSON)
-            </a>
+        <div className="colunas">
+          <div className="card">
+            <h3>Quem vê seus registros</h3>
+            {ativos.length === 0 && (
+              <p className="hint">Ninguém além de você. Para compartilhar, abra o convite que o seu profissional enviar.</p>
+            )}
+            {ativos.map((v) => (
+              <Compartilhado key={v.id} v={v} />
+            ))}
+            {encerrados.length > 0 && (
+              <ul className="encerrados">
+                {encerrados.map((v) => (
+                  <li key={v.id}>
+                    {v.profissional}: encerrado{v.ate && ` em ${fmt(v.ate)}`}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-        </div>
 
-        <Acesso usuario={usuario} />
+          <div className="coluna">
+            <div className="card">
+              <h3>Seus dados</h3>
+              <p className="hint">O arquivo completo inclui todas as suas anotações, até as “só para mim”. Guarde em um lugar só seu.</p>
+              <div className="baixar">
+                <a className="ghost" href="/conta/exportar?formato=csv" download>
+                  Baixar planilha dos dias
+                </a>
+                <a className="ghost" href="/conta/exportar" download>
+                  Baixar tudo (JSON)
+                </a>
+              </div>
+            </div>
 
-        <div className="card">
-          <h3>Excluir conta</h3>
-          <p className="hint" style={{ marginBottom: 14 }}>
-            Apaga a conta e tudo o que você registrou.
-          </p>
-          <Excluir />
+            <Acesso usuario={usuario} />
+
+            <div className="card">
+              <h3>Excluir conta</h3>
+              <p className="hint" style={{ marginBottom: 14 }}>
+                Apaga a conta e tudo o que você registrou.
+              </p>
+              <Excluir />
+            </div>
+          </div>
         </div>
 
         <p className="help">

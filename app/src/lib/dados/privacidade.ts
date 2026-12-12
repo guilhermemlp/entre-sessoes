@@ -79,11 +79,21 @@ export async function exportarDados(uid: string, formato: "json" | "csv"): Promi
     return planilha(lista, datas.map((data) => ({ data, valores: porDia.get(data) ?? {}, frase: frase.get(data) ?? "" })));
   }
 
-  const [{ data: perfil, error: e1 }, { data: vinculos, error: e2 }, correcoes, acessos] = await Promise.all([
+  const [{ data: perfil, error: e1 }, { data: vinculos, error: e2 }, correcoes, acessos, sessoes, pedidos] = await Promise.all([
     supabase.from("profiles").select("display_name, timezone, reminder_time, created_at").eq("id", uid).single(),
     supabase.rpc("my_care_links"),
     todas((a, b) => supabase.from("record_revisions").select("previous_value, changed_at").eq("user_id", uid).order("id").range(a, b)),
     todas((a, b) => supabase.from("audit_logs").select("action, care_link_id, created_at").eq("patient_id", uid).order("id").range(a, b)),
+    // A RLS mostra só as sessões e os pedidos dos vínculos da própria pessoa.
+    todas((a, b) => supabase.from("sessions").select("care_link_id, held_on").order("held_on").order("id").range(a, b)),
+    todas((a, b) =>
+      supabase
+        .from("session_requests")
+        .select("care_link_id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at, resolved_at")
+        .order("created_at")
+        .order("id")
+        .range(a, b),
+    ),
   ]);
   if (e1 || e2) throw new Error("exportação falhou", { cause: (e1 ?? e2)?.code });
 
@@ -97,6 +107,8 @@ export async function exportarDados(uid: string, formato: "json" | "csv"): Promi
       anotacoes: notas,
       correcoes,
       acessos,
+      sessoes_feitas: sessoes,
+      pedidos_de_mudanca: pedidos,
     },
     null,
     2,

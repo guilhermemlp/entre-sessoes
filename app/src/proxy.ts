@@ -60,7 +60,7 @@ export async function proxy(request: NextRequest) {
 
 // Logado não vê a apresentação nem as telas de entrar e criar conta: vai direto para o app.
 const ROTAS_DE_ACESSO = ["/", "/entrar", "/cadastro"];
-const ROTAS_PROTEGIDAS = ["/hoje", "/sessao", "/registros", "/conta", "/painel"];
+const ROTAS_PROTEGIDAS = ["/hoje", "/sessao", "/agenda", "/registros", "/conta", "/painel"];
 
 function noCaminho(caminho: string, prefixo: string) {
   return caminho === prefixo || caminho.startsWith(`${prefixo}/`);

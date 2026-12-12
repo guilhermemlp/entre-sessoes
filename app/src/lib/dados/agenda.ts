@@ -1,0 +1,174 @@
+import { io } from "next/cache";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { depoisDeCancelar, paraSerie, previstas, segunda, type Horario, type Serie } from "@/lib/agenda";
+import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
+import { createClient } from "@/lib/supabase/server";
+import { contexto } from "./profissional";
+
+const COLUNAS =
+  "id, patient_name, status, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, sessions(held_on), session_requests(id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at)";
+
+// Uma agenda vazia por erro de leitura faria alguém perder a sessão: erro sempre aparece como erro.
+function exigir<T>({ data, error }: { data: T | null; error: { code: string } | null }): T {
+  if (error || data === null) throw new Error("agenda não carregou", { cause: error?.code });
+  return data;
+}
+
+const horario = (data: string, hora: string): Horario => ({ data, hora: hora.slice(0, 5) });
+
+// Paciente ---------------------------------------------------------------------
+
+export type PedidoDoPaciente = {
+  id: string;
+  tipo: "reschedule" | "cancel";
+  de: Horario;
+  para: Horario | null;
+  situacao: "pending" | "accepted" | "declined";
+};
+
+export type SessaoDoPaciente = {
+  linkId: string;
+  profissional: string;
+  proxima: Horario | null;
+  previstas: Horario[];
+  pedido: PedidoDoPaciente | null;
+};
+
+export async function carregarAgendaPaciente() {
+  await io();
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  const uid = auth?.claims.sub;
+  if (!uid) redirect("/entrar");
+  const { data: perfil } = await supabase.from("profiles").select("timezone").eq("id", uid).single();
+  const hoje = hojeNoFuso(perfil?.timezone ?? "America/Sao_Paulo");
+
+  const [r1, r2] = await Promise.all([
+    supabase.rpc("my_care_links"),
+    supabase
+      .from("care_links")
+      .select(COLUNAS)
+      .eq("patient_id", uid)
+      .order("created_at")
+      .order("created_at", { referencedTable: "session_requests", ascending: false })
+      .limit(1, { referencedTable: "session_requests" }),
+  ]);
+  const vinculos = exigir(r2);
+  const nomes = new Map(exigir(r1).map((n) => [n.id, n.professional_name]));
+  const nome = (id: string) => nomes.get(id) ?? "Seu profissional";
+
+  const sessoes: SessaoDoPaciente[] = vinculos
+    .filter((v) => v.status === "active")
+    .map((v) => {
+      const serie = paraSerie(v);
+      const r = v.session_requests[0];
+      // Só o último pedido, e só enquanto diz algo útil: em aberto, ou respondido sobre uma sessão que ainda não passou.
+      const util = r && (r.status === "pending" || ((r.status === "accepted" || r.status === "declined") && r.session_on >= hoje));
+      return {
+        linkId: v.id,
+        profissional: nome(v.id),
+        proxima: serie.proxima ? { data: serie.proxima, hora: serie.hora } : null,
+        previstas: serie.proxima && serie.proxima >= hoje ? previstas(serie, somar(60, hoje)).slice(0, 3) : [],
+        pedido: util
+          ? {
+              id: r.id,
+              tipo: r.kind,
+              de: horario(r.session_on, r.session_time),
+              para: r.proposed_on && r.proposed_time ? horario(r.proposed_on, r.proposed_time) : null,
+              situacao: r.status as PedidoDoPaciente["situacao"],
+            }
+          : null,
+      };
+    });
+
+  const anteriores = vinculos
+    .flatMap((v) => v.sessions.map((s) => ({ id: `${v.id}-${s.held_on}`, data: s.held_on, profissional: nome(v.id) })))
+    .sort((a, b) => b.data.localeCompare(a.data));
+
+  return { hoje, sessoes, anteriores };
+}
+
+// Profissional -----------------------------------------------------------------
+
+export type Pedido = {
+  id: string;
+  linkId: string;
+  nome: string;
+  tipo: "reschedule" | "cancel";
+  de: Horario;
+  para: Horario | null;
+  repete: boolean;
+  // Para onde a agenda vai se um cancelamento for aceito (nulo: fica sem data).
+  seguinte: Horario | null;
+  // Outros pacientes já no horário proposto.
+  conflito: string[];
+  vencido: boolean;
+};
+
+const carregarVinculos = cache(async () => {
+  const { supabase, uid } = await contexto();
+  return exigir(
+    await supabase
+      .from("care_links")
+      .select(COLUNAS)
+      .eq("professional_id", uid)
+      .eq("status", "active")
+      .eq("session_requests.status", "pending"),
+  );
+});
+
+function ocupa(s: Serie, h: Horario) {
+  const ocupadas = [...(s.proxima ? [{ data: s.proxima, hora: s.hora }] : []), ...previstas(s, h.data)];
+  return ocupadas.some((o) => o.data === h.data && o.hora === h.hora);
+}
+
+export const carregarPedidos = cache(async (): Promise<Pedido[]> => {
+  const [{ hoje }, vinculos] = await Promise.all([contexto(), carregarVinculos()]);
+  return vinculos
+    .flatMap((v) => v.session_requests.map((r) => ({ v, r })))
+    .sort((a, b) => a.r.session_on.localeCompare(b.r.session_on) || a.r.created_at.localeCompare(b.r.created_at))
+    .map(({ v, r }) => {
+      const serie = paraSerie(v);
+      const para = r.proposed_on && r.proposed_time ? horario(r.proposed_on, r.proposed_time) : null;
+      return {
+        id: r.id,
+        linkId: v.id,
+        nome: v.patient_name,
+        tipo: r.kind,
+        de: horario(r.session_on, r.session_time),
+        para,
+        repete: serie.freq > 0,
+        seguinte: depoisDeCancelar(serie, hoje),
+        conflito: para ? vinculos.filter((o) => o.id !== v.id && ocupa(paraSerie(o), para)).map((o) => o.patient_name) : [],
+        vencido: !!para && para.data < hoje,
+      };
+    });
+});
+
+export type ItemDaSemana = { linkId: string; nome: string; hora: string | null; tipo: "marcada" | "prevista" | "feita" };
+
+const SEMANA = /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+export async function carregarSemana(pedida: string | undefined) {
+  const [{ hoje }, vinculos] = await Promise.all([contexto(), carregarVinculos()]);
+  const inicio = segunda(pedida && SEMANA.test(pedida) ? pedida : hoje);
+  const fim = somar(6, inicio);
+
+  const itens = new Map<DataISO, ItemDaSemana[]>();
+  const por = (data: DataISO, item: ItemDaSemana) => {
+    if (data >= inicio && data <= fim) itens.set(data, [...(itens.get(data) ?? []), item]);
+  };
+  for (const v of vinculos) {
+    const s = paraSerie(v);
+    const base = { linkId: v.id, nome: v.patient_name };
+    for (const f of v.sessions) por(f.held_on, { ...base, hora: null, tipo: "feita" });
+    if (s.proxima) por(s.proxima, { ...base, hora: s.hora, tipo: "marcada" });
+    for (const p of previstas(s, fim)) if (p.data >= hoje) por(p.data, { ...base, hora: p.hora, tipo: "prevista" });
+  }
+  const dias = Array.from({ length: 7 }, (_, i) => somar(i, inicio)).map((data) => ({
+    data,
+    itens: (itens.get(data) ?? []).sort((a, b) => (a.hora ?? "").localeCompare(b.hora ?? "") || a.nome.localeCompare(b.nome)),
+  }));
+  return { hoje, inicio, fim, dias };
+}

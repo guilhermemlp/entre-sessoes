@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
+import { paraSerie, type Serie } from "@/lib/agenda";
 import type { Dia, Extra, Remedio } from "@/lib/resumo";
 import { SELECT_PERGUNTA, paraPergunta, type LinhaPergunta, type Pergunta } from "./paciente";
 
@@ -10,7 +11,7 @@ import { SELECT_PERGUNTA, paraPergunta, type LinhaPergunta, type Pergunta } from
 
 export type PacienteNaLista = { id: string; nome: string; proxima: DataISO | null; n: number };
 
-const contexto = cache(async () => {
+export const contexto = cache(async () => {
   await io();
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
@@ -82,6 +83,7 @@ export type Ficha = {
   proxima: DataISO | null;
   hora: string;
   freq: 0 | 7 | 14;
+  habitual: Serie["habitual"];
   feitas: DataISO[];
   ultima: DataISO;
   registros: Dia[];
@@ -99,7 +101,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
   if (!/^[0-9a-f-]{36}$/.test(linkId)) notFound();
   const { data: v } = await supabase
     .from("care_links")
-    .select("id, patient_id, patient_name, next_session_on, next_session_time, session_every_days, consented_at, sessions(held_on), link_questions(variable_definition_id, disabled_at)")
+    .select("id, patient_id, patient_name, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, consented_at, sessions(held_on), link_questions(variable_definition_id, disabled_at)")
     .eq("id", linkId)
     .eq("professional_id", uid)
     .eq("status", "active")
@@ -166,6 +168,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
     proxima: v.next_session_on,
     hora: v.next_session_time.slice(0, 5),
     freq: v.session_every_days as 0 | 7 | 14,
+    habitual: paraSerie(v).habitual,
     feitas,
     ultima,
     registros,

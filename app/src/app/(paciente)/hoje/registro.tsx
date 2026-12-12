@@ -115,139 +115,145 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
 
   return (
     <>
-      <div className="card">
-        <h3>Como foi o dia?</h3>
-        <div className="pill" role="group" aria-label="Dia do registro" style={{ marginTop: 10 }}>
-          <button type="button" aria-pressed={!outro && dia === hoje} onClick={() => irPara(hoje, false)}>
-            Hoje
-          </button>
-          <button type="button" aria-pressed={!outro && dia === somar(-1, hoje)} onClick={() => irPara(somar(-1, hoje), false)}>
-            Ontem
-          </button>
-          <button type="button" aria-pressed={outro} onClick={() => irPara(faltam[0] ?? somar(-2, hoje), true)}>
-            Outro dia
-          </button>
-        </div>
-        {outro && (
-          <div className="other">
-            <label className="hint" htmlFor="otherDate">
-              Qual dia? Até 4 semanas atrás.
-            </label>
-            <input
-              type="date"
-              id="otherDate"
-              value={dia}
-              max={hoje}
-              min={somar(-DIAS_PARA_TRAS, hoje)}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (!v) return;
-                const n = Math.max(-DIAS_PARA_TRAS, Math.min(0, dias(v, hoje)));
-                irPara(somar(n, hoje), true);
-              }}
-            />
-            {faltam.length > 0 && (
-              <div>
-                <p className="hint" style={{ marginTop: 6 }}>
-                  Dias sem registro nas últimas duas semanas
-                </p>
-                <div className="miss-list">
-                  {faltam.map((d) => (
-                    <button key={d} type="button" aria-pressed={d === dia} onClick={() => irPara(d, true)}>
-                      {fmt(d)}
-                    </button>
-                  ))}
-                </div>
+      <div className="colunas tres">
+        <div className="coluna">
+          <div className="card">
+            <h3>Como foi o dia?</h3>
+            <div className="pill" role="group" aria-label="Dia do registro" style={{ marginTop: 10 }}>
+              <button type="button" aria-pressed={!outro && dia === hoje} onClick={() => irPara(hoje, false)}>
+                Hoje
+              </button>
+              <button type="button" aria-pressed={!outro && dia === somar(-1, hoje)} onClick={() => irPara(somar(-1, hoje), false)}>
+                Ontem
+              </button>
+              <button type="button" aria-pressed={outro} onClick={() => irPara(faltam[0] ?? somar(-2, hoje), true)}>
+                Outro dia
+              </button>
+            </div>
+            {outro && (
+              <div className="other">
+                <label className="hint" htmlFor="otherDate">
+                  Qual dia? Até 4 semanas atrás.
+                </label>
+                <input
+                  type="date"
+                  id="otherDate"
+                  value={dia}
+                  max={hoje}
+                  min={somar(-DIAS_PARA_TRAS, hoje)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (!v) return;
+                    const n = Math.max(-DIAS_PARA_TRAS, Math.min(0, dias(v, hoje)));
+                    irPara(somar(n, hoje), true);
+                  }}
+                />
+                {faltam.length > 0 && (
+                  <div>
+                    <p className="hint" style={{ marginTop: 6 }}>
+                      Dias sem registro nas últimas duas semanas
+                    </p>
+                    <div className="miss-list">
+                      {faltam.map((d) => (
+                        <button key={d} type="button" aria-pressed={d === dia} onClick={() => irPara(d, true)}>
+                          {fmt(d)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
+            <p className={`status${tem ? " done" : ""}`}>
+              {tem
+                ? `Você já registrou ${nome}. Pode ajustar se quiser.`
+                : outro
+                  ? `Registrando ${nome}. Responda como você lembra daquele dia.`
+                  : "Leva uns 25 segundos. Se esquecer, dá para registrar outro dia."}
+            </p>
           </div>
-        )}
-        <p className={`status${tem ? " done" : ""}`}>
-          {tem
-            ? `Você já registrou ${nome}. Pode ajustar se quiser.`
-            : outro
-              ? `Registrando ${nome}. Responda como você lembra daquele dia.`
-              : "Leva uns 25 segundos. Se esquecer, dá para registrar outro dia."}
-        </p>
+
+          <div className="card">
+            <h3>Sua noite</h3>
+            <div className="q">
+              <span>Horas de sono</span>
+            </div>
+            <div className="step">
+              <button type="button" aria-label="Menos uma hora" onClick={() => tocar(nucleo.sono, sono == null ? 7 : Math.max(0, sono - 1))}>
+                −
+              </button>
+              <output aria-live="polite" className={sono == null ? "vazio" : undefined}>
+                {sono == null ? "Toque em − ou +" : `${sono} h`}
+              </output>
+              <button type="button" aria-label="Mais uma hora" onClick={() => tocar(nucleo.sono, sono == null ? 7 : Math.min(14, sono + 1))}>
+                +
+              </button>
+            </div>
+            <div className="q">
+              <span>Como acordou?</span>
+            </div>
+            <div className="seg" style={{ ["--n" as string]: 3 }} role="group" aria-label="Como acordou">
+              {(nucleo.acordou.anchors ?? []).map((txt, i) => (
+                <button key={txt} type="button" aria-pressed={valor(nucleo.acordou) === i + 1} onClick={() => tocar(nucleo.acordou, i + 1)}>
+                  {txt}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="coluna">
+          <div className="card">
+            <h3>Como você está</h3>
+            {[nucleo.humor, nucleo.energia, nucleo.ansiedade].map(escala)}
+          </div>
+
+          <div className="card">
+            <h3>Remédio</h3>
+            <div className="seg" style={{ ["--n" as string]: 3, marginTop: 10 }} role="group" aria-label="Remédio">
+              {(nucleo.remedio.anchors ?? []).map((txt, i) => (
+                <button key={txt} type="button" aria-pressed={valor(nucleo.remedio) === i + 1} onClick={() => tocar(nucleo.remedio, i + 1)}>
+                  {txt}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="coluna">
+          {extras.length > 0 && (
+            <div className="card">
+              <h3>Pedido pelo seu profissional</h3>
+              {extras.map((p) => (p.tipo === "yes_no" ? simNao(p) : escala(p)))}
+            </div>
+          )}
+
+          <div className="card">
+            <h3>
+              <label htmlFor="evento">Algo marcou o dia?</label>
+            </h3>
+            <p className="hint" style={{ marginBottom: 10 }}>
+              Opcional. Uma frase basta.
+            </p>
+            <input
+              type="text"
+              id="evento"
+              maxLength={1000}
+              placeholder="Ex.: conversa difícil com minha irmã"
+              value={frase}
+              onChange={(e) => {
+                const t = e.target.value;
+                setFrase(t);
+                clearTimeout(timer.current);
+                timer.current = setTimeout(() => void gravarFrase(t), 1200);
+              }}
+              onBlur={() => void gravarFrase(frase)}
+            />
+          </div>
+
+          <p className="help">
+            Precisa de ajuda agora? Ligue <b>188</b> (CVV, 24 h) ou <b>192</b> (SAMU). Este app não acompanha em tempo real.
+          </p>
+        </div>
       </div>
-
-      <div className="card">
-        <h3>Sua noite</h3>
-        <div className="q">
-          <span>Horas de sono</span>
-        </div>
-        <div className="step">
-          <button type="button" aria-label="Menos uma hora" onClick={() => tocar(nucleo.sono, sono == null ? 7 : Math.max(0, sono - 1))}>
-            −
-          </button>
-          <output aria-live="polite" className={sono == null ? "vazio" : undefined}>
-            {sono == null ? "Toque em − ou +" : `${sono} h`}
-          </output>
-          <button type="button" aria-label="Mais uma hora" onClick={() => tocar(nucleo.sono, sono == null ? 7 : Math.min(14, sono + 1))}>
-            +
-          </button>
-        </div>
-        <div className="q">
-          <span>Como acordou?</span>
-        </div>
-        <div className="seg" style={{ ["--n" as string]: 3 }} role="group" aria-label="Como acordou">
-          {(nucleo.acordou.anchors ?? []).map((txt, i) => (
-            <button key={txt} type="button" aria-pressed={valor(nucleo.acordou) === i + 1} onClick={() => tocar(nucleo.acordou, i + 1)}>
-              {txt}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="card">
-        <h3>Como você está</h3>
-        {[nucleo.humor, nucleo.energia, nucleo.ansiedade].map(escala)}
-      </div>
-
-      <div className="card">
-        <h3>Remédio</h3>
-        <div className="seg" style={{ ["--n" as string]: 3, marginTop: 10 }} role="group" aria-label="Remédio">
-          {(nucleo.remedio.anchors ?? []).map((txt, i) => (
-            <button key={txt} type="button" aria-pressed={valor(nucleo.remedio) === i + 1} onClick={() => tocar(nucleo.remedio, i + 1)}>
-              {txt}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {extras.length > 0 && (
-        <div className="card">
-          <h3>Pedido pelo seu profissional</h3>
-          {extras.map((p) => (p.tipo === "yes_no" ? simNao(p) : escala(p)))}
-        </div>
-      )}
-
-      <div className="card">
-        <h3>
-          <label htmlFor="evento">Algo marcou o dia?</label>
-        </h3>
-        <p className="hint" style={{ marginBottom: 10 }}>
-          Opcional. Uma frase basta.
-        </p>
-        <input
-          type="text"
-          id="evento"
-          maxLength={1000}
-          placeholder="Ex.: conversa difícil com minha irmã"
-          value={frase}
-          onChange={(e) => {
-            const t = e.target.value;
-            setFrase(t);
-            clearTimeout(timer.current);
-            timer.current = setTimeout(() => void gravarFrase(t), 1200);
-          }}
-          onBlur={() => void gravarFrase(frase)}
-        />
-      </div>
-
-      <p className="help">
-        Precisa de ajuda agora? Ligue <b>188</b> (CVV, 24 h) ou <b>192</b> (SAMU). Este app não acompanha em tempo real.
-      </p>
 
       <div className="savebar">
         <p className={`status${status.tipo === "ok" ? " done" : status.tipo === "err" ? " err" : ""}`} role="status" style={{ minHeight: 24 }}>

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { desmarcarSessao, marcarFeita, salvarSessao } from "@/lib/dados/acoes-profissional";
-import { fmt, rel, type DataISO } from "@/lib/datas";
+import { fmt, parse, rel, type DataISO } from "@/lib/datas";
 
 type Props = {
   linkId: string;
@@ -12,13 +12,15 @@ type Props = {
   proxima: DataISO | null;
   hora: string;
   freq: 0 | 7 | 14;
+  // Dia e horário de sempre, quando a próxima foi remarcada só desta vez.
+  habitual: { data: DataISO; hora: string } | null;
   feitas: DataISO[];
 };
 
 const FREQ: Record<number, string> = { 7: "toda semana", 14: "a cada 2 semanas", 0: "sem repetição" };
 
 // Protótipo: sessoes().
-export function Sessoes({ linkId, nome, hoje, proxima, hora, freq, feitas }: Props) {
+export function Sessoes({ linkId, nome, hoje, proxima, hora, freq, habitual, feitas }: Props) {
   const router = useRouter();
   const [data, setData] = useState(proxima ?? "");
   const [h, setH] = useState(hora);
@@ -75,6 +77,13 @@ export function Sessoes({ linkId, nome, hoje, proxima, hora, freq, feitas }: Pro
             <input type="time" id="sTime" value={h} step={300} onChange={(e) => setH(e.target.value)} />
           </label>
         </div>
+        {habitual && (
+          <p className="hint" style={{ marginTop: 10 }}>
+            Remarcada só desta vez. Depois, volta ao habitual:{" "}
+            {parse(habitual.data).toLocaleDateString("pt-BR", { weekday: "long" })} às {habitual.hora}. Se você mudar a data ou o
+            horário aqui, o novo dia passa a ser o habitual.
+          </p>
+        )}
         <div className="q">
           <span>Repetir</span>
         </div>

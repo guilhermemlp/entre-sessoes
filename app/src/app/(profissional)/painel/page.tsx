@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { EsqueletoBloco } from "@/components/esqueleto";
+import { CartaoPedido } from "@/components/pedido";
+import { carregarPedidos } from "@/lib/dados/agenda";
 import { carregarConvites, carregarEncerrados, carregarLista } from "@/lib/dados/profissional";
 import { fmt } from "@/lib/datas";
 
@@ -14,7 +16,12 @@ export default function PainelPage() {
 }
 
 async function Inicio() {
-  const [{ pacientes, nome }, convites, encerrados] = await Promise.all([carregarLista(), carregarConvites(), carregarEncerrados()]);
+  const [{ pacientes, nome }, convites, encerrados, pedidos] = await Promise.all([
+    carregarLista(),
+    carregarConvites(),
+    carregarEncerrados(),
+    carregarPedidos(),
+  ]);
   return (
     <div className="vazio-painel">
       <h3 style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.1 }}>{nome ? `Olá, ${nome}` : "Painel"}</h3>
@@ -32,6 +39,9 @@ async function Inicio() {
           </Link>
         </div>
       )}
+      {pedidos.map((p) => (
+        <CartaoPedido key={p.id} p={p} />
+      ))}
       {convites.length > 0 && (
         <div className="blk">
           <h4>

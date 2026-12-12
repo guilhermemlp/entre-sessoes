@@ -23,6 +23,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
       proxima={f.proxima}
       hora={f.hora}
       freq={f.freq}
+      habitual={f.habitual}
       feitas={f.feitas}
     />
   );
