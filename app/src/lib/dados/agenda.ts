@@ -1,9 +1,9 @@
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { depoisDeCancelar, paraSerie, previstas, segunda, type Horario, type Serie } from "@/lib/agenda";
-import { desdeASessao, diaDoTopo, SEM_SESSAO, type ItemDoDia } from "@/lib/inicio";
-import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
+import { depoisDeCancelar, diasDaAgenda, paraSerie, previstas, segunda, type Horario, type Serie } from "@/lib/agenda";
+import { desdeASessao, diaDoTopo, SEM_SESSAO } from "@/lib/inicio";
+import { hojeNoFuso, somar } from "@/lib/datas";
 import { createClient } from "@/lib/supabase/server";
 import { exigir } from "./exigir";
 import { oQueVe } from "@/lib/permissoes";
@@ -145,31 +145,25 @@ export const carregarPedidos = cache(async (): Promise<Pedido[]> => {
     });
 });
 
-export type ItemDaSemana = ItemDoDia;
+export type Modo = "dia" | "semana" | "lista";
 
-const SEMANA = /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const DATA = /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+// Quantos dias a lista mostra de cada vez.
+const DIAS_DA_LISTA = 28;
 
-export async function carregarSemana(pedida: string | undefined) {
+export async function carregarPeriodo(modo: Modo, pedida: string | undefined) {
   const [{ hoje }, vinculos] = await Promise.all([contexto(), carregarVinculos()]);
-  const inicio = segunda(pedida && SEMANA.test(pedida) ? pedida : hoje);
-  const fim = somar(6, inicio);
-
-  const itens = new Map<DataISO, ItemDaSemana[]>();
-  const por = (data: DataISO, item: ItemDaSemana) => {
-    if (data >= inicio && data <= fim) itens.set(data, [...(itens.get(data) ?? []), item]);
-  };
-  for (const v of vinculos) {
-    const s = paraSerie(v);
-    const base = { linkId: v.id, nome: v.patient_name };
-    for (const f of v.sessions) por(f.held_on, { ...base, hora: null, tipo: "feita" });
-    if (s.proxima) por(s.proxima, { ...base, hora: s.hora, tipo: "marcada" });
-    for (const p of previstas(s, fim)) if (p.data >= hoje) por(p.data, { ...base, hora: p.hora, tipo: "prevista" });
-  }
-  const dias = Array.from({ length: 7 }, (_, i) => somar(i, inicio)).map((data) => ({
-    data,
-    itens: (itens.get(data) ?? []).sort((a, b) => (a.hora ?? "").localeCompare(b.hora ?? "") || a.nome.localeCompare(b.nome)),
-  }));
-  return { hoje, inicio, fim, dias };
+  const base = pedida && DATA.test(pedida) ? pedida : hoje;
+  const inicio = modo === "semana" ? segunda(base) : base;
+  const tamanho = modo === "dia" ? 1 : modo === "semana" ? 7 : DIAS_DA_LISTA;
+  const fim = somar(tamanho - 1, inicio);
+  const dias = diasDaAgenda(
+    vinculos.map((v) => ({ linkId: v.id, nome: v.patient_name, serie: paraSerie(v), feitas: v.sessions.map((s) => s.held_on) })),
+    inicio,
+    fim,
+    hoje,
+  );
+  return { hoje, inicio, fim, tamanho, dias };
 }
 
 // Topo do início: as sessões de hoje (ou do próximo dia com sessão) e o que chegou desde a última.

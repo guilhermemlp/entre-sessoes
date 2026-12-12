@@ -1,10 +1,11 @@
 import Link from "next/link";
-import type { ItemDaSemana } from "@/lib/dados/agenda";
+import type { ItemDaAgenda } from "@/lib/agenda";
 import { fmt, type DataISO } from "@/lib/datas";
+import { situacaoDaSessao } from "@/lib/pacientes";
 
 const ROTULO = { marcada: "", prevista: "prevista", feita: "feita" };
 
-type Dias = { data: DataISO; itens: ItemDaSemana[] }[];
+type Dias = { data: DataISO; itens: ItemDaAgenda[] }[];
 
 // A semana completa, de segunda a domingo: usada na Agenda.
 export function GradeSemana({ dias, hoje }: { dias: Dias; hoje: DataISO }) {
@@ -27,5 +28,41 @@ export function GradeSemana({ dias, hoje }: { dias: Dias; hoje: DataISO }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+// Dia e lista: um dia por bloco, legível no celular. A lista pula os dias sem sessão.
+export function ListaDeDias({ dias, hoje, pular }: { dias: Dias; hoje: DataISO; pular: boolean }) {
+  const mostrar = pular ? dias.filter((d) => d.itens.length) : dias;
+  if (!mostrar.length) return <p className="empty">Nenhuma sessão neste período.</p>;
+  return (
+    <>
+      {mostrar.map((d) => (
+        <section className="blk" key={d.data}>
+          <h3>
+            {fmt(d.data)}
+            {d.data === hoje && " · hoje"}
+          </h3>
+          {d.itens.length ? (
+            <ul className="dia-lista">
+              {d.itens.map((i) => (
+                <li key={`${i.linkId}-${i.tipo}`}>
+                  <b className="hora">{i.hora ?? "—"}</b>
+                  <div>
+                    <b>{i.nome}</b>
+                    <span>{situacaoDaSessao(i.tipo, false)}</span>
+                  </div>
+                  <Link href={`/painel/pacientes/${i.linkId}/sessoes`} className="alink" aria-label={`Abrir sessões de ${i.nome}`}>
+                    Abrir
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="empty">Livre.</p>
+          )}
+        </section>
+      ))}
+    </>
   );
 }

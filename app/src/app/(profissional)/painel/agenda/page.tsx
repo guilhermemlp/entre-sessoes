@@ -4,58 +4,70 @@ import { Suspense } from "react";
 import { AtualizarAoVoltar } from "@/components/atualizar";
 import { EsqueletoBloco } from "@/components/esqueleto";
 import { CartaoPedido } from "@/components/pedido";
-import { GradeSemana } from "@/components/semana";
-import { carregarPedidos, carregarSemana } from "@/lib/dados/agenda";
-import { dm, somar } from "@/lib/datas";
+import { GradeSemana, ListaDeDias } from "@/components/semana";
+import { carregarPedidos, carregarPeriodo, type Modo } from "@/lib/dados/agenda";
+import { dm, fmt, somar } from "@/lib/datas";
 
 export const metadata: Metadata = { title: "Agenda · Entre Sessões" };
+
+const MODOS: { modo: Modo; rotulo: string }[] = [
+  { modo: "dia", rotulo: "Dia" },
+  { modo: "semana", rotulo: "Semana" },
+  { modo: "lista", rotulo: "Lista" },
+];
 
 export default function AgendaPage({ searchParams }: PageProps<"/painel/agenda">) {
   return (
     <>
       <AtualizarAoVoltar />
+      <header className="topo">
+        <div>
+          <h2 className="ptitle">Agenda</h2>
+          <p className="hint">Dia, semana e lista</p>
+        </div>
+      </header>
       <Suspense fallback={<EsqueletoBloco altura={360} />}>
-        <Semana searchParams={searchParams} />
+        <Periodo searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function Semana({ searchParams }: Pick<PageProps<"/painel/agenda">, "searchParams">) {
-  const { semana } = await searchParams;
-  const [pedidos, s] = await Promise.all([carregarPedidos(), carregarSemana(typeof semana === "string" ? semana : undefined)]);
-  const atual = s.hoje >= s.inicio && s.hoje <= s.fim;
+async function Periodo({ searchParams }: Pick<PageProps<"/painel/agenda">, "searchParams">) {
+  const q = await searchParams;
+  const modo: Modo = q.ver === "dia" || q.ver === "lista" ? q.ver : "semana";
+  const [pedidos, a] = await Promise.all([carregarPedidos(), carregarPeriodo(modo, typeof q.de === "string" ? q.de : undefined)]);
+  const atual = a.hoje >= a.inicio && a.hoje <= a.fim;
+  const ir = (m: Modo, de?: string) => `/painel/agenda?ver=${m}${de ? `&de=${de}` : ""}`;
+
   return (
     <>
-      <div className="shead">
-        <div className="who">
-          <div>
-            <h3>Agenda</h3>
-            <p className="meta">
-              {dm(s.inicio)} a {dm(s.fim)}
-            </p>
-          </div>
-        </div>
-        <nav className="acts" aria-label="Semana">
-          <Link className="ghost" href={`/painel/agenda?semana=${somar(-7, s.inicio)}`}>
-            ← Anterior
-          </Link>
-          {!atual && (
-            <Link className="ghost" href="/painel/agenda">
-              Esta semana
+      <section className="pedidos-area" aria-labelledby="t-pedidos">
+        <h3 id="t-pedidos">
+          Pedidos de alteração{pedidos.length > 0 && <span className="count">{pedidos.length}</span>}
+        </h3>
+        {pedidos.length ? pedidos.map((p) => <CartaoPedido key={p.id} p={p} />) : <p className="empty">Nenhum pedido aguardando resposta.</p>}
+      </section>
+
+      <div className="barra-agenda">
+        <nav className="filtro" aria-label="Modo da agenda">
+          {MODOS.map((m) => (
+            <Link key={m.modo} href={ir(m.modo, atual ? undefined : a.inicio)} aria-current={modo === m.modo ? "page" : undefined}>
+              {m.rotulo}
             </Link>
-          )}
-          <Link className="ghost" href={`/painel/agenda?semana=${somar(7, s.inicio)}`}>
-            Próxima →
-          </Link>
+          ))}
+        </nav>
+        <p className="periodo">{modo === "dia" ? fmt(a.inicio) : `${dm(a.inicio)} a ${dm(a.fim)}`}</p>
+        <nav className="filtro" aria-label="Período">
+          <Link href={ir(modo, somar(-a.tamanho, a.inicio))}>← Anterior</Link>
+          {!atual && <Link href={ir(modo)}>Hoje</Link>}
+          <Link href={ir(modo, somar(a.tamanho, a.inicio))}>Próximo →</Link>
         </nav>
       </div>
-      {pedidos.map((p) => (
-        <CartaoPedido key={p.id} p={p} />
-      ))}
-      <GradeSemana dias={s.dias} hoje={s.hoje} />
+
+      {modo === "semana" ? <GradeSemana dias={a.dias} hoje={a.hoje} /> : <ListaDeDias dias={a.dias} hoje={a.hoje} pular={modo === "lista"} />}
       <p className="note">
-        “Prevista” vem da repetição de cada paciente e é confirmada quando você marca a sessão anterior como feita.
+        “Prevista” vem da repetição de cada paciente e passa a ser a próxima sessão quando você marca a anterior como feita.
       </p>
     </>
   );

@@ -62,3 +62,29 @@ export const paraSerie = (v: {
       ? { data: v.regular_session_on, hora: v.regular_session_time.slice(0, 5) }
       : null,
 });
+
+export type ItemDaAgenda = { linkId: string; nome: string; hora: string | null; tipo: "marcada" | "prevista" | "feita" };
+
+// Cada dia de `inicio` a `fim`, com o que a agenda sabe dele.
+export function diasDaAgenda(
+  vinculos: { linkId: string; nome: string; serie: Serie; feitas: DataISO[] }[],
+  inicio: DataISO,
+  fim: DataISO,
+  hoje: DataISO,
+) {
+  const itens = new Map<DataISO, ItemDaAgenda[]>();
+  const por = (data: DataISO, item: ItemDaAgenda) => {
+    if (data >= inicio && data <= fim) itens.set(data, [...(itens.get(data) ?? []), item]);
+  };
+  for (const v of vinculos) {
+    const base = { linkId: v.linkId, nome: v.nome };
+    for (const f of v.feitas) por(f, { ...base, hora: null, tipo: "feita" });
+    if (v.serie.proxima) por(v.serie.proxima, { ...base, hora: v.serie.hora, tipo: "marcada" });
+    for (const p of previstas(v.serie, fim)) if (p.data >= hoje) por(p.data, { ...base, hora: p.hora, tipo: "prevista" });
+  }
+  const dias: { data: DataISO; itens: ItemDaAgenda[] }[] = [];
+  for (let data = inicio; data <= fim; data = somar(1, data)) {
+    dias.push({ data, itens: (itens.get(data) ?? []).sort((a, b) => (a.hora ?? "").localeCompare(b.hora ?? "") || a.nome.localeCompare(b.nome)) });
+  }
+  return dias;
+}

@@ -582,3 +582,11 @@ td small{color:var(--mute);font-size:12px;display:block}
 .respostas dt{color:var(--mute);font-size:14px}
 .respostas dd{margin:0;overflow-wrap:anywhere}
 .shead .acts{align-items:center}
+
+/* Agenda: pedidos à parte do calendário; dia, semana e lista */
+.pedidos-area{display:grid;gap:10px;margin-bottom:18px}
+.pedidos-area h3{font-size:18px;font-weight:600}
+.barra-agenda{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.barra-agenda .periodo{font-weight:600}
+.filtro a{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:44px;padding:0 16px;font-weight:600;font-size:15px;color:inherit;text-decoration:none}
+.filtro a[aria-current=page]{background:var(--soft);border-color:var(--brand);color:var(--brand-text)}
