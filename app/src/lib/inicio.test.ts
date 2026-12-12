@@ -53,6 +53,10 @@ describe("para olhar", () => {
     expect(textos({ ultimoRegistro: "2026-12-08" })).toEqual([]);
   });
 
+  it("não fala em falta de registros de quem não compartilha os registros", () => {
+    expect(motivosParaOlhar({ ...base, ultimoRegistro: null, compartilhaRegistros: false })).toEqual([]);
+  });
+
   it("lista quem está sem sessão, com sessão passada em aberto ou sem registrar", () => {
     expect(textos({ proxima: null })).toEqual(["sem sessão marcada"]);
     expect(textos({ proxima: "2026-12-11" })[0]).toMatch(/^sessão de .*11\/12 em aberto$/);

@@ -21,7 +21,10 @@ function palavra(p: Pergunta, v: number | undefined) {
 
 export function Registro({ dados }: { dados: DadosPaciente }) {
   const { hoje, nucleo, extras } = dados;
-  const quemVe = juntarNomes(dados.vinculos.filter((v) => v.ativo).map((v) => v.profissional));
+  const nomesQueVeem = (item: "registros" | "frase") =>
+    juntarNomes(dados.vinculos.filter((v) => v.ativo && v.ve[item]).map((v) => v.profissional));
+  const quemVe = nomesQueVeem("registros");
+  const quemVeFrase = nomesQueVeem("frase");
   const [dia, setDia] = useState<DataISO>(hoje);
   const [outro, setOutro] = useState(false);
   const [registros, setRegistros] = useState<Record<DataISO, DiaRegistrado>>(dados.registros);
@@ -276,6 +279,7 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
             </h3>
             <p className="hint" style={{ marginBottom: 10 }}>
               Opcional. Uma frase basta.
+              {quemVeFrase !== quemVe && (quemVeFrase ? ` Quem vê esta frase: ${quemVeFrase}.` : " Só você vê esta frase.")}
             </p>
             <textarea
               id="evento"
@@ -299,7 +303,7 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
               </>
             ) : (
               <>
-                <span className="tag priv">Só você</span> Ninguém mais vê este registro por enquanto.
+                <span className="tag priv">Só você</span> Ninguém mais vê os números deste registro por enquanto.
               </>
             )}
           </p>

@@ -65,6 +65,43 @@ async function Resumo({ params }: { params: Promise<{ id: string }> }) {
     },
   ];
 
+  // Sem os registros, os números e o mapa diriam "nada" sobre o que só não foi compartilhado.
+  if (!f.ve.registros) {
+    return (
+      <>
+        <div className="blk">
+          <h4>Quer falar sobre</h4>
+          {!f.ve.assuntos ? (
+            <p className="empty">Assuntos não compartilhados.</p>
+          ) : r.topics.length ? (
+            <div className="topics">
+              {r.topics.map((t, i) => (
+                <p className="topic" key={i}>
+                  “{t.text}”<small>Anotado {fmt(t.date)}</small>
+                </p>
+              ))}
+            </div>
+          ) : (
+            <p className="empty">Nada marcado para esta sessão.</p>
+          )}
+        </div>
+        {f.frasesSoltas.length > 0 && (
+          <div className="blk">
+            <h4>O que marcou os dias</h4>
+            <ul className="events">
+              {f.frasesSoltas.map((e) => (
+                <li key={e.date}>
+                  <span>{fmt(e.date)}</span>
+                  {e.text}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </>
+    );
+  }
+
   return (
     <>
       <div className="kpis">
@@ -88,7 +125,7 @@ async function Resumo({ params }: { params: Promise<{ id: string }> }) {
             ))}
           </div>
         ) : (
-          <p className="empty">Nada marcado para esta sessão.</p>
+          <p className="empty">{f.ve.assuntos ? "Nada marcado para esta sessão." : "Assuntos não compartilhados."}</p>
         )}
       </div>
 

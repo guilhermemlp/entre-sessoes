@@ -6,10 +6,11 @@ import { desdeASessao, diaDoTopo, SEM_SESSAO, type ItemDoDia } from "@/lib/inici
 import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
 import { createClient } from "@/lib/supabase/server";
 import { exigir } from "./exigir";
+import { oQueVe } from "@/lib/permissoes";
 import { carregarDiasDeAssuntos, carregarDiasRegistrados, contexto, ultimaSessao } from "./profissional";
 
 const COLUNAS =
-  "id, patient_id, patient_name, status, consented_at, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, sessions(held_on), session_requests(id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at)";
+  "id, patient_id, patient_name, status, consented_at, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, sessions(held_on), session_requests(id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at), share_grants(category, revoked_at)";
 
 const horario = (data: string, hora: string): Horario => ({ data, hora: hora.slice(0, 5) });
 
@@ -183,7 +184,7 @@ export async function carregarDiaDoTopo() {
       .map((v) => {
         const aceite = hojeNoFuso(timezone, new Date(v.consented_at));
         const ultima = ultimaSessao(v.sessions.map((s) => s.held_on), aceite);
-        return [v.id, { paciente: v.patient_id, ultima, assuntosDesde: v.sessions.length ? ultima : SEM_SESSAO }];
+        return [v.id, { paciente: v.patient_id, ve: oQueVe(v.share_grants), ultima, assuntosDesde: v.sessions.length ? ultima : SEM_SESSAO }];
       }),
   );
   const ids = [...new Set([...doDia.values()].map((d) => d.paciente))];
@@ -193,8 +194,8 @@ export async function carregarDiaDoTopo() {
   return {
     data: dia.data,
     itens: dia.itens.map((i) => {
-      const { paciente, ultima, assuntosDesde } = doDia.get(i.linkId)!;
-      return { ...i, ...desdeASessao(registros.get(paciente) ?? [], assuntos.get(paciente) ?? [], ultima, hoje, assuntosDesde) };
+      const { paciente, ultima, assuntosDesde, ve } = doDia.get(i.linkId)!;
+      return { ...i, ve, ...desdeASessao(registros.get(paciente) ?? [], assuntos.get(paciente) ?? [], ultima, hoje, assuntosDesde) };
     }),
   };
 }

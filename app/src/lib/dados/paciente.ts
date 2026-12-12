@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hojeNoFuso, somar, DIAS_PARA_TRAS, type DataISO } from "@/lib/datas";
 import type { Anotacao, VinculoDoPaciente } from "@/lib/assuntos";
+import { oQueVe } from "@/lib/permissoes";
 import { exigir } from "./exigir";
 
 // Tudo o que o app do paciente mostra, lido com a sessão dele (RLS).
@@ -79,7 +80,7 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
   const [r1, r2, r3, r4, r5, r6, { data: novas }] = await Promise.all([
     supabase
       .from("care_links")
-      .select("id, status, next_session_on, next_session_time, sessions(held_on), link_questions(variable_definition_id, disabled_at)")
+      .select("id, status, next_session_on, next_session_time, sessions(held_on), link_questions(variable_definition_id, disabled_at), share_grants(category, revoked_at)")
       .eq("patient_id", uid)
       .order("created_at"),
     supabase.from("variable_definitions").select(SELECT_PERGUNTA).order("sort_order"),
@@ -119,12 +120,14 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
     data: l.next_session_on,
     hora: l.next_session_time.slice(0, 5),
     ultima: l.sessions.map((s) => s.held_on).sort().at(-1) ?? null,
+    ve: oQueVe(l.share_grants),
   }));
   // Extras: as que cada profissional marcou para esta pessoa e que não foram removidas da lista dele.
   const extras = vinculos.flatMap((v, i) => {
     const ligadas = new Set(links[i].link_questions.filter((q) => !q.disabled_at).map((q) => q.variable_definition_id));
     const perguntas = linhas.filter((p) => !p.is_core && !p.archived_at && ligadas.has(p.id)).map(paraPergunta);
-    return v.ativo && perguntas.length ? [{ vinculo: v.id, profissional: v.profissional, perguntas }] : [];
+    // Sem os registros, a resposta não chegaria a quem perguntou.
+    return v.ativo && v.ve.registros && perguntas.length ? [{ vinculo: v.id, profissional: v.profissional, perguntas }] : [];
   });
 
   const emLocal = (ts: string) => hojeNoFuso(timezone, new Date(ts));

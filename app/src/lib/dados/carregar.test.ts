@@ -26,7 +26,7 @@ const LINK = "e0000000-0000-0000-0000-00000000000e";
 const vinculo = {
   id: LINK, patient_id: "p", patient_name: "Ana", status: "active", consented_at: "2026-12-01T12:00:00Z",
   next_session_on: null, next_session_time: "15:00:00", session_every_days: 7,
-  regular_session_on: null, regular_session_time: null, sessions: [], session_requests: [], link_questions: [],
+  regular_session_on: null, regular_session_time: null, sessions: [], session_requests: [], link_questions: [], share_grants: [],
 };
 
 const com = (papel: "patient" | "professional", quebra: (caminho: string, url: URL) => boolean) =>
@@ -58,7 +58,7 @@ describe("telas do paciente", () => {
       scale_versions: { label: id, short_label: null, low_label: null, high_label: null, anchors: null },
     });
     const link = (id: string, data: string, pergunta: string) => ({
-      ...vinculo, id, next_session_on: data, link_questions: [{ variable_definition_id: pergunta, disabled_at: null }],
+      ...vinculo, id, next_session_on: data, share_grants: [{ category: "daily_records", revoked_at: null }], link_questions: [{ variable_definition_id: pergunta, disabled_at: null }],
     });
     banco = bancoDeTeste(({ caminho }) => {
       if (caminho === "profiles") return { corpo: { display_name: "Ana", timezone: "America/Sao_Paulo", onboarded_at: "2026-12-01" } };
@@ -69,6 +69,33 @@ describe("telas do paciente", () => {
     const d = await carregarPaciente();
     expect(d.vinculos.map((v) => [v.profissional, v.data])).toEqual([["Dra. Camila", "2026-12-14"], ["Dr. Rafael", "2026-12-20"]]);
     expect(d.extras.map((e) => [e.profissional, e.perguntas.map((p) => p.id)])).toEqual([["Dra. Camila", ["q1"]], ["Dr. Rafael", ["q2"]]]);
+  });
+
+  it("dizem o que cada profissional vê e escondem as perguntas de quem não vê os registros", async () => {
+    const liga = (category: string, revoked_at: string | null = null) => ({ category, revoked_at });
+    const tudo = [liga("daily_records"), liga("day_phrase"), liga("session_notes")];
+    banco = bancoDeTeste(({ caminho }) => {
+      if (caminho === "profiles") return { corpo: { display_name: "Ana", timezone: "America/Sao_Paulo", onboarded_at: "2026-12-01" } };
+      if (caminho === "care_links")
+        return {
+          corpo: [
+            {
+              ...vinculo,
+              share_grants: [liga("daily_records", "2026-12-12"), liga("day_phrase"), liga("session_notes")],
+              link_questions: [{ variable_definition_id: "q1", disabled_at: null }],
+            },
+            { ...vinculo, id: "r", share_grants: tudo },
+          ],
+        };
+      if (caminho === "variable_definitions")
+        return { corpo: [{ id: "q1", key: "q1", kind: "yes_no", is_core: false, sort_order: 1, archived_at: null, owner_id: "pc", scale_versions: null }] };
+    });
+    const d = await carregarPaciente();
+    expect(d.vinculos.map((v) => v.ve)).toEqual([
+      { registros: false, frase: true, assuntos: true },
+      { registros: true, frase: true, assuntos: true },
+    ]);
+    expect(d.extras).toEqual([]);
   });
 
   it("continuam abrindo quando só o número de não lidas falha", async () => {
@@ -105,6 +132,11 @@ describe("telas do profissional", () => {
   it("a ficha abre para um paciente sem registros", async () => {
     banco = com("professional", () => false);
     expect(await carregarFicha(LINK)).toMatchObject({ nome: "Ana", registros: [], assuntos: [] });
+  });
+
+  it("a ficha diz o que o paciente deixou de compartilhar", async () => {
+    banco = com("professional", () => false);
+    expect((await carregarFicha(LINK)).ve).toEqual({ registros: false, frase: false, assuntos: false });
   });
 
   it.each(["care_links", "daily_records", "notes", "variable_definitions"])("a ficha avisa quando %s não carrega", async (tabela) => {

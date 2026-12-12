@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { CATEGORIAS, type Ve } from "@/lib/permissoes";
 
 type Resultado = { ok: true } | { ok: false; erro: string };
 
@@ -15,6 +16,15 @@ export async function encerrarCompartilhamento(vinculo: string): Promise<Resulta
   return error
     ? { ok: false, erro: "Não deu para encerrar. O profissional ainda vê seus registros. Tente de novo." }
     : { ok: true };
+}
+
+// Liga ou desliga uma categoria para um profissional. Vale na hora e não apaga nada.
+export async function mudarPermissao(vinculo: string, item: keyof Ve, ligar: boolean): Promise<Resultado> {
+  const erro = "Não mudou. Confira a conexão e tente de novo.";
+  if (!UUID.test(vinculo) || !Object.hasOwn(CATEGORIAS, item)) return { ok: false, erro };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_share_grant", { p_link: vinculo, p_category: CATEGORIAS[item], p_on: ligar });
+  return error ? { ok: false, erro } : { ok: true };
 }
 
 // Apaga a conta e tudo o que ela tem. O que é de paciente fica com ele, se quem exclui é profissional. A palavra digitada é conferida também aqui, não só na tela.

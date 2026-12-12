@@ -7,11 +7,12 @@ import { paraSerie, type Serie } from "@/lib/agenda";
 import { motivosParaOlhar, SEM_SESSAO, type Motivo } from "@/lib/inicio";
 import type { Dia, Extra, Remedio } from "@/lib/resumo";
 import { exigir, semErro } from "./exigir";
+import { oQueVe, type Ve } from "@/lib/permissoes";
 import { SELECT_PERGUNTA, paraPergunta, type LinhaPergunta, type Pergunta } from "./paciente";
 
 // Dados do painel do profissional, lidos com a sessão dele: a RLS só entrega o que o paciente compartilhou.
 
-export type PacienteNaLista = { id: string; nome: string; proxima: DataISO | null; hora: string; n: number; olhar: Motivo[] };
+export type PacienteNaLista = { id: string; nome: string; proxima: DataISO | null; hora: string; n: number; olhar: Motivo[]; ve: Ve };
 
 // O banco entrega no máximo 1.000 linhas por vez (supabase/config.jsonc): lê página por página.
 const PAGINA = 1000;
@@ -85,7 +86,7 @@ export const carregarLista = cache(async () => {
   const vinculos = exigir(
     await supabase
       .from("care_links")
-      .select("id, patient_id, patient_name, next_session_on, next_session_time, consented_at")
+      .select("id, patient_id, patient_name, next_session_on, next_session_time, consented_at, share_grants(category, revoked_at)")
       .eq("professional_id", uid)
       .eq("status", "active"),
   );
@@ -100,7 +101,9 @@ export const carregarLista = cache(async () => {
       proxima: v.next_session_on,
       hora: v.next_session_time.slice(0, 5),
       n: registrados.get(v.patient_id)?.length ?? 0,
+      ve: oQueVe(v.share_grants),
       olhar: motivosParaOlhar({
+        compartilhaRegistros: oQueVe(v.share_grants).registros,
         proxima: v.next_session_on,
         ultimoRegistro: registrados.get(v.patient_id)?.at(-1) ?? null,
         aceite: hojeNoFuso(timezone, new Date(v.consented_at)),
@@ -150,6 +153,9 @@ export const carregarConvites = cache(async () => {
 export type Ficha = {
   linkId: string;
   nome: string;
+  ve: Ve;
+  // Frases de dias sem registro visível: aparecem quando o paciente compartilha a frase e não os registros.
+  frasesSoltas: { date: DataISO; text: string }[];
   hoje: DataISO;
   proxima: DataISO | null;
   hora: string;
@@ -173,7 +179,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
   if (!/^[0-9a-f-]{36}$/.test(linkId)) notFound();
   const achado = await supabase
     .from("care_links")
-    .select("id, patient_id, patient_name, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, consented_at, sessions(held_on), link_questions(variable_definition_id, disabled_at)")
+    .select("id, patient_id, patient_name, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, consented_at, sessions(held_on), link_questions(variable_definition_id, disabled_at), share_grants(category, revoked_at)")
     .eq("id", linkId)
     .eq("professional_id", uid)
     .eq("status", "active")
@@ -239,6 +245,8 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
   return {
     linkId: v.id,
     nome: v.patient_name,
+    ve: oQueVe(v.share_grants),
+    frasesSoltas: [...frase].filter(([date]) => !registros.some((r) => r.date === date)).map(([date, text]) => ({ date, text })),
     hoje,
     proxima: v.next_session_on,
     hora: v.next_session_time.slice(0, 5),

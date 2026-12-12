@@ -413,6 +413,10 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .vinculo{display:grid;gap:6px;padding-top:12px}
 .vinculo+.vinculo{margin-top:16px;border-top:1px solid var(--line)}
 .vinculo .ghost.cheio{margin-top:8px}
+fieldset.permite{border:0;margin:0;min-width:0}
+fieldset.permite+fieldset.permite{border-top:1px solid var(--line)}
+fieldset.permite legend{padding:0;float:left;width:100%}
+fieldset.permite legend+*{clear:both}
 .confirma{display:grid;gap:12px;background:var(--panel);border-radius:12px;padding:16px;margin-top:8px;font-size:15px}
 .confirma .campo{margin:0}
 .confirma .acts>*{flex:1 1 auto}

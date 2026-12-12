@@ -15,14 +15,17 @@ type Props = { notas: Anotacao[]; vinculos: VinculoDoPaciente[] };
 export function Preparar({ notas, vinculos }: Props) {
   const { semDestino, pendentes, anteriores, privadas } = separarAnotacoes(notas, vinculos);
   const ativos = vinculos.filter((v) => v.ativo);
+  // Só recebe assunto quem a pessoa deixou ver os assuntos.
+  const destinos = ativos.filter((v) => v.ve.assuntos);
   const [para, setPara] = useState<string | null>(null);
-  const unico = ativos.length === 1 ? ativos[0] : null;
-  const escolhido = unico ?? ativos.find((v) => v.id === para) ?? null;
+  const unico = destinos.length === 1 ? destinos[0] : null;
+  const escolhido = unico ?? destinos.find((v) => v.id === para) ?? null;
 
   const quemVe = (n: Anotacao) => {
     if (!n.vinculo) return "ninguém vê ainda";
     const v = vinculos.find((x) => x.id === n.vinculo);
-    return v ? `com ${v.profissional}${v.ativo ? "" : " (encerrado)"}` : "";
+    if (!v) return "";
+    return `com ${v.profissional}${!v.ativo ? " (encerrado)" : v.ve.assuntos ? "" : " (não está vendo os assuntos)"}`;
   };
   const detalhe = (n: Anotacao) => [quemVe(n), fmt(n.date)].filter(Boolean).join(" · ");
 
@@ -32,7 +35,13 @@ export function Preparar({ notas, vinculos }: Props) {
         <h3 id="t-assuntos">Assuntos para conversar</h3>
         <p>
           <span className="tag">
-            {unico ? `Compartilhado com ${unico.profissional}` : ativos.length ? "Compartilhado com quem você escolher" : "Para compartilhar"}
+            {unico
+              ? `Compartilhado com ${unico.profissional}`
+              : destinos.length
+                ? "Compartilhado com quem você escolher"
+                : ativos.length
+                  ? "Ninguém está vendo"
+                  : "Para compartilhar"}
           </span>
         </p>
         {ativos.length === 0 && (
@@ -41,28 +50,31 @@ export function Preparar({ notas, vinculos }: Props) {
             compartilhar.
           </p>
         )}
-        {semDestino.length > 0 && ativos.length > 0 && (
+        {ativos.length > 0 && destinos.length === 0 && (
+          <p className="hint">Você desligou os assuntos no Perfil. O que anotar aqui fica só com você até ligar de novo.</p>
+        )}
+        {semDestino.length > 0 && destinos.length > 0 && (
           <p className="hint">Há assuntos que ninguém vê ainda. Compartilhe os que quiser levar para uma sessão.</p>
         )}
         <Lista
           notas={[...semDestino, ...pendentes]}
           detalhe={detalhe}
-          destinos={ativos}
+          destinos={destinos}
           vazio="Nenhum assunto anotado para a próxima sessão."
         />
         <Escrever
           rotulo="Novo assunto"
           exemplo="Ex.: quero falar sobre o trabalho"
           botao="Guardar assunto"
-          destino={ativos.length && !escolhido ? null : { privada: false, vinculo: escolhido?.id ?? null }}
+          destino={destinos.length && !escolhido ? null : { privada: false, vinculo: escolhido?.id ?? null }}
           faltaDestino="Escolha para qual sessão é este assunto."
           guardado={escolhido ? `Guardado. ${escolhido.profissional} já pode ver.` : "Guardado."}
           aoGuardar={() => setPara(null)}
         >
-          {ativos.length > 1 && (
+          {destinos.length > 1 && (
             <div className="escolha" role="group" aria-label="Para a sessão com">
               <p className="hint">Para a sessão com:</p>
-              {ativos.map((v) => (
+              {destinos.map((v) => (
                 <button key={v.id} type="button" aria-pressed={para === v.id} onClick={() => setPara(v.id)}>
                   <b>{v.profissional}</b>
                   <span>{v.data ? `${fmt(v.data)} às ${v.hora}` : "sem data marcada"}</span>

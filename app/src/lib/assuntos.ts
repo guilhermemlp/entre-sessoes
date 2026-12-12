@@ -1,4 +1,5 @@
 import type { DataISO } from "./datas";
+import type { Ve } from "./permissoes";
 
 // O que o paciente prepara para as sessões: cada assunto é da sessão de um profissional, e só ele vê.
 
@@ -9,6 +10,7 @@ export type VinculoDoPaciente = {
   data: DataISO | null; // próxima sessão
   hora: string;
   ultima: DataISO | null; // última sessão feita
+  ve: Ve; // o que a pessoa deixou ligado para este profissional
 };
 
 // vinculo nulo, sem ser privada: anotada antes de haver destinatário. Ninguém vê até a pessoa escolher.

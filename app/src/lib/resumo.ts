@@ -1,6 +1,7 @@
 // Resumo para o profissional, portado de prototipo/index.html (summary, plain).
 // Só descreve os registros; não interpreta (doc 00, seção 7). Ausência nunca vira zero (D-010).
 
+import { TUDO, type Ve } from "./permissoes";
 import { dias, fmt, nDias, somar, type DataISO } from "./datas";
 
 export type Remedio = "tomei" | "esqueci" | "nao";
@@ -116,13 +117,16 @@ export function resumir(
 }
 
 // Texto do "Copiar resumo", igual ao protótipo.
-export function resumoEmTexto(nome: string, quando: string, ultimaSessao: DataISO, r: Resumo) {
+export function resumoEmTexto(nome: string, quando: string, ultimaSessao: DataISO, r: Resumo, ve: Ve = TUDO) {
+  const assuntos = !ve.assuntos
+    ? ["Assuntos para a sessão não compartilhados"]
+    : ["Quer falar sobre:", ...(r.topics.length ? r.topics.map((t) => "- " + t.text) : ["- nada marcado"])];
+  if (!ve.registros) return [`${nome} — sessão ${quando}`, "Registros diários não compartilhados", "", ...assuntos].join("\n");
   const L = [
     `${nome} — sessão ${quando} — registrou ${r.since.length} de ${nDias(r.span)} desde ${fmt(ultimaSessao)}`,
     ...(r.late.length ? [`Preenchidos 2 ou mais dias depois: ${r.late.map((x) => fmt(x.date)).join(", ")}`] : []),
     "",
-    "Quer falar sobre:",
-    ...(r.topics.length ? r.topics.map((t) => "- " + t.text) : ["- nada marcado"]),
+    ...assuntos,
     "",
     "Médias (2 semanas antes → desde a sessão):",
   ];

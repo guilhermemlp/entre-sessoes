@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { hojeNoFuso, somar, DIAS_PARA_TRAS } from "@/lib/datas";
+import { oQueVe } from "@/lib/permissoes";
 
 // Salvamento automático do registro (D-017): cada toque chama uma destas ações.
 // Tudo passa pela RLS com a sessão da própria pessoa. Texto livre nunca vai para log (doc 04).
@@ -84,6 +85,16 @@ export async function salvarFrase(data: string, texto: string): Promise<Resultad
   return error ? { ok: false, erro: ERRO } : { ok: true };
 }
 
+// Vínculos ativos para os quais a pessoa deixa os assuntos ligados.
+async function quemVeAssuntos(supabase: Awaited<ReturnType<typeof createClient>>, uid: string) {
+  const { data, error } = await supabase
+    .from("care_links")
+    .select("id, share_grants(category, revoked_at)")
+    .eq("patient_id", uid)
+    .eq("status", "active");
+  return error ? null : data.filter((v) => oQueVe(v.share_grants).assuntos).map((v) => v.id);
+}
+
 // Privada, ou assunto para a sessão de um profissional. Sem profissional ativo, o assunto espera a pessoa escolher.
 export type Destino = { privada: true } | { privada: false; vinculo: string | null };
 
@@ -98,10 +109,10 @@ export async function guardarAnotacao(texto: string, destino: Destino): Promise<
 
   const vinculo = destino.privada ? null : destino.vinculo;
   if (!destino.privada) {
-    const { data: ativos, error } = await supabase.from("care_links").select("id").eq("patient_id", uid).eq("status", "active");
-    if (error) return { ok: false, erro: ERRO };
+    const veem = await quemVeAssuntos(supabase, uid);
+    if (!veem) return { ok: false, erro: ERRO };
     // Nunca compartilha sem a pessoa saber com quem.
-    if (vinculo ? !ativos.some((v) => v.id === vinculo) : ativos.length > 0) {
+    if (vinculo ? !veem.includes(vinculo) : veem.length > 0) {
       return { ok: false, erro: "Escolha para qual sessão é este assunto." };
     }
   }
@@ -121,12 +132,9 @@ export async function compartilharAnotacao(id: string, vinculo: string): Promise
   const { data: auth } = await supabase.auth.getClaims();
   const uid = auth?.claims.sub;
   if (!uid) return { ok: false, erro: ERRO };
-  const [r1, r2] = await Promise.all([
-    supabase.from("profiles").select("timezone").eq("id", uid).single(),
-    supabase.from("care_links").select("id").eq("patient_id", uid).eq("status", "active"),
-  ]);
-  if (r1.error || r2.error) return { ok: false, erro: ERRO };
-  if (!r2.data.some((v) => v.id === vinculo)) return { ok: false, erro: "Escolha para qual sessão é este assunto." };
+  const [r1, veem] = await Promise.all([supabase.from("profiles").select("timezone").eq("id", uid).single(), quemVeAssuntos(supabase, uid)]);
+  if (r1.error || !veem) return { ok: false, erro: ERRO };
+  if (!veem.includes(vinculo)) return { ok: false, erro: "Escolha para qual sessão é este assunto." };
   const { data, error } = await supabase
     .from("notes")
     .update({ care_link_id: vinculo, record_date: hojeNoFuso(r1.data.timezone ?? "America/Sao_Paulo") })

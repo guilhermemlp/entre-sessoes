@@ -56,13 +56,15 @@ export function motivosParaOlhar(p: {
   ultimoRegistro: DataISO | null;
   aceite: DataISO;
   hoje: DataISO;
+  // Falso quando o paciente desligou os registros: não é falta de registro.
+  compartilhaRegistros?: boolean;
 }): Motivo[] {
   const motivos: Motivo[] = [];
   if (!p.proxima) motivos.push({ tipo: "sessao", texto: "sem sessão marcada" });
   else if (p.proxima < p.hoje) motivos.push({ tipo: "sessao", texto: `sessão de ${fmt(p.proxima)} em aberto` });
 
   const n = -dias(p.ultimoRegistro ?? p.aceite, p.hoje);
-  if (n >= SILENCIO) {
+  if (n >= SILENCIO && p.compartilhaRegistros !== false) {
     motivos.push({ tipo: "registros", texto: `sem registros há ${n > DIAS_PARA_TRAS ? "4 semanas ou mais" : `${n} dias`}` });
   }
   return motivos;

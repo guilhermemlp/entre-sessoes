@@ -1,10 +1,11 @@
+import { TUDO } from "./permissoes";
 import { describe, expect, it } from "vitest";
 import { juntarNomes, proximaSessao, separarAnotacoes, type Anotacao, type VinculoDoPaciente } from "./assuntos";
 
 const HOJE = "2026-12-12";
-const camila: VinculoDoPaciente = { id: "c", profissional: "Dra. Camila", ativo: true, data: "2026-12-14", hora: "15:00", ultima: "2026-12-07" };
-const rafael: VinculoDoPaciente = { id: "r", profissional: "Dr. Rafael", ativo: true, data: "2026-12-20", hora: "09:00", ultima: null };
-const antigo: VinculoDoPaciente = { id: "x", profissional: "Dr. Antigo", ativo: false, data: null, hora: "15:00", ultima: null };
+const camila: VinculoDoPaciente = { id: "c", profissional: "Dra. Camila", ativo: true, data: "2026-12-14", hora: "15:00", ultima: "2026-12-07", ve: TUDO };
+const rafael: VinculoDoPaciente = { id: "r", profissional: "Dr. Rafael", ativo: true, data: "2026-12-20", hora: "09:00", ultima: null, ve: TUDO };
+const antigo: VinculoDoPaciente = { id: "x", profissional: "Dr. Antigo", ativo: false, data: null, hora: "15:00", ultima: null, ve: TUDO };
 const nota = (id: string, date: string, vinculo: string | null, priv = false): Anotacao => ({ id, date, text: id, priv, vinculo });
 
 describe("separarAnotacoes", () => {

@@ -75,6 +75,13 @@ describe("resumir", () => {
     expect(p.rows.find((x) => x.k === "humor")!.b).toBe(4);
   });
 
+  it("texto para copiar não finge que não houve registro quando não foi compartilhado", () => {
+    const t = resumoEmTexto("Ana", "sex., 12/12 às 15:00", add(-7), r, { registros: false, frase: true, assuntos: false });
+    expect(t).toContain("Registros diários não compartilhados");
+    expect(t).toContain("Assuntos para a sessão não compartilhados");
+    expect(t).not.toMatch(/registrou|Médias|Remédio|trabalho/);
+  });
+
   it("texto para copiar segue o protótipo", () => {
     const t = resumoEmTexto("Ana", "sex., 12/12 às 15:00", add(-7), r);
     expect(t).toContain("Ana — sessão");

@@ -98,7 +98,10 @@ async function Inicio() {
                       <span className="fatos">
                         {i.tipo === "feita"
                           ? "Sessão de hoje concluída"
-                          : `Registrou ${i.registros} de ${i.dias} ${i.dias === 1 ? "dia" : "dias"} · ${assuntos(i.assuntos)}`}
+                          : [
+                              i.ve.registros ? `Registrou ${i.registros} de ${i.dias} ${i.dias === 1 ? "dia" : "dias"}` : "Registros não compartilhados",
+                              i.ve.assuntos ? assuntos(i.assuntos) : "assuntos não compartilhados",
+                            ].join(" · ")}
                       </span>
                       <span className="ver">Ver resumo</span>
                     </Link>

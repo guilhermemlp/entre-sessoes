@@ -11,6 +11,7 @@ import { carregarLembrete } from "@/lib/dados/lembrete";
 import { carregarPaciente } from "@/lib/dados/paciente";
 import { carregarVinculos, type Vinculo } from "@/lib/dados/privacidade";
 import { fmt } from "@/lib/datas";
+import { Permissoes } from "./permissoes";
 import { Encerrar } from "./privacidade";
 
 export const metadata: Metadata = { title: "Perfil · Entre Sessões" };
@@ -65,23 +66,17 @@ async function Conteudo() {
 
             <section className="card" aria-labelledby="t-veem">
               <h3 id="t-veem">O que cada um vê</h3>
-              {ativos.map((v) => (
-                <div key={v.id} className="vinculo">
-                  <p>
-                    <span className="tag">Compartilhado com {v.profissional}</span>
-                  </p>
-                  <p className="hint">
-                    Seus registros diários e as perguntas extras, a frase do dia, os assuntos que você guardar para a sessão com{" "}
-                    {v.profissional} e a conversa entre vocês.
-                  </p>
-                </div>
-              ))}
+              {dados.vinculos
+                .filter((v) => v.ativo)
+                .map((v) => (
+                  <Permissoes key={v.id} vinculo={v.id} profissional={v.profissional} ve={v.ve} />
+                ))}
               <div className="vinculo">
                 <p>
                   <span className="tag priv">Só você</span>
                 </p>
                 <p className="hint">
-                  Suas notas pessoais e os assuntos ainda não compartilhados.
+                  Suas notas pessoais, os assuntos ainda não compartilhados e o que você desligar acima.
                   {ativos.length === 0 && " Enquanto não houver vínculo, ninguém além de você vê nada."}
                   {ativos.length > 1 && " Um profissional não vê os assuntos nem as mensagens do outro."}
                 </p>

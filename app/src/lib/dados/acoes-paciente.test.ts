@@ -53,11 +53,11 @@ describe("salvarFrase", () => {
 describe("anotações", () => {
   const CAMILA = "e0000000-0000-0000-0000-00000000000e";
   const NOTA = "f0000000-0000-0000-0000-00000000000f";
-  const comVinculos = (vinculos: string[], quebra = "") =>
+  const comVinculos = (vinculos: string[], quebra = "", assuntos = true) =>
     bancoDeTeste(({ metodo, caminho }) => {
       if (caminho === quebra) return falhar;
       if (caminho === "profiles") return perfil;
-      if (caminho === "care_links") return { corpo: vinculos.map((id) => ({ id })) };
+      if (caminho === "care_links") return { corpo: vinculos.map((id) => ({ id, share_grants: [{ category: "session_notes", revoked_at: assuntos ? null : "2026-12-12" }] })) };
       if (caminho === "notes" && metodo === "PATCH") return { corpo: [{ id: NOTA }] };
     });
   const gravado = () => banco.pedidos.find((p) => p.caminho === "notes")?.corpo;
@@ -88,6 +88,19 @@ describe("anotações", () => {
     banco = comVinculos([]);
     expect(await guardarAnotacao("Trabalho", { privada: false, vinculo: null })).toEqual({ ok: true });
     expect(gravado()).toMatchObject({ kind: "session", care_link_id: null });
+  });
+
+  it("não manda assunto para quem a pessoa deixou de compartilhar os assuntos", async () => {
+    banco = comVinculos([CAMILA], "", false);
+    expect((await guardarAnotacao("Trabalho", { privada: false, vinculo: CAMILA })).ok).toBe(false);
+    expect((await compartilharAnotacao(NOTA, CAMILA)).ok).toBe(false);
+    expect(gravado()).toBe(undefined);
+  });
+
+  it("com os assuntos desligados para todos, guarda sem destinatário", async () => {
+    banco = comVinculos([CAMILA], "", false);
+    expect(await guardarAnotacao("Trabalho", { privada: false, vinculo: null })).toEqual({ ok: true });
+    expect(gravado()).toMatchObject({ care_link_id: null });
   });
 
   it("a nota pessoal nunca leva destinatário", async () => {

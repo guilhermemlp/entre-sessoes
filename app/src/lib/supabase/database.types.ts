@@ -525,6 +525,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"set_share_grant":
+{ Args: { "p_category": Database["public"]['Enums']["share_category"],"p_link": string,"p_on": boolean }; Returns: undefined
+                           },
 "withdraw_session_request":
 { Args: { "p_request": string }; Returns: undefined
                            }

@@ -45,12 +45,16 @@ export function Painel({ pacientes, hoje, pedidos, naoLidas, children }: Props) 
                   </span>
                   <span>{p.proxima ? rel(p.proxima, hoje) : "sem data"}</span>
                 </b>
-                <span className={`adh${p.n < 14 ? " low" : ""}`}>
-                  <i>
-                    <b style={{ width: `${Math.round((p.n / 28) * 100)}%` }}></b>
-                  </i>
-                  {p.n}/28 dias
-                </span>
+                {p.ve.registros ? (
+                  <span className={`adh${p.n < 14 ? " low" : ""}`}>
+                    <i>
+                      <b style={{ width: `${Math.round((p.n / 28) * 100)}%` }}></b>
+                    </i>
+                    {p.n}/28 dias
+                  </span>
+                ) : (
+                  <span className="adh">não compartilha</span>
+                )}
                 {naoLidas[p.id] > 0 && (
                   <span className="count novas">
                     {naoLidas[p.id]}

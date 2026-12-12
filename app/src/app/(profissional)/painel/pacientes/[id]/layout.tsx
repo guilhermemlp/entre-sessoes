@@ -6,6 +6,8 @@ import { carregarPedidos } from "@/lib/dados/agenda";
 import { contarNaoLidas } from "@/lib/dados/mensagens";
 import { carregarFicha } from "@/lib/dados/profissional";
 import { resumir, resumoEmTexto } from "@/lib/resumo";
+import { juntarNomes } from "@/lib/assuntos";
+import { desligados } from "@/lib/permissoes";
 import { Cabeca } from "./cabeca";
 
 // Ficha do paciente: cabeçalho, aviso da sessão e abas (protótipo: head, banner, ptabs).
@@ -22,7 +24,7 @@ async function Topo({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [f, pedidos, naoLidas] = await Promise.all([carregarFicha(id), carregarPedidos(), contarNaoLidas()]);
   const quando = f.proxima ? `${fmt(f.proxima)} às ${f.hora}` : "sem data marcada";
-  const texto = resumoEmTexto(f.nome, quando, f.ultima, resumir(f.registros, f.assuntos, f.ultima, f.hoje, f.extrasMostradas, f.assuntosDesde));
+  const texto = resumoEmTexto(f.nome, quando, f.ultima, resumir(f.registros, f.assuntos, f.ultima, f.hoje, f.extrasMostradas, f.assuntosDesde), f.ve);
   return (
     <Cabeca
       linkId={f.linkId}
@@ -34,6 +36,11 @@ async function Topo({ params }: { params: Promise<{ id: string }> }) {
       texto={texto}
       naoLidas={naoLidas[f.linkId] ?? 0}
     >
+      {desligados(f.ve).length > 0 && (
+        <p className="aviso">
+          {f.nome} não está compartilhando com você: {juntarNomes(desligados(f.ve))}. Isso não quer dizer que não houve registro.
+        </p>
+      )}
       {pedidos
         .filter((p) => p.linkId === f.linkId)
         .map((p) => (
