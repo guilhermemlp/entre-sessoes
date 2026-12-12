@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { EsqueletoPaciente } from "@/components/esqueleto";
 import { Abas } from "@/components/paciente";
 import { carregarPaciente } from "@/lib/dados/paciente";
-import { cap, fmt } from "@/lib/datas";
+import { fmt } from "@/lib/datas";
 import { Preparar } from "./preparar";
 
 export const metadata: Metadata = { title: "Preparar sessão · Entre Sessões" };
@@ -27,23 +27,23 @@ async function Conteudo() {
     <>
       <section className="ptab">
         <div>
+          <p className="olho">Preparação</p>
           <h2 className="ptitle">Preparar sessão</h2>
-          <p className="hint">Anote antes de esquecer o que deseja levar para a conversa.</p>
+          <p className="hint">Escolha o que deseja levar para a conversa.</p>
         </div>
         <Preparar notas={dados.notas} vinculos={dados.vinculos} />
         {ativos.length > 0 && (
-          <section className="card">
-            <h3>{ativos.length === 1 ? "Próxima sessão" : "Próximas sessões"}</h3>
-            <ul className="held">
+          <section className="associada">
+            <h3>{ativos.length === 1 ? "Sessão associada" : "Sessões associadas"}</h3>
+            <ul>
               {ativos.map((v) => (
                 <li key={v.id}>
-                  {v.profissional}
-                  <span>{v.data && v.data >= dados.hoje ? `${cap(fmt(v.data))} às ${v.hora}` : "Sem data marcada"}</span>
+                  {v.profissional} · {v.data && v.data >= dados.hoje ? `${fmt(v.data)} às ${v.hora}` : "sem data marcada"}
                 </li>
               ))}
             </ul>
-            <Link href="/agenda" className="alink">
-              Ver agenda
+            <Link href="/agenda" className="primary">
+              Revisar agenda
             </Link>
           </section>
         )}

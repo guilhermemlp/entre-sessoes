@@ -100,9 +100,10 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
           {palavra(p, marcado)}
         </span>
       </div>
-      <div className="seg scale" role="group" aria-label={p.label}>
+      {/* Barra: preenche até o ponto escolhido. */}
+      <div className="seg barra" role="group" aria-label={p.label}>
         {[1, 2, 3, 4, 5].map((v) => (
-          <button key={v} type="button" aria-pressed={marcado === v} onClick={() => tocar(p, v, ids)}>
+          <button key={v} type="button" className={marcado != null && v < marcado ? "ate" : undefined} aria-pressed={marcado === v} onClick={() => tocar(p, v, ids)}>
             {v}
           </button>
         ))}
@@ -137,9 +138,9 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
     <>
       <div className="colunas tres">
         <div className="coluna">
-          <div className="card">
-            <h3>Que dia você quer registrar?</h3>
-            <div className="pill" role="group" aria-label="Dia do registro" style={{ marginTop: 10 }}>
+          <div className="dia">
+            <h3 className="sr">Que dia você quer registrar?</h3>
+            <div className="pill" role="group" aria-label="Dia do registro">
               <button type="button" aria-pressed={!outro && dia === hoje} onClick={() => irPara(hoje, false)}>
                 Hoje
               </button>
@@ -214,7 +215,7 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
             <div className="q">
               <span>Como acordou?</span>
             </div>
-            <div className="seg" style={{ ["--n" as string]: 3 }} role="group" aria-label="Como acordou">
+            <div className="seg chips tons" style={{ ["--n" as string]: 3 }} role="group" aria-label="Como acordou">
               {(nucleo.acordou.anchors ?? []).map((txt, i) => (
                 <button key={txt} type="button" aria-pressed={valor(nucleo.acordou) === i + 1} onClick={() => tocar(nucleo.acordou, i + 1)}>
                   {txt}
@@ -231,10 +232,12 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
 
           <details className="card dobra">
             <summary>
-              <h3>3. Remédio</h3>
-              <span>{palavra(nucleo.remedio, valor(nucleo.remedio)) || "Opcional"}</span>
+              <div>
+                <h3>3. Medicação</h3>
+                <small>{palavra(nucleo.remedio, valor(nucleo.remedio)) || "Abrir registro opcional"}</small>
+              </div>
             </summary>
-            <div className="seg" style={{ ["--n" as string]: 3, marginTop: 10 }} role="group" aria-label="Remédio">
+            <div className="seg chips" style={{ ["--n" as string]: 3, marginTop: 14 }} role="group" aria-label="Medicação">
               {(nucleo.remedio.anchors ?? []).map((txt, i) => (
                 <button key={txt} type="button" aria-pressed={valor(nucleo.remedio) === i + 1} onClick={() => tocar(nucleo.remedio, i + 1)}>
                   {txt}
@@ -247,7 +250,10 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
           {perguntasExtras.length > 0 && (
             <details className="card dobra">
               <summary>
-                <h3>4. Perguntas extras</h3>
+                <div>
+                  <h3>4. Perguntas adicionais</h3>
+                  <small>Definidas com seu profissional</small>
+                </div>
                 <span>
                   {respondidas} de {perguntasExtras.length}
                   <span className="sr"> respondidas</span>
@@ -271,11 +277,10 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
             <p className="hint" style={{ marginBottom: 10 }}>
               Opcional. Uma frase basta.
             </p>
-            <input
-              type="text"
+            <textarea
               id="evento"
               maxLength={1000}
-              placeholder="Ex.: conversa difícil com minha irmã"
+              placeholder="Escreva algo que queira lembrar ou conversar…"
               value={frase}
               onChange={(e) => {
                 const t = e.target.value;
