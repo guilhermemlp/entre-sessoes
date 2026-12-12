@@ -46,10 +46,19 @@ export function Perguntas({ linkId, nome, biblioteca, marcadas }: Props) {
 
   return (
     <div className="blk">
-      <h4>Perguntas extras de {nome}</h4>
+      <h4>Neste vínculo: {nome}</h4>
+      <p>
+        {ativas.length
+          ? vivas.filter((p) => ativas.includes(p.id)).map((p) => p.label).join(" · ")
+          : "Nenhuma pergunta extra ativa."}
+      </p>
+      <p className="hint" style={{ marginTop: 6 }}>
+        Além do núcleo igual para todos: sono, como acordou, humor, energia, ansiedade e remédio.
+      </p>
+      <h4 style={{ marginTop: 22 }}>Seu catálogo</h4>
       <p className="hint">
-        Marque o que {nome} responde todo dia, além do núcleo igual para todos (sono, como acordou, humor, energia, ansiedade
-        e remédio). A lista é sua e vale para todos os seus pacientes.
+        Vale para todos os seus pacientes. Marque o que {nome} responde todo dia. Ao mudar o texto de uma pergunta, as
+        respostas já dadas continuam com o texto que a pessoa leu.
       </p>
       <div className="cfg">
         {vivas.length ? (

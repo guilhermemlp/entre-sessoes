@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { desmarcarSessao, marcarFeita, salvarSessao } from "@/lib/dados/acoes-profissional";
-import { fmt, parse, rel, type DataISO } from "@/lib/datas";
+import { fmt, parse, rel, somar, type DataISO } from "@/lib/datas";
+import { previstas } from "@/lib/agenda";
 
 type Props = {
   linkId: string;
@@ -27,6 +28,9 @@ export function Sessoes({ linkId, nome, hoje, proxima, hora, freq, habitual, fei
   const [f, setF] = useState<0 | 7 | 14>(freq);
   const [msg, setMsg] = useState({ texto: "", erro: false });
   const [pendente, iniciar] = useTransition();
+  const [confirmar, setConfirmar] = useState<"desmarcar" | "feita" | null>(null);
+  // Só as que a repetição prevê depois da próxima; a remarcação de uma vez não as desloca.
+  const seguintes = proxima ? previstas({ proxima, hora, freq, habitual }, somar(60, proxima)).slice(0, 3) : [];
 
   // Quando o servidor devolve outra próxima sessão (ex.: depois de marcar como feita), os campos acompanham.
   const [vindo, setVindo] = useState({ proxima, hora, freq });
@@ -48,6 +52,7 @@ export function Sessoes({ linkId, nome, hoje, proxima, hora, freq, habitual, fei
   const desmarcar = () =>
     iniciar(async () => {
       const r = await desmarcarSessao(linkId);
+      setConfirmar(null);
       setMsg(r.ok ? { texto: "Sessão desmarcada.", erro: false } : { texto: r.erro, erro: true });
       router.refresh();
     });
@@ -55,6 +60,7 @@ export function Sessoes({ linkId, nome, hoje, proxima, hora, freq, habitual, fei
   const feita = () =>
     iniciar(async () => {
       const r = await marcarFeita(linkId);
+      setConfirmar(null);
       if (!r.ok) return setMsg({ texto: r.erro, erro: true });
       setMsg({ texto: `Sessão de ${fmt(r.msg!)} marcada como feita.`, erro: false });
       router.refresh();
@@ -99,7 +105,7 @@ export function Sessoes({ linkId, nome, hoje, proxima, hora, freq, habitual, fei
             Salvar
           </button>
           {proxima ? (
-            <button className="ghost" onClick={desmarcar} disabled={pendente}>
+            <button className="ghost" onClick={() => setConfirmar("desmarcar")} disabled={pendente}>
               Desmarcar
             </button>
           ) : null}
@@ -107,6 +113,20 @@ export function Sessoes({ linkId, nome, hoje, proxima, hora, freq, habitual, fei
             {msg.texto}
           </span>
         </div>
+        {confirmar === "desmarcar" && (
+          <Confirma
+            texto={`Desmarcar a sessão de ${proxima ? fmt(proxima) : ""}? ${nome} deixa de ver a data no app.`}
+            acao="Desmarcar sessão"
+            pendente={pendente}
+            aoConfirmar={desmarcar}
+            aoCancelar={() => setConfirmar(null)}
+          />
+        )}
+        {seguintes.length > 0 && (
+          <p className="hint" style={{ marginTop: 12 }}>
+            Previstas depois desta: {seguintes.map((s) => `${fmt(s.data)} às ${s.hora}`).join("; ")}.
+          </p>
+        )}
         <p className="note">
           {nome} vê a data e o horário no app. Com repetição, a próxima data é sugerida quando você marca a sessão como feita.
           O resumo considera os registros desde a última sessão feita.
@@ -118,10 +138,19 @@ export function Sessoes({ linkId, nome, hoje, proxima, hora, freq, habitual, fei
         </h4>
         {passadas.includes(hoje) ? null : (
           <div className="srow" style={{ margin: "0 0 12px" }}>
-            <button className="ghost" onClick={feita} disabled={pendente}>
+            <button className="ghost" onClick={() => setConfirmar("feita")} disabled={pendente}>
               Marcar sessão de hoje como feita
             </button>
           </div>
+        )}
+        {confirmar === "feita" && (
+          <Confirma
+            texto={`Marcar a sessão como feita? O próximo resumo passa a contar os registros a partir dela.`}
+            acao="Marcar como feita"
+            pendente={pendente}
+            aoConfirmar={feita}
+            aoCancelar={() => setConfirmar(null)}
+          />
         )}
         {passadas.length ? (
           <ul className="held">
@@ -140,5 +169,21 @@ export function Sessoes({ linkId, nome, hoje, proxima, hora, freq, habitual, fei
         )}
       </div>
     </>
+  );
+}
+
+function Confirma(p: { texto: string; acao: string; pendente: boolean; aoConfirmar: () => void; aoCancelar: () => void }) {
+  return (
+    <div className="confirma">
+      <p>{p.texto}</p>
+      <div className="acts">
+        <button type="button" className="ghost" disabled={p.pendente} onClick={p.aoCancelar}>
+          Cancelar
+        </button>
+        <button type="button" className="primary sm" disabled={p.pendente} onClick={p.aoConfirmar}>
+          {p.pendente ? "Salvando…" : p.acao}
+        </button>
+      </div>
+    </div>
   );
 }
