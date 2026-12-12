@@ -1,46 +1,129 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { EsqueletoBloco } from "@/components/esqueleto";
+import { EsqueletoPaciente } from "@/components/esqueleto";
+import { Abas, assuntosPendentes } from "@/components/paciente";
 import { BotaoSair } from "@/components/sair";
-import { usuarioAtual } from "@/lib/auth/usuario";
+import { usuarioAtual, type Usuario } from "@/lib/auth/usuario";
+import { carregarPaciente } from "@/lib/dados/paciente";
+import { carregarVinculos, type Vinculo } from "@/lib/dados/privacidade";
+import { fmt } from "@/lib/datas";
+import { Encerrar, Excluir } from "./privacidade";
 
-export const metadata: Metadata = { title: "Conta · Entre Sessões" };
+export const metadata: Metadata = { title: "Perfil · Entre Sessões" };
 
-// P8, por enquanto dados de acesso e sair. Serve também ao profissional (link no painel).
+// Perfil e privacidade do paciente. Para o profissional (link no painel), só os dados de acesso e sair.
 export default function ContaPage() {
   return (
     <div className="pac">
-      <section className="ptab">
-        <h2 className="ptitle">Conta</h2>
-        <Suspense fallback={<EsqueletoBloco />}>
-          <Dados />
-        </Suspense>
-        <div className="card">
-          <BotaoSair />
-        </div>
-        <p className="help">
-          Precisa de ajuda agora? Ligue <b>188</b> (CVV, 24 h) ou <b>192</b> (SAMU).
-        </p>
-      </section>
+      <Suspense fallback={<EsqueletoPaciente />}>
+        <Conteudo />
+      </Suspense>
     </div>
   );
 }
 
-async function Dados() {
+async function Conteudo() {
   const usuario = await usuarioAtual();
-  const voltar = usuario.papel === "professional" ? "/painel" : "/hoje";
+  if (usuario.papel === "professional") {
+    return (
+      <section className="ptab">
+        <h2 className="ptitle">Conta</h2>
+        <Acesso usuario={usuario} />
+        <Link href="/painel" className="link">
+          ← Voltar ao painel
+        </Link>
+      </section>
+    );
+  }
+
+  const [dados, vinculos] = await Promise.all([carregarPaciente(), carregarVinculos()]);
+  const ativos = vinculos.filter((v) => v.ativo);
+  const encerrados = vinculos.filter((v) => !v.ativo);
   return (
     <>
-      <div className="card">
-        <p className="hint">Nome</p>
-        <p style={{ fontWeight: 700 }}>{usuario.nome ?? "Sem nome"}</p>
-        <p className="hint" style={{ marginTop: 10 }}>E-mail</p>
-        <p style={{ fontWeight: 700 }}>{usuario.email}</p>
-      </div>
-      <Link href={voltar} className="link">
-        ← Voltar
-      </Link>
+      <section className="ptab">
+        <h2 className="ptitle">Perfil e privacidade</h2>
+
+        <div className="card">
+          <h3>Quem vê seus registros</h3>
+          {ativos.length === 0 && (
+            <p className="hint">Ninguém além de você. Para compartilhar, abra o convite que o seu profissional enviar.</p>
+          )}
+          {ativos.map((v) => (
+            <Compartilhado key={v.id} v={v} />
+          ))}
+          {encerrados.length > 0 && (
+            <ul className="encerrados">
+              {encerrados.map((v) => (
+                <li key={v.id}>
+                  {v.profissional}: encerrado{v.ate && ` em ${fmt(v.ate)}`}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="card">
+          <h3>Seus dados</h3>
+          <p className="hint">O arquivo completo inclui todas as suas anotações, até as “só para mim”. Guarde em um lugar só seu.</p>
+          <div className="baixar">
+            <a className="ghost" href="/conta/exportar?formato=csv" download>
+              Baixar planilha dos dias
+            </a>
+            <a className="ghost" href="/conta/exportar" download>
+              Baixar tudo (JSON)
+            </a>
+          </div>
+        </div>
+
+        <Acesso usuario={usuario} />
+
+        <div className="card">
+          <h3>Excluir conta</h3>
+          <p className="hint" style={{ marginBottom: 14 }}>
+            Apaga a conta e tudo o que você registrou.
+          </p>
+          <Excluir />
+        </div>
+
+        <p className="help">
+          Precisa de ajuda agora? Ligue <b>188</b> (CVV, 24 h) ou <b>192</b> (SAMU).
+        </p>
+      </section>
+      <Abas atual="perfil" pendentes={assuntosPendentes(dados)} />
     </>
+  );
+}
+
+function Compartilhado({ v }: { v: Vinculo }) {
+  return (
+    <div className="vinculo">
+      <p>
+        <b>{v.profissional}</b>
+        {v.conselho && <span className="hint"> · {v.conselho}</span>}
+      </p>
+      <p className="hint">
+        Desde {fmt(v.desde)}.{" "}
+        {v.ultimaLeitura
+          ? `Abriu seu resumo ${v.leituras} ${v.leituras === 1 ? "vez" : "vezes"}, a última em ${fmt(v.ultimaLeitura)}.`
+          : "Ainda não abriu seu resumo."}
+      </p>
+      <p className="hint">Vê seus registros diários, a frase do dia e as anotações “para a sessão”. Não vê as “só para mim”.</p>
+      <Encerrar vinculo={v.id} profissional={v.profissional} />
+    </div>
+  );
+}
+
+function Acesso({ usuario }: { usuario: Usuario }) {
+  return (
+    <div className="card">
+      <h3>Acesso</h3>
+      <p>{usuario.nome ?? "Sem nome"}</p>
+      <p className="hint" style={{ marginBottom: 14, overflowWrap: "anywhere" }}>
+        {usuario.email}
+      </p>
+      <BotaoSair />
+    </div>
   );
 }

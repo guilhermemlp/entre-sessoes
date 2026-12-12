@@ -6,10 +6,10 @@ select plan(24);
 
 -- P: profissional da Ana. Q: outro profissional. A: Ana. B: Bruno, sem vínculo.
 insert into auth.users (id, email, raw_user_meta_data) values
-  ('a0000000-0000-0000-0000-00000000000a', 'p@teste.local', '{"display_name":"Dra. Paula"}'),
-  ('b0000000-0000-0000-0000-00000000000b', 'q@teste.local', '{"display_name":"Dr. Quintino"}'),
-  ('c0000000-0000-0000-0000-00000000000c', 'ana@teste.local', '{"display_name":"Ana"}'),
-  ('d0000000-0000-0000-0000-00000000000d', 'bruno@teste.local', '{"display_name":"Bruno"}');
+  ('a0000000-0000-0000-0000-00000000000a', 'p@pgtap.local', '{"display_name":"Dra. Paula"}'),
+  ('b0000000-0000-0000-0000-00000000000b', 'q@pgtap.local', '{"display_name":"Dr. Quintino"}'),
+  ('c0000000-0000-0000-0000-00000000000c', 'ana@pgtap.local', '{"display_name":"Ana"}'),
+  ('d0000000-0000-0000-0000-00000000000d', 'bruno@pgtap.local', '{"display_name":"Bruno"}');
 
 create function pg_temp.como(uid text) returns void language sql as $$
   select set_config('role', 'authenticated', true),
@@ -35,7 +35,7 @@ select is((select status from public.invite_info((select token from public.invit
 
 -- Ana aceita.
 reset role;
-create temp table t as select token from public.invites limit 1;
+create temp table t as select token from public.invites where professional_id = 'a0000000-0000-0000-0000-00000000000a';
 grant select on t to authenticated;
 select pg_temp.como('c0000000-0000-0000-0000-00000000000c');
 select isnt(public.accept_invite((select token from t), 'v1'), null, 'Ana aceita o convite');

@@ -21,7 +21,7 @@ export function Cabecalho({ dados }: { dados: DadosPaciente }) {
           <p className="d">{dataLonga(hoje)}</p>
           <h2>{saudacao}</h2>
         </div>
-        <Link href="/conta" className="av" aria-label="Conta">
+        <Link href="/conta" className="av" aria-label="Perfil">
           {(nome ?? "?")[0].toUpperCase()}
         </Link>
       </div>
@@ -30,7 +30,7 @@ export function Cabecalho({ dados }: { dados: DadosPaciente }) {
           <span className="k">Próxima sessão</span>
           <b>{sessao?.data ? fmt(sessao.data) : "Sem data marcada"}</b>
           <span className="k">
-            {sessao?.data ? `${cap(rel(sessao.data, hoje))} às ${sessao.hora}` : "Seu profissional vai marcar"}
+            {sessao?.data ? `${cap(rel(sessao.data, hoje))} às ${sessao.hora}` : sessao ? "Seu profissional vai marcar" : "Sem profissional vinculado"}
           </span>
         </span>
         <span className="t">{nt ? `${nt} ${nt === 1 ? "assunto" : "assuntos"} para levar` : "Anotar assunto"}</span>
@@ -39,7 +39,7 @@ export function Cabecalho({ dados }: { dados: DadosPaciente }) {
   );
 }
 
-export function Abas({ atual, pendentes }: { atual: "reg" | "notas"; pendentes: number }) {
+export function Abas({ atual, pendentes }: { atual: "reg" | "notas" | "perfil"; pendentes: number }) {
   return (
     <nav className="tabs" aria-label="Seções do app">
       <Link href="/hoje" aria-current={atual === "reg" ? "page" : undefined}>
@@ -55,6 +55,13 @@ export function Abas({ atual, pendentes }: { atual: "reg" | "notas"; pendentes: 
           <path d="M9 9h6M9 13h4" />
         </svg>
         Para a sessão<span className="badge">{pendentes || ""}</span>
+      </Link>
+      <Link href="/conta" aria-current={atual === "perfil" ? "page" : undefined}>
+        <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
+        </svg>
+        Perfil
       </Link>
     </nav>
   );

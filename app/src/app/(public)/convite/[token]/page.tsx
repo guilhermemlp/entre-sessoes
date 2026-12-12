@@ -83,7 +83,7 @@ async function Convite({ params, searchParams }: Pick<PageProps<"/convite/[token
           </p>
           <p className="hint" style={{ marginTop: 12 }}>
             Cada vez que {quem} abrir o seu resumo, isso fica registrado. Você pode encerrar o compartilhamento quando
-            quiser.
+            quiser, em Perfil.
           </p>
           {erro && <p className="err" style={{ marginTop: 12 }}>Não deu para aceitar o convite. Tente de novo.</p>}
           <form action={aceitarConvite.bind(null, token)}>

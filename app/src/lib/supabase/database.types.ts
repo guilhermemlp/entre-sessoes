@@ -378,6 +378,12 @@ isOneToOne: false
 "create_question":
 { Args: { "p_kind": Database["public"]['Enums']["variable_kind"],"p_label": string }; Returns: string
                            },
+"delete_my_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"end_sharing":
+{ Args: { "p_link": string }; Returns: undefined
+                           },
 "invite_info":
 { Args: { "p_token": string }; Returns: {
               "council": string,"patient_name": string,"professional_name": string,"status": string
@@ -394,6 +400,11 @@ isOneToOne: false
                            },
 "log_summary_read":
 { Args: { "p_link": string }; Returns: undefined
+                           },
+"my_care_links":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "consented_at": string,"council": string,"ended_at": string,"id": string,"last_read_at": string,"professional_name": string,"reads": number,"status": Database["public"]['Enums']["link_status"]
+            }[]
                            },
 "owns_link":
 { Args: { "p_link": string }; Returns: boolean

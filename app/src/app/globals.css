@@ -80,7 +80,7 @@ label.ck input{width:20px;height:20px;accent-color:var(--brand);flex:none}
 .tag{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:1px 10px;margin-bottom:4px;background:var(--soft);color:var(--brand-text)}
 .tag.priv{background:var(--panel);color:var(--mute)}
 .x{background:none;border:0;color:var(--mute);font-size:22px;width:44px;height:44px;flex:none;border-radius:10px}
-.tabs{position:sticky;bottom:0;z-index:4;margin-top:auto;display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabs{position:sticky;bottom:0;z-index:4;margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px))}
 .tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;font-size:13px;font-weight:600;color:var(--mute);border-radius:12px;position:relative}
 .tabs button[aria-current=true]{color:var(--brand-text)}
 .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--brand);color:var(--brand-ink);font-size:12px;font-weight:600;border-radius:999px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 5px}
@@ -289,3 +289,16 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .land-rodape{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mute);font-size:14px;text-align:center}
 @media(max-width:759px){.land .hero{grid-template-columns:minmax(0,1fr)}.ctas .primary,.ctas .ghost{flex:1 1 100%}}
 @media(max-width:420px){.seg button{font-size:14px;letter-spacing:-.01em;padding:0 3px}}
+
+/* ---------- Perfil e privacidade ---------- */
+.ghost.cheio{width:100%}
+.vinculo{display:grid;gap:6px;padding-top:12px}
+.vinculo+.vinculo{margin-top:16px;border-top:1px solid var(--line)}
+.vinculo .ghost.cheio{margin-top:8px}
+.confirma{display:grid;gap:12px;background:var(--panel);border-radius:12px;padding:16px;margin-top:8px;font-size:15px}
+.confirma .campo{margin:0}
+.confirma .acts>*{flex:1 1 auto}
+.confirma .err:empty{display:none}
+.encerrados{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line);color:var(--mute);font-size:14px;display:grid;gap:4px}
+.baixar{display:grid;gap:10px;margin-top:14px}
+button:disabled{opacity:.55;cursor:default}

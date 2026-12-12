@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { EsqueletoBloco } from "@/components/esqueleto";
-import { carregarConvites, carregarLista } from "@/lib/dados/profissional";
+import { carregarConvites, carregarEncerrados, carregarLista } from "@/lib/dados/profissional";
+import { fmt } from "@/lib/datas";
 
 // R2: no computador, a lista fica na lateral e aqui vai a orientação; no celular, a lista ocupa a tela.
 export default function PainelPage() {
@@ -13,7 +14,7 @@ export default function PainelPage() {
 }
 
 async function Inicio() {
-  const [{ pacientes, nome }, convites] = await Promise.all([carregarLista(), carregarConvites()]);
+  const [{ pacientes, nome }, convites, encerrados] = await Promise.all([carregarLista(), carregarConvites(), carregarEncerrados()]);
   return (
     <div className="vazio-painel">
       <h3 style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.1 }}>{nome ? `Olá, ${nome}` : "Painel"}</h3>
@@ -42,6 +43,19 @@ async function Inicio() {
               Ver convites
             </Link>
           </p>
+        </div>
+      )}
+      {encerrados.length > 0 && (
+        <div className="blk">
+          <h4>Compartilhamentos encerrados</h4>
+          <p className="hint">O paciente encerrou o compartilhamento, e os registros dele não aparecem mais aqui.</p>
+          <ul className="encerrados">
+            {encerrados.map((v) => (
+              <li key={v.id}>
+                {v.nome}: {fmt(v.em)}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

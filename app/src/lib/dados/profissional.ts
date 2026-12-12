@@ -43,6 +43,19 @@ export const carregarLista = cache(async () => {
   return { nome, hoje, pacientes };
 });
 
+// Pacientes que encerraram o compartilhamento nos últimos 30 dias: somem da lista, e o painel diz por quê.
+export const carregarEncerrados = cache(async () => {
+  const { supabase, uid, timezone, hoje } = await contexto();
+  const { data } = await supabase
+    .from("care_links")
+    .select("id, patient_name, ended_at")
+    .eq("professional_id", uid)
+    .eq("status", "ended")
+    .gte("ended_at", somar(-30, hoje))
+    .order("ended_at", { ascending: false });
+  return (data ?? []).map((v) => ({ id: v.id, nome: v.patient_name, em: hojeNoFuso(timezone, new Date(v.ended_at!)) }));
+});
+
 export const carregarBiblioteca = cache(async () => {
   const { supabase, uid } = await contexto();
   const { data } = await supabase.from("variable_definitions").select(SELECT_PERGUNTA).eq("owner_id", uid).order("sort_order");

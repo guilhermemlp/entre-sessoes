@@ -5,8 +5,8 @@ create extension if not exists pgtap with schema extensions;
 select plan(11);
 
 insert into auth.users (id, email, raw_user_meta_data) values
-  ('11111111-1111-1111-1111-111111111111', 'ana@teste.local', '{"display_name":"Ana"}'),
-  ('22222222-2222-2222-2222-222222222222', 'bruno@teste.local', '{}');
+  ('11111111-1111-1111-1111-111111111111', 'ana@pgtap.local', '{"display_name":"Ana"}'),
+  ('22222222-2222-2222-2222-222222222222', 'bruno@pgtap.local', '{}');
 
 select is(
   (select count(*)::int from public.profiles where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222')),
