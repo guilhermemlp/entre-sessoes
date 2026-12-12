@@ -15,6 +15,7 @@ import {
   valorDe,
   type Indicador,
   type Janela,
+  redacoes,
 } from "@/lib/registros";
 import { atrasado, type Dia, type Extra } from "@/lib/resumo";
 import { Mapa } from "../mapa";
@@ -41,6 +42,8 @@ export function Explorar({ registros, extras, hoje, ultima, houveSessao }: Props
   const atual = estatistica(registros, valorDe(ind), p);
   const passado = estatistica(registros, valorDe(ind), antes);
   const doPeriodo = noPeriodo(registros, p);
+  // Inclui o período anterior, porque é com ele que a média é comparada.
+  const textos = redacoes(registros, ind.k, { de: antes.de, ate: p.ate, dias: p.dias * 2 });
   const simNao = extras.filter((e) => e.tipo === "yn");
   const media = (i: Indicador, e: { n: number; media: number | null }) => (
     <>
@@ -75,6 +78,12 @@ export function Explorar({ registros, extras, hoje, ultima, houveSessao }: Props
             </select>
           </label>
           <Grafico key={`${ind.k}-${janela}`} ind={ind} pontos={atual.pontos} periodo={p} />
+          {textos.length > 1 && (
+            <p className="note">
+              O texto desta pergunta mudou entre os períodos comparados:{" "}
+              {textos.map((t) => `“${t.texto}” (${dm(t.de)} a ${dm(t.ate)})`).join("; ")}.
+            </p>
+          )}
         </section>
         <section className="blk medias" aria-label="Médias">
           <p className="kl">Média do período</p>

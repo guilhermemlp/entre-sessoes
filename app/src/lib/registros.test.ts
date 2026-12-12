@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anterior, atividadeRecente, estatistica, periodo, poucas, trechos } from "./registros";
+import { anterior, atividadeRecente, estatistica, periodo, poucas, trechos, redacoes } from "./registros";
 import type { Dia } from "./resumo";
 
 const HOJE = "2026-12-28";
@@ -52,5 +52,22 @@ describe("atividade recente", () => {
   it("diz quando o registro foi preenchido depois", () => {
     const tarde = [{ ...d("2026-12-20"), em: "2026-12-23" }];
     expect(atividadeRecente({ registros: tarde, assuntos: [], feitas: [] }, 3)[0].texto).toContain("preenchido depois");
+  });
+});
+
+describe("texto da pergunta ao longo do período", () => {
+  const dia = (date: string, texto?: string) => ({ date, x: {}, em: date, ...(texto ? { textos: { p1: texto } } : {}) });
+
+  it("lista cada redação usada, com o primeiro e o último dia", () => {
+    const r = [dia("2026-12-01", "Irritação"), dia("2026-12-02", "Irritação"), dia("2026-12-03"), dia("2026-12-04", "Irritabilidade")];
+    expect(redacoes(r, "p1", { de: "2026-12-01", ate: "2026-12-07", dias: 7 })).toEqual([
+      { texto: "Irritação", de: "2026-12-01", ate: "2026-12-02" },
+      { texto: "Irritabilidade", de: "2026-12-04", ate: "2026-12-04" },
+    ]);
+  });
+
+  it("ignora o que está fora do período", () => {
+    const r = [dia("2026-11-01", "Irritação"), dia("2026-12-04", "Irritabilidade")];
+    expect(redacoes(r, "p1", { de: "2026-12-01", ate: "2026-12-07", dias: 7 })).toHaveLength(1);
   });
 });

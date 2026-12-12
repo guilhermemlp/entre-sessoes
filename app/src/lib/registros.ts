@@ -68,3 +68,16 @@ export const escrito = (i: Indicador, v: number | null) => (v == null ? "—" : 
 
 export const resposta = (i: Indicador, v: number) =>
   i.k === "sono" ? `${v} h` : i.palavras ? `${v} de ${i.max} (${i.palavras[v - 1]})` : `${v} de ${i.max}`;
+
+// Com que palavras a pergunta foi feita no período. Mais de uma redação: a comparação pede cuidado.
+export function redacoes(registros: Dia[], k: string, p: Periodo) {
+  const usadas = new Map<string, { texto: string; de: DataISO; ate: DataISO }>();
+  for (const d of noPeriodo(registros, p).sort((a, b) => a.date.localeCompare(b.date))) {
+    const texto = d.textos?.[k];
+    if (!texto) continue;
+    const ja = usadas.get(texto);
+    if (ja) ja.ate = d.date;
+    else usadas.set(texto, { texto, de: d.date, ate: d.date });
+  }
+  return [...usadas.values()];
+}
