@@ -8,6 +8,8 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "Entre Sessões",
   description: "O registro diário do paciente vira um resumo para o profissional antes de cada consulta.",
+  // Fase de testes: fora dos buscadores. Rever quando o app abrir ao público.
+  robots: { index: false, follow: false },
   appleWebApp: { capable: true, title: "Entre Sessões", statusBarStyle: "default" },
 };
 
