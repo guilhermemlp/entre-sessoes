@@ -182,14 +182,15 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
 
   const feitas = v.sessions.map((s) => s.held_on).sort();
   const ultima = ultimaSessao(feitas, hojeNoFuso(timezone, new Date(v.consented_at)));
-  const inicio = [somar(-27, hoje), somar(-14, ultima)].sort()[0];
+  // 180 dias: o período mais longo da ficha (90) e o anterior a ele.
+  const inicio = [somar(-179, hoje), somar(-14, ultima)].sort()[0];
 
   const [r1, biblioteca, r2, r3] = await Promise.all([
     supabase.from("variable_definitions").select("id, key").eq("is_core", true),
     carregarBiblioteca(),
     supabase
       .from("daily_records")
-      .select("record_date, created_at, metric_entries(variable_definition_id, value_numeric)")
+      .select("record_date, created_at, metric_entries(variable_definition_id, value_numeric, scale_versions(label))")
       .eq("user_id", v.patient_id)
       .gte("record_date", inicio)
       .order("record_date"),
@@ -210,6 +211,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
     const dia: Dia = { date: d.record_date, x: {}, evento: frase.get(d.record_date) ?? "", em: hojeNoFuso(timezone, new Date(d.created_at)) };
     for (const m of d.metric_entries) {
       const k = chave.get(m.variable_definition_id);
+      if (m.scale_versions) (dia.textos ??= {})[k ?? m.variable_definition_id] = m.scale_versions.label;
       if (k === "remedio") dia.remedio = REMEDIO[m.value_numeric];
       else if (k === "sono" || k === "acordou" || k === "humor" || k === "energia" || k === "ansiedade") dia[k] = m.value_numeric;
       else dia.x[m.variable_definition_id] = m.value_numeric;
@@ -262,5 +264,6 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
 // Registra que o profissional abriu o resumo (doc 13, passo 4).
 export async function registrarLeitura(linkId: string) {
   const { supabase } = await contexto();
-  await supabase.rpc("log_summary_read", { p_link: linkId });
+  // Se o acesso não ficou registrado, o resumo não é mostrado: é o que foi prometido ao paciente.
+  semErro(await supabase.rpc("log_summary_read", { p_link: linkId }));
 }

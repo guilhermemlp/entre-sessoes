@@ -19,7 +19,7 @@ const { carregarPaciente } = await import("./paciente");
 const { carregarLembrete } = await import("./lembrete");
 const { carregarAgendaPaciente } = await import("./agenda");
 const { carregarVinculos } = await import("./privacidade");
-const { carregarBiblioteca, carregarConvites, carregarEncerrados, carregarFicha, contexto } = await import("./profissional");
+const { carregarBiblioteca, carregarConvites, carregarEncerrados, carregarFicha, contexto, registrarLeitura } = await import("./profissional");
 const { carregarListaDePacientes } = await import("./pacientes");
 const { usuarioAtual } = await import("@/lib/auth/usuario");
 
@@ -172,5 +172,39 @@ describe("lista de pacientes", () => {
   it.each(["care_links", "messages", "rpc/my_unread_messages"])("avisa quando %s não carrega", async (tabela) => {
     banco = banco2(tabela);
     await expect(carregarListaDePacientes()).rejects.toThrow(NAO_CARREGOU);
+  });
+});
+
+describe("ficha", () => {
+  it("guarda o texto da pergunta que valia quando a resposta foi dada", async () => {
+    banco = bancoDeTeste(({ caminho }) => {
+      if (caminho === "profiles") return { corpo: { display_name: "Camila", timezone: "America/Sao_Paulo", role: "professional" } };
+      if (caminho === "care_links") return { corpo: [vinculo] };
+      if (caminho === "variable_definitions") return { corpo: [] };
+      if (caminho === "daily_records")
+        return {
+          corpo: [
+            {
+              record_date: "2026-12-10",
+              created_at: "2026-12-10T20:00:00Z",
+              metric_entries: [{ variable_definition_id: "q1", value_numeric: 3, scale_versions: { label: "Irritação" } }],
+            },
+          ],
+        };
+    });
+    expect((await carregarFicha(LINK)).registros[0].textos).toEqual({ q1: "Irritação" });
+  });
+
+  it("abre o resumo quando o acesso é registrado (a função do banco não devolve nada)", async () => {
+    banco = bancoDeTeste(({ caminho }) => {
+      if (caminho === "profiles") return { corpo: { display_name: "Camila", timezone: "America/Sao_Paulo", role: "professional" } };
+      if (caminho === "rpc/log_summary_read") return { corpo: null };
+    });
+    await expect(registrarLeitura(LINK)).resolves.toBeUndefined();
+  });
+
+  it("não mostra o resumo sem registrar que ele foi aberto", async () => {
+    banco = com("professional", (c) => c === "rpc/log_summary_read");
+    await expect(registrarLeitura(LINK)).rejects.toThrow(NAO_CARREGOU);
   });
 });

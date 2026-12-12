@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { anterior, atividadeRecente, estatistica, periodo, poucas, trechos } from "./registros";
+import type { Dia } from "./resumo";
+
+const HOJE = "2026-12-28";
+const d = (date: string, humor?: number): Dia => ({ date, humor, x: {}, em: date });
+const registros = [d("2026-11-30", 2), d("2026-12-22", 4), d("2026-12-23", 2), d("2026-12-25"), d("2026-12-27", 3)];
+
+describe("período", () => {
+  it("conta os dias incluindo hoje", () => {
+    expect(periodo("7", HOJE, "2026-12-14")).toEqual({ de: "2026-12-22", ate: HOJE, dias: 7 });
+    expect(periodo("28", HOJE, "2026-12-14")).toEqual({ de: "2026-12-01", ate: HOJE, dias: 28 });
+  });
+  it("desde a sessão começa no dia seguinte a ela", () => {
+    expect(periodo("sessao", HOJE, "2026-12-21")).toEqual({ de: "2026-12-22", ate: HOJE, dias: 7 });
+    expect(periodo("sessao", HOJE, HOJE)).toEqual({ de: HOJE, ate: HOJE, dias: 1 });
+  });
+  it("o anterior tem o mesmo tamanho e termina na véspera", () => {
+    expect(anterior(periodo("7", HOJE, HOJE))).toEqual({ de: "2026-12-15", ate: "2026-12-21", dias: 7 });
+  });
+});
+
+describe("estatística", () => {
+  const p = periodo("7", HOJE, HOJE);
+  it("conta só as respostas do indicador no período: ausência não vira zero", () => {
+    expect(estatistica(registros, (x) => x.humor, p)).toEqual({
+      n: 3,
+      media: 3,
+      pontos: [{ date: "2026-12-22", v: 4 }, { date: "2026-12-23", v: 2 }, { date: "2026-12-27", v: 3 }],
+    });
+  });
+  it("sem resposta, sem média", () => {
+    expect(estatistica([], (x) => x.humor, p)).toEqual({ n: 0, media: null, pontos: [] });
+  });
+  it("menos de 5 respostas é amostra pequena", () => {
+    expect([poucas(0), poucas(4), poucas(5)]).toEqual([true, true, false]);
+  });
+  it("a linha só liga dias seguidos", () => {
+    expect(trechos(estatistica(registros, (x) => x.humor, p).pontos).map((t) => t.length)).toEqual([2, 1]);
+  });
+});
+
+describe("atividade recente", () => {
+  it("junta registros, assuntos e sessões, do mais novo para o mais antigo", () => {
+    expect(atividadeRecente({ registros, assuntos: [{ date: "2026-12-26", text: "x" }], feitas: ["2026-12-21"] }, 4)).toEqual([
+      { date: "2026-12-27", texto: "Registro diário enviado" },
+      { date: "2026-12-26", texto: "Assunto adicionado para a sessão" },
+      { date: "2026-12-25", texto: "Registro diário enviado" },
+      { date: "2026-12-23", texto: "Registro diário enviado" },
+    ]);
+  });
+  it("diz quando o registro foi preenchido depois", () => {
+    const tarde = [{ ...d("2026-12-20"), em: "2026-12-23" }];
+    expect(atividadeRecente({ registros: tarde, assuntos: [], feitas: [] }, 3)[0].texto).toContain("preenchido depois");
+  });
+});

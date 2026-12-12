@@ -18,6 +18,7 @@ export function Painel({ pacientes, pedidos, naoLidas, children }: Props) {
   const caminho = usePathname();
   const [busca, setBusca] = useState("");
   const global = NAV.some((n) => n.href === caminho);
+  const daFicha = pacientes.find((p) => caminho.startsWith(`/painel/pacientes/${p.id}`));
   const achados = pacientes.filter((p) => p.nome.toLowerCase().includes(busca.toLowerCase()));
 
   return (
@@ -47,7 +48,18 @@ export function Painel({ pacientes, pedidos, naoLidas, children }: Props) {
             </Link>
           ))}
         </nav>
-        {pacientes.length > 0 && (
+        {/* Na ficha, a lateral diz de quem é a ficha e como voltar. */}
+        {daFicha ? (
+          <div className="atalhos-pac">
+            <Link href="/painel/pacientes" className="alink">
+              ‹ Pacientes
+            </Link>
+            <p className="de-quem">
+              <b>{daFicha.nome}</b>
+              <small>Paciente</small>
+            </p>
+          </div>
+        ) : pacientes.length > 0 && (
           <div className="atalhos-pac">
             <h2 className="side-h">Pacientes</h2>
             <label className="search">
@@ -63,7 +75,7 @@ export function Painel({ pacientes, pedidos, naoLidas, children }: Props) {
                 achados.map((p) => {
                   const href = `/painel/pacientes/${p.id}`;
                   return (
-                    <Link key={p.id} href={href} aria-current={caminho.startsWith(href) ? "page" : undefined}>
+                    <Link key={p.id} href={href} >
                       <span className="av" aria-hidden="true">
                         {p.nome[0]?.toUpperCase()}
                       </span>

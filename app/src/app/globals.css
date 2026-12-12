@@ -332,7 +332,7 @@ a.primary,a.ghost{display:inline-grid;place-items:center;text-decoration:none;co
 a.primary{color:var(--brand-ink)}
 @media(max-width:759px){a.back{display:flex}}
 /* No celular as abas rolam para o lado; mais juntas, a última aparece e mostra que há mais. */
-@media(max-width:480px){.ptabs{gap:0}.ptabs a{padding:0 8px;font-size:14px}.ptabs .so-largo{display:none}}
+@media(max-width:480px){.ptabs{gap:0}.ptabs a{flex:1 1 auto;justify-content:center;padding:0 2px;font-size:13px}.ptabs .so-largo{display:none}}
 input::placeholder,textarea::placeholder{color:var(--faint)}
 .sk-ficha{display:grid;gap:18px;padding-top:8px}
 .sk-ficha .kpis{margin:0}
@@ -546,3 +546,39 @@ button:disabled{opacity:.55;cursor:default}
  .nav-pro .atalho{flex-direction:column;justify-content:center;gap:2px;padding:6px 2px;font-size:12px;position:relative}
  .nav-pro .atalho .count{position:absolute;top:2px;right:6px}
 }
+
+/* Ficha: gráfico de uma série, atividade e respostas do dia */
+.painel-grade.iguais{grid-template-columns:minmax(0,1fr)}
+@media(min-width:1080px){.painel-grade.iguais{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.de-quem{display:grid;padding:0 10px;font-size:18px;overflow-wrap:anywhere}
+.de-quem small{font-size:13px;color:var(--mute)}
+.escolher{display:block;margin-bottom:8px}
+.escolher select{font-size:16px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:44px;max-width:100%}
+.grafico{margin:12px 0 0;display:grid;gap:8px}
+.plano{display:grid;grid-template-columns:24px minmax(0,1fr);height:184px;padding:8px 8px 8px 0}
+.eixo-y{position:relative}
+.eixo-y span{position:absolute;right:8px;transform:translateY(-50%);font-size:12px;color:var(--mute)}
+.grafico svg{width:100%;height:100%;overflow:visible}
+.grafico .grade{stroke:var(--line);stroke-width:1}
+.grafico .traco{stroke:var(--brand);stroke-width:2;stroke-linecap:round}
+.grafico .ponto{fill:var(--brand);stroke:var(--card);stroke-width:2}
+.grafico .alvo{fill:transparent}
+.grafico g{cursor:pointer}
+.grafico g:focus-visible .alvo{stroke:var(--brand-text);stroke-width:2}
+.eixo-x{display:flex;justify-content:space-between;padding-left:24px;font-size:12px;color:var(--mute)}
+.escolha-ponto{font-weight:600;font-size:14px}
+.medias{display:grid;gap:4px;align-content:start}
+.medias .kl{font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase}
+.medias>b{font-size:34px;line-height:1.2}
+.medias>b.menor{font-size:24px}
+.medias hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+td small{color:var(--mute);font-size:12px;display:block}
+.linha-tempo{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.linha-tempo li{display:grid;grid-template-columns:10px 104px minmax(0,1fr);gap:12px;align-items:baseline}
+.linha-tempo li::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--brand)}
+.linha-tempo time{color:var(--brand-text);font-weight:700;font-size:14px}
+.respostas{display:grid;gap:6px;margin:4px 0 14px}
+.respostas div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.respostas dt{color:var(--mute);font-size:14px}
+.respostas dd{margin:0;overflow-wrap:anywhere}
+.shead .acts{align-items:center}

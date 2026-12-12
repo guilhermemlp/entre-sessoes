@@ -15,11 +15,13 @@ type Props = {
   extras: number;
   texto: string;
   naoLidas: number;
+  // Nulo: registros não compartilhados. Vazio: nenhum nos últimos 180 dias.
+  ultimoRegistro: DataISO | "" | null;
   children?: ReactNode;
 };
 
 // Protótipo: head(), banner() e .ptabs.
-export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, naoLidas, children }: Props) {
+export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, naoLidas, ultimoRegistro, children }: Props) {
   const base = `/painel/pacientes/${linkId}`;
   const caminho = usePathname();
   const router = useRouter();
@@ -76,8 +78,9 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, naoLi
 
   const abas = [
     { href: base, label: "Resumo" },
-    { href: `${base}/perguntas`, label: "Perguntas", resto: " extras", count: extras },
+    { href: `${base}/registros`, label: "Registros" },
     { href: `${base}/sessoes`, label: "Sessões" },
+    { href: `${base}/perguntas`, label: "Perguntas", resto: " extras", count: extras },
     { href: `${base}/mensagens`, label: "Mensagens", novas: naoLidas },
   ];
 
@@ -94,6 +97,14 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, naoLi
           <div>
             <h3>{nome}</h3>
             <p className="meta">
+              {ultimoRegistro === null
+                ? "Registros não compartilhados"
+                : ultimoRegistro
+                  ? `Último registro: ${rel(ultimoRegistro, hoje)}`
+                  : "Sem registros nos últimos 180 dias"}{" "}
+              · vínculo ativo
+            </p>
+            <p className="meta">
               {proxima ? `Sessão ${rel(proxima, hoje)} · ${fmt(proxima)} às ${hora}` : "Sem sessão marcada"}
               <Link className="link sm" href={`${base}/sessoes`}>
                 {proxima ? "Alterar" : "Marcar"}
@@ -102,6 +113,7 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, naoLi
           </div>
         </div>
         <div className="acts">
+          <span className="tag">Vínculo ativo</span>
           <button className="primary sm" onClick={copiar}>
             {copiado || "Copiar resumo"}
           </button>

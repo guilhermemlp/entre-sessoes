@@ -17,6 +17,7 @@ export type Dia = {
   x: Record<string, number>; // perguntas extras: id → valor
   evento?: string;
   em: DataISO; // dia (local) em que foi preenchido pela primeira vez
+  textos?: Record<string, string>; // texto da pergunta quando a resposta foi dada: métrica ou id da extra
 };
 
 export type Extra = {
