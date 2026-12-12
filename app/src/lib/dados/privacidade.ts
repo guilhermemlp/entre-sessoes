@@ -92,7 +92,7 @@ export async function exportarDados(uid: string, formato: "json" | "csv"): Promi
     todas((a, b) => supabase.from("record_revisions").select("previous_value, changed_at").eq("user_id", uid).order("id").range(a, b)),
     todas((a, b) => supabase.from("audit_logs").select("action, care_link_id, created_at").eq("patient_id", uid).order("id").range(a, b)),
     // A RLS mostra só as sessões e os pedidos dos vínculos da própria pessoa.
-    todas((a, b) => supabase.from("sessions").select("care_link_id, held_on, held_time").order("held_on").order("id").range(a, b)),
+    todas((a, b) => supabase.from("sessions").select("care_link_id, held_on, held_time, outcome").order("held_on").order("id").range(a, b)),
     todas((a, b) =>
       supabase
         .from("session_requests")
@@ -116,7 +116,7 @@ export async function exportarDados(uid: string, formato: "json" | "csv"): Promi
   return JSON.stringify(
     {
       // Identifica o desenho do arquivo para quem for importar em outro programa.
-      formato: "entre-sessoes/1",
+      formato: "entre-sessoes/2",
       exportado_em: new Date().toISOString(),
       perfil,
       compartilhamentos: vinculos,
@@ -125,7 +125,7 @@ export async function exportarDados(uid: string, formato: "json" | "csv"): Promi
       anotacoes: notas,
       correcoes,
       acessos,
-      sessoes_feitas: sessoes,
+      sessoes_registradas: sessoes,
       pedidos_de_mudanca: pedidos,
       mensagens: mensagens.map((m) => ({
         care_link_id: m.care_link_id,

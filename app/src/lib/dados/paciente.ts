@@ -5,6 +5,7 @@ import { hojeNoFuso, somar, DIAS_PARA_TRAS, type DataISO } from "@/lib/datas";
 import type { Anotacao, VinculoDoPaciente } from "@/lib/assuntos";
 import { oQueVe } from "@/lib/permissoes";
 import { exigir } from "./exigir";
+import { ultimaFeita } from "@/lib/agenda";
 
 // Tudo o que o app do paciente mostra, lido com a sessão dele (RLS).
 
@@ -83,7 +84,7 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
   const [r1, r2, r3, r4, r5, r6, { data: novas }] = await Promise.all([
     supabase
       .from("care_links")
-      .select("id, status, next_session_on, next_session_time, sessions(held_on), link_questions(variable_definition_id, disabled_at), share_grants(category, revoked_at)")
+      .select("id, status, next_session_on, next_session_time, sessions(held_on, outcome, closed_at), link_questions(variable_definition_id, disabled_at), share_grants(category, revoked_at)")
       .eq("patient_id", uid)
       .order("created_at"),
     supabase.from("variable_definitions").select(SELECT_PERGUNTA).order("sort_order"),
@@ -122,7 +123,7 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
     ativo: l.status === "active",
     data: l.next_session_on,
     hora: l.next_session_time.slice(0, 5),
-    ultima: l.sessions.map((s) => s.held_on).sort().at(-1) ?? null,
+    fechada: ultimaFeita(l.sessions)?.closed_at ?? null,
     ve: oQueVe(l.share_grants),
   }));
   // Extras: as que cada profissional marcou para esta pessoa e que não foram removidas da lista dele.
@@ -158,7 +159,7 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
     nucleo,
     extras,
     registros,
-    notas: notas.map((n) => ({ id: n.id, date: n.record_date, text: n.body, priv: n.kind === "private", vinculo: n.care_link_id })),
+    notas: notas.map((n) => ({ id: n.id, date: n.record_date, em: n.created_at, text: n.body, priv: n.kind === "private", vinculo: n.care_link_id })),
     naoLidas: (novas ?? []).reduce((t, c) => t + c.unread, 0),
   };
 }

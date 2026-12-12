@@ -123,14 +123,14 @@ isOneToOne: false
                   ]
                 },"invites": {
                   Row: {
-                    "canceled_at": string | null,"created_at": string,"expires_at": string,"id": string,"next_session_on": string | null,"patient_name": string,"professional_id": string,"question_ids": (string)[],"token": string,"used_at": string | null,"used_by": string | null
+                    "canceled_at": string | null,"created_at": string,"expires_at": string,"id": string,"next_session_on": string | null,"next_session_time": string | null,"patient_name": string,"professional_id": string,"question_ids": (string)[],"session_every_days": number,"token": string,"used_at": string | null,"used_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "canceled_at"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"next_session_on"?: string | null,"patient_name": string,"professional_id": string,"question_ids"?: (string)[],"token"?: string,"used_at"?: string | null,"used_by"?: string | null
+                    "canceled_at"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"next_session_on"?: string | null,"next_session_time"?: string | null,"patient_name": string,"professional_id": string,"question_ids"?: (string)[],"session_every_days"?: number,"token"?: string,"used_at"?: string | null,"used_by"?: string | null
                   }
                   Update: {
-                    "canceled_at"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"next_session_on"?: string | null,"patient_name"?: string,"professional_id"?: string,"question_ids"?: (string)[],"token"?: string,"used_at"?: string | null,"used_by"?: string | null
+                    "canceled_at"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"next_session_on"?: string | null,"next_session_time"?: string | null,"patient_name"?: string,"professional_id"?: string,"question_ids"?: (string)[],"session_every_days"?: number,"token"?: string,"used_at"?: string | null,"used_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -385,14 +385,14 @@ isOneToOne: false
                   ]
                 },"sessions": {
                   Row: {
-                    "care_link_id": string,"created_at": string,"held_on": string,"held_time": string | null,"id": string
+                    "care_link_id": string,"closed_at": string,"created_at": string,"held_on": string,"held_time": string | null,"id": string,"moved": Json | null,"outcome": Database["public"]['Enums']["session_outcome"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "care_link_id": string,"created_at"?: string,"held_on": string,"held_time"?: string | null,"id"?: string
+                    "care_link_id": string,"closed_at"?: string,"created_at"?: string,"held_on": string,"held_time"?: string | null,"id"?: string,"moved"?: Json | null,"outcome"?: Database["public"]['Enums']["session_outcome"]
                   }
                   Update: {
-                    "care_link_id"?: string,"created_at"?: string,"held_on"?: string,"held_time"?: string | null,"id"?: string
+                    "care_link_id"?: string,"closed_at"?: string,"created_at"?: string,"held_on"?: string,"held_time"?: string | null,"id"?: string,"moved"?: Json | null,"outcome"?: Database["public"]['Enums']["session_outcome"]
                   }
                   Relationships: [
                     {
@@ -521,6 +521,9 @@ isOneToOne: false
 "owns_link":
 { Args: { "p_link": string }; Returns: boolean
                            },
+"record_session":
+{ Args: { "p_link": string,"p_on": string,"p_outcome": Database["public"]['Enums']["session_outcome"],"p_time": string }; Returns: undefined
+                           },
 "rename_question":
 { Args: { "p_label": string,"p_var": string }; Returns: undefined
                            },
@@ -548,15 +551,21 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"session_closed_at":
+{ Args: { "p_on": string,"p_recorded": string,"p_time": string,"p_tz": string }; Returns: string
+                           },
 "set_share_grant":
 { Args: { "p_category": Database["public"]['Enums']["share_category"],"p_link": string,"p_on": boolean }; Returns: undefined
+                           },
+"undo_session":
+{ Args: { "p_link": string,"p_on": string }; Returns: undefined
                            },
 "withdraw_session_request":
 { Args: { "p_request": string }; Returns: undefined
                            }
           }
           Enums: {
-            "link_status": "active"|"ended","note_kind": "session"|"private"|"day","session_request_kind": "reschedule"|"cancel","session_request_status": "pending"|"accepted"|"declined"|"withdrawn"|"superseded","share_category": "daily_records"|"session_notes"|"day_phrase","user_role": "patient"|"professional","variable_kind": "hours"|"scale3"|"scale5"|"yes_no"|"medication"
+            "link_status": "active"|"ended","note_kind": "session"|"private"|"day","session_outcome": "held"|"missed"|"canceled","session_request_kind": "reschedule"|"cancel","session_request_status": "pending"|"accepted"|"declined"|"withdrawn"|"superseded","share_category": "daily_records"|"session_notes"|"day_phrase","user_role": "patient"|"professional","variable_kind": "hours"|"scale3"|"scale5"|"yes_no"|"medication"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -676,7 +685,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "link_status": ["active", "ended"],"note_kind": ["session", "private", "day"],"session_request_kind": ["reschedule", "cancel"],"session_request_status": ["pending", "accepted", "declined", "withdrawn", "superseded"],"share_category": ["daily_records", "session_notes", "day_phrase"],"user_role": ["patient", "professional"],"variable_kind": ["hours", "scale3", "scale5", "yes_no", "medication"]
+            "link_status": ["active", "ended"],"note_kind": ["session", "private", "day"],"session_outcome": ["held", "missed", "canceled"],"session_request_kind": ["reschedule", "cancel"],"session_request_status": ["pending", "accepted", "declined", "withdrawn", "superseded"],"share_category": ["daily_records", "session_notes", "day_phrase"],"user_role": ["patient", "professional"],"variable_kind": ["hours", "scale3", "scale5", "yes_no", "medication"]
           }
         }
 } as const

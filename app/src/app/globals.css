@@ -249,6 +249,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .banner .acts{width:auto}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--e3)}
 .sgrid label{display:grid;gap:6px;font-weight:600;font-size:var(--t-texto)}
+.sgrid select{width:100%;font-size:var(--t-texto);background:var(--campo);border:1px solid var(--line);border-radius:var(--r-campo);padding:0 12px;min-height:48px;color:inherit}
+.held li.abre{flex-wrap:wrap}
+.held li.abre .confirma{flex-basis:100%}
 input[type=time]{font-size:var(--t-texto);background:var(--campo);border:1px solid var(--line);border-radius:var(--r-campo);padding:0 12px;min-height:48px;width:100%}
 .freq{grid-template-columns:repeat(3,minmax(0,1fr))}
 .srow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}

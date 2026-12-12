@@ -1,16 +1,16 @@
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { confirmada, depoisDeCancelar, diasDaAgenda, paraSerie, previstas, segunda, type Compromisso, type Horario, type Serie } from "@/lib/agenda";
+import { confirmada, depoisDeCancelar, diasDaAgenda, paraPassada, paraSerie, previstas, segunda, ultimaFeita, type Compromisso, type Horario, type Serie } from "@/lib/agenda";
 import { desdeASessao, diaDoTopo, SEM_SESSAO } from "@/lib/inicio";
 import { hojeNoFuso, somar } from "@/lib/datas";
 import { createClient } from "@/lib/supabase/server";
 import { exigir } from "./exigir";
 import { oQueVe } from "@/lib/permissoes";
-import { carregarDiasDeAssuntos, carregarDiasRegistrados, contexto, ultimaSessao } from "./profissional";
+import { carregarDiasRegistrados, carregarQuandoAnotou, contexto, ultimaSessao } from "./profissional";
 
 const COLUNAS =
-  "id, patient_id, patient_name, status, consented_at, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, confirmed_on, confirmed_time, sessions(held_on, held_time), session_requests(id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at), share_grants(category, revoked_at)";
+  "id, patient_id, patient_name, status, consented_at, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, confirmed_on, confirmed_time, sessions(held_on, held_time, outcome, closed_at), session_requests(id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at), share_grants(category, revoked_at)";
 
 const horario = (data: string, hora: string): Horario => ({ data, hora: hora.slice(0, 5) });
 
@@ -83,7 +83,7 @@ export async function carregarAgendaPaciente() {
 
   const anteriores = vinculos
     .flatMap((v) =>
-      v.sessions.map((s) => ({ id: `${v.id}-${s.held_on}`, data: s.held_on, hora: s.held_time?.slice(0, 5) ?? null, profissional: nome(v.id) })),
+      v.sessions.map((s) => ({ id: `${v.id}-${s.held_on}`, ...paraPassada(s), profissional: nome(v.id) })),
     )
     .sort((a, b) => b.data.localeCompare(a.data));
 
@@ -182,7 +182,7 @@ export async function carregarPeriodo(modo: Modo, pedida: string | undefined) {
   const tamanho = modo === "dia" ? 1 : modo === "semana" ? 7 : DIAS_DA_LISTA;
   const fim = somar(tamanho - 1, inicio);
   const dias = diasDaAgenda(
-    vinculos.map((v) => ({ linkId: v.id, nome: v.patient_name, serie: paraSerie(v), feitas: v.sessions.map((s) => s.held_on) })),
+    vinculos.map((v) => ({ linkId: v.id, nome: v.patient_name, serie: paraSerie(v), passadas: v.sessions.map(paraPassada) })),
     inicio,
     fim,
     hoje,
@@ -204,11 +204,13 @@ export async function carregarPeriodo(modo: Modo, pedida: string | undefined) {
   };
 }
 
+const feitas = (v: { sessions: { held_on: string; outcome: string }[] }) => v.sessions.filter((s) => s.outcome === "held").map((s) => s.held_on);
+
 // Topo do início: as sessões de hoje (ou do próximo dia com sessão) e o que chegou desde a última.
 export async function carregarDiaDoTopo() {
   const [{ hoje, timezone }, vinculos] = await Promise.all([contexto(), carregarVinculos()]);
   const dia = diaDoTopo(
-    vinculos.map((v) => ({ linkId: v.id, nome: v.patient_name, serie: paraSerie(v), feitas: v.sessions.map((s) => s.held_on) })),
+    vinculos.map((v) => ({ linkId: v.id, nome: v.patient_name, serie: paraSerie(v), feitas: feitas(v) })),
     hoje,
   );
   if (!dia) return null;
@@ -217,19 +219,19 @@ export async function carregarDiaDoTopo() {
       .filter((v) => dia.itens.some((i) => i.linkId === v.id))
       .map((v) => {
         const aceite = hojeNoFuso(timezone, new Date(v.consented_at));
-        const ultima = ultimaSessao(v.sessions.map((s) => s.held_on), aceite);
-        return [v.id, { paciente: v.patient_id, ve: oQueVe(v.share_grants), ultima, assuntosDesde: v.sessions.length ? ultima : SEM_SESSAO }];
+        const ultima = ultimaSessao(feitas(v), aceite);
+        return [v.id, { paciente: v.patient_id, ve: oQueVe(v.share_grants), ultima, fechada: ultimaFeita(v.sessions)?.closed_at ?? null }];
       }),
   );
   const ids = [...new Set([...doDia.values()].map((d) => d.paciente))];
   const desde = [...doDia.values()].map((d) => d.ultima).sort()[0];
-  const assuntosDesde = [...doDia.values()].map((d) => d.assuntosDesde).sort()[0];
-  const [registros, assuntos] = await Promise.all([carregarDiasRegistrados(ids, desde), carregarDiasDeAssuntos(ids, assuntosDesde)]);
+  const anotadosDesde = [...doDia.values()].map((d) => d.fechada ?? SEM_SESSAO).sort()[0];
+  const [registros, assuntos] = await Promise.all([carregarDiasRegistrados(ids, desde), carregarQuandoAnotou(ids, anotadosDesde)]);
   return {
     data: dia.data,
     itens: dia.itens.map((i) => {
-      const { paciente, ultima, assuntosDesde, ve } = doDia.get(i.linkId)!;
-      return { ...marcar(i, quemConfirmou(vinculos)), ve, ...desdeASessao(registros.get(paciente) ?? [], assuntos.get(paciente) ?? [], ultima, hoje, assuntosDesde) };
+      const { paciente, ultima, fechada, ve } = doDia.get(i.linkId)!;
+      return { ...marcar(i, quemConfirmou(vinculos)), ve, ...desdeASessao(registros.get(paciente) ?? [], assuntos.get(paciente) ?? [], ultima, hoje, fechada) };
     }),
   };
 }

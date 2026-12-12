@@ -27,7 +27,7 @@ async function Topo({ params }: { params: Promise<{ id: string }> }) {
   const [f, pedidos, naoLidas] = await Promise.all([carregarFicha(id), opcional(carregarPedidos()), opcional(contarNaoLidas())]);
   const quando = f.proxima ? `${fmt(f.proxima)} às ${f.hora}` : "sem data marcada";
   // Sem as anotações o texto sairia como "nada marcado": então não se oferece copiar.
-  const texto = f.semNotas ? "" : resumoEmTexto(f.nome, quando, f.ultima, resumir(f.registros, f.assuntos, f.ultima, f.hoje, f.extrasMostradas, f.assuntosDesde), f.ve, f.feitas.length > 0);
+  const texto = f.semNotas ? "" : resumoEmTexto(f.nome, quando, f.ultima, resumir(f.registros, f.assuntos, f.ultima, f.hoje, f.extrasMostradas, f.fechada), f.ve, f.feitas.length > 0);
   return (
     <Cabeca
       linkId={f.linkId}

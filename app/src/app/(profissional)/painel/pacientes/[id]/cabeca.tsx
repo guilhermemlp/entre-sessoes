@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
-import { marcarFeita } from "@/lib/dados/acoes-profissional";
+import { registrarSessao } from "@/lib/dados/acoes-profissional";
+import type { Situacao } from "@/lib/agenda";
+import { avisar } from "@/components/avisos";
 import { enviar } from "@/lib/envio";
 import { dias, fmt, rel, type DataISO } from "@/lib/datas";
 
@@ -39,11 +41,13 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, texto, naoLidas, ult
     setTimeout(() => setCopiado(""), 1800);
   };
 
-  const feita = () =>
+  const registrar = (situacao: Situacao) =>
     iniciar(async () => {
-      const r = await enviar(() => marcarFeita(linkId));
+      const r = await enviar(() => registrarSessao(linkId, proxima!, hora, situacao));
       setErro(r.ok ? "" : r.erro);
-      if (r.ok) router.refresh();
+      if (!r.ok) return;
+      avisar(`${situacao === "held" ? "Sessão marcada como feita" : "Falta registrada"}. Para desfazer, abra Sessões.`);
+      router.refresh();
     });
 
   const n = proxima ? dias(proxima, hoje) : null;
@@ -66,11 +70,14 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, texto, naoLidas, ult
           {erro ? <span className="err"> {erro}</span> : null}
         </p>
         <div className="acts">
-          <button className="primary sm" onClick={feita} disabled={pendente}>
+          <button className="primary sm" onClick={() => registrar("held")} disabled={pendente}>
             {n === 0 ? "Marcar como feita" : "Sim, marcar como feita"}
           </button>
+          <button className="ghost" onClick={() => registrar("missed")} disabled={pendente}>
+            Não compareceu
+          </button>
           <Link className="ghost" href={`${base}/sessoes`}>
-            {n === 0 ? "Remarcar" : "Não, remarcar"}
+            Remarcar
           </Link>
         </div>
       </div>

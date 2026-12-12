@@ -49,6 +49,8 @@ export function Convidar({ biblioteca, convites, hoje }: { biblioteca: Pergunta[
   const router = useRouter();
   const [nome, setNome] = useState("");
   const [data, setData] = useState("");
+  const [hora, setHora] = useState("");
+  const [freq, setFreq] = useState(0);
   const [marcadas, setMarcadas] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ erro?: string; token?: string; nome?: string }>({});
   const [erroConvite, setErroConvite] = useState("");
@@ -56,11 +58,13 @@ export function Convidar({ biblioteca, convites, hoje }: { biblioteca: Pergunta[
 
   const gerar = () =>
     iniciar(async () => {
-      const r = await enviar(() => criarConvite(nome, data, marcadas));
+      const r = await enviar(() => criarConvite(nome, data, hora, freq, marcadas));
       if (!r.ok) return setMsg({ erro: r.erro });
       setMsg({ token: r.token, nome: nome.trim() });
       setNome("");
       setData("");
+      setHora("");
+      setFreq(0);
       setMarcadas([]);
       router.refresh();
     });
@@ -90,6 +94,22 @@ export function Convidar({ biblioteca, convites, hoje }: { biblioteca: Pergunta[
             Próxima sessão (opcional)
             <input type="date" id="cData" min={hoje} value={data} onChange={(e) => setData(e.target.value)} />
           </label>
+          {data && (
+            <>
+              <label htmlFor="cHora">
+                Horário da sessão
+                <input type="time" id="cHora" required step={300} value={hora} onChange={(e) => setHora(e.target.value)} />
+              </label>
+              <label htmlFor="cFreq">
+                Repetir
+                <select id="cFreq" value={freq} onChange={(e) => setFreq(Number(e.target.value))}>
+                  <option value={7}>Toda semana</option>
+                  <option value={14}>A cada 2 semanas</option>
+                  <option value={0}>Não repetir</option>
+                </select>
+              </label>
+            </>
+          )}
         </div>
         <div className="q">
           <span>Perguntas extras iniciais</span>

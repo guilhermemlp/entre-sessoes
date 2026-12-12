@@ -118,7 +118,7 @@ export function DiaDaAgenda({ data, hoje, pacientes, sessoes, compromissos }: Pr
     const outra = quem?.proxima && quem.proxima >= hoje && (quem.proxima !== data || quem.hora !== c.hora) ? quem : null;
     const noHorario = c.hora
       ? [
-          ...sessoes.filter((s) => s.linkId !== c.linkId && s.hora?.slice(0, 2) === c.hora.slice(0, 2)).map((s) => s.nome),
+          ...sessoes.filter((s) => s.linkId !== c.linkId && s.tipo !== "cancelada" && s.hora?.slice(0, 2) === c.hora.slice(0, 2)).map((s) => s.nome),
           ...compromissos.filter((x) => x.hora?.slice(0, 2) === c.hora.slice(0, 2)).map((x) => x.titulo),
         ]
       : [];
@@ -292,7 +292,7 @@ export function DiaDaAgenda({ data, hoje, pacientes, sessoes, compromissos }: Pr
             const nestaHora = (x: { hora: string | null }) => x.hora?.slice(0, 2) === h.slice(0, 2);
             const s = sessoes.filter(nestaHora);
             const c = compromissos.filter(nestaHora);
-            const livre = !s.length && !c.length;
+            const livre = !s.some((x) => x.tipo !== "cancelada") && !c.length;
             return (
               <li key={h} className={livre ? "livre" : undefined}>
                 <b className="hora">{h}</b>

@@ -1,6 +1,6 @@
 import { parse, somar, type DataISO } from "./datas";
 
-// Contas da agenda. O banco faz a mesma conta ao aceitar um cancelamento (answer_session_request).
+// Contas da agenda. O banco faz a mesma conta ao aceitar um cancelamento (answer_session_request) e ao registrar uma sessão (record_session).
 
 export type Serie = {
   proxima: DataISO | null;
@@ -40,12 +40,6 @@ export function depoisDeCancelar(s: Serie, hoje: DataISO): Horario | null {
   return data === null ? null : { data, hora: s.habitual?.hora ?? s.hora };
 }
 
-// Para onde a agenda vai depois de uma sessão feita em `dia`.
-export function depoisDeFeita(s: Serie, dia: DataISO, hoje: DataISO): Horario | null {
-  const data = seguinte(s.habitual?.data ?? dia, s.freq, dia, hoje);
-  return data === null ? null : { data, hora: s.habitual?.hora ?? s.hora };
-}
-
 // Linha de care_links → série.
 export const paraSerie = (v: {
   next_session_on: string | null;
@@ -63,11 +57,31 @@ export const paraSerie = (v: {
       : null,
 });
 
-export type ItemDaAgenda = { linkId: string; nome: string; hora: string | null; tipo: "marcada" | "prevista" | "feita" };
+export type Situacao = "held" | "missed" | "canceled";
+export type SessaoPassada = { data: DataISO; hora: string | null; situacao: Situacao };
+
+export type ItemDaAgenda = {
+  linkId: string;
+  nome: string;
+  hora: string | null;
+  tipo: "marcada" | "prevista" | "feita" | "faltou" | "cancelada";
+};
+const TIPO = { held: "feita", missed: "faltou", canceled: "cancelada" } as const;
+
+// A última que aconteceu. Falta e cancelamento não contam: os assuntos seguem em aberto.
+export const ultimaFeita = <T extends { held_on: string; outcome: Situacao }>(sessoes: T[]): T | null =>
+  sessoes.filter((s) => s.outcome === "held").sort((a, b) => a.held_on.localeCompare(b.held_on)).at(-1) ?? null;
+
+// Linha de sessions → sessão registrada.
+export const paraPassada = (s: { held_on: string; held_time: string | null; outcome: Situacao }): SessaoPassada => ({
+  data: s.held_on,
+  hora: s.held_time?.slice(0, 5) ?? null,
+  situacao: s.outcome,
+});
 
 // Cada dia de `inicio` a `fim`, com o que a agenda sabe dele.
 export function diasDaAgenda(
-  vinculos: { linkId: string; nome: string; serie: Serie; feitas: DataISO[] }[],
+  vinculos: { linkId: string; nome: string; serie: Serie; passadas: SessaoPassada[] }[],
   inicio: DataISO,
   fim: DataISO,
   hoje: DataISO,
@@ -78,7 +92,7 @@ export function diasDaAgenda(
   };
   for (const v of vinculos) {
     const base = { linkId: v.linkId, nome: v.nome };
-    for (const f of v.feitas) por(f, { ...base, hora: null, tipo: "feita" });
+    for (const p of v.passadas) por(p.data, { ...base, hora: p.hora, tipo: TIPO[p.situacao] });
     if (v.serie.proxima) por(v.serie.proxima, { ...base, hora: v.serie.hora, tipo: "marcada" });
     for (const p of previstas(v.serie, fim)) if (p.data >= hoje) por(p.data, { ...base, hora: p.hora, tipo: "prevista" });
   }

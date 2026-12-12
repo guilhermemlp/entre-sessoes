@@ -3,9 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
-import { confirmada, paraSerie, type Serie } from "@/lib/agenda";
+import { confirmada, paraPassada, paraSerie, ultimaFeita, type SessaoPassada, type Serie } from "@/lib/agenda";
 import { SEM_SESSAO } from "@/lib/inicio";
-import type { Dia, Extra, Remedio } from "@/lib/resumo";
+import type { Anotacao, Dia, Extra, Remedio } from "@/lib/resumo";
 import { exigir, semErro } from "./exigir";
 import { oQueVe, type Ve } from "@/lib/permissoes";
 import { SELECT_PERGUNTA, paraPergunta, type LinhaPergunta, type Pergunta } from "./paciente";
@@ -56,23 +56,23 @@ export async function carregarDiasRegistrados(pacientes: string[], desde: DataIS
   return porPaciente;
 }
 
-// Dias em que cada paciente anotou um assunto para a sessão. Só as datas: o texto fica no resumo, que registra a leitura.
-export async function carregarDiasDeAssuntos(pacientes: string[], desde: DataISO) {
+// Quando cada paciente anotou um assunto para a sessão. Só o instante: o texto fica no resumo, que registra a leitura.
+export async function carregarQuandoAnotou(pacientes: string[], desde: string) {
   const { supabase } = await contexto();
-  const porPaciente = new Map<string, DataISO[]>(pacientes.map((id) => [id, []]));
+  const porPaciente = new Map<string, string[]>(pacientes.map((id) => [id, []]));
   if (!pacientes.length) return porPaciente;
   const linhas = await todas((de, ate) =>
     supabase
       .from("notes")
-      .select("user_id, record_date")
+      .select("user_id, created_at")
       .eq("kind", "session")
       .in("user_id", pacientes)
-      .gte("record_date", desde)
-      .order("record_date")
+      .gte("created_at", desde)
+      .order("created_at")
       .order("id")
       .range(de, ate),
   );
-  for (const l of linhas) porPaciente.get(l.user_id)?.push(l.record_date);
+  for (const l of linhas) porPaciente.get(l.user_id)?.push(l.created_at);
   return porPaciente;
 }
 
@@ -157,11 +157,15 @@ export type Ficha = {
   hora: string;
   freq: 0 | 7 | 14;
   habitual: Serie["habitual"];
+  // Só as que aconteceram, em ordem.
   feitas: DataISO[];
+  // Todas as registradas, da mais nova para a mais antiga.
+  passadas: SessaoPassada[];
   ultima: DataISO;
-  assuntosDesde: DataISO;
+  // Quando a última feita terminou: os assuntos anotados depois são para a próxima.
+  fechada: string | null;
   registros: Dia[];
-  assuntos: { date: DataISO; text: string }[];
+  assuntos: Anotacao[];
   biblioteca: (Pergunta & { arquivada: boolean })[];
   marcadas: string[];
   extrasMostradas: Extra[];
@@ -175,7 +179,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
   if (!/^[0-9a-f-]{36}$/.test(linkId)) notFound();
   const achado = await supabase
     .from("care_links")
-    .select("id, patient_id, patient_name, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, confirmed_on, confirmed_time, consented_at, sessions(held_on), link_questions(variable_definition_id, enabled_at, disabled_at), share_grants(category, revoked_at)")
+    .select("id, patient_id, patient_name, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, confirmed_on, confirmed_time, consented_at, sessions(held_on, held_time, outcome, closed_at), link_questions(variable_definition_id, enabled_at, disabled_at), share_grants(category, revoked_at)")
     .eq("id", linkId)
     .eq("professional_id", uid)
     .eq("status", "active")
@@ -183,7 +187,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
   const v = semErro(achado);
   if (!v) notFound();
 
-  const feitas = v.sessions.map((s) => s.held_on).sort();
+  const feitas = v.sessions.filter((s) => s.outcome === "held").map((s) => s.held_on).sort();
   const ultima = ultimaSessao(feitas, hojeNoFuso(timezone, new Date(v.consented_at)));
   // 180 dias: o período mais longo da ficha (90) e o anterior a ele.
   const inicio = [somar(-179, hoje), somar(-14, ultima)].sort()[0];
@@ -258,13 +262,14 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
     freq: v.session_every_days as 0 | 7 | 14,
     habitual: paraSerie(v).habitual,
     feitas,
+    passadas: v.sessions.map(paraPassada).sort((a, b) => b.data.localeCompare(a.data)),
     ultima,
-    assuntosDesde: feitas.length ? ultima : SEM_SESSAO,
+    fechada: ultimaFeita(v.sessions)?.closed_at ?? null,
     registros,
     assuntos: notas
       .filter((n) => n.kind === "session")
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
-      .map((n) => ({ date: n.record_date, text: n.body })),
+      .map((n) => ({ date: n.record_date, text: n.body, em: n.created_at })),
     biblioteca,
     marcadas,
     extrasMostradas,

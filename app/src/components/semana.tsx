@@ -3,7 +3,7 @@ import type { Compromisso, ItemDaAgenda } from "@/lib/agenda";
 import { fmt, type DataISO } from "@/lib/datas";
 import { situacaoDaSessao } from "@/lib/pacientes";
 
-const ROTULO = { marcada: "", prevista: "prevista", feita: "feita" };
+const ROTULO = { marcada: "", prevista: "prevista", feita: "feita", faltou: "não compareceu", cancelada: "cancelada" };
 
 type Dias = { data: DataISO; itens: (ItemDaAgenda & { confirmada: boolean })[]; compromissos: Compromisso[] }[];
 

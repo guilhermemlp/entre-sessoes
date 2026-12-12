@@ -38,8 +38,8 @@ describe("dia no topo do início", () => {
 
 describe("desde a última sessão", () => {
   it("conta registros e assuntos só depois da última sessão, com o mesmo total de dias do resumo", () => {
-    const r = desdeASessao(["2026-12-07", "2026-12-08", "2026-12-14"], ["2026-12-07", "2026-12-10"], "2026-12-07", HOJE);
-    expect(r).toEqual({ registros: 2, dias: 7, assuntos: 1 });
+    const r = desdeASessao(["2026-12-07", "2026-12-08", "2026-12-14"], ["2026-12-07T14:00:00Z", "2026-12-07T21:00:00Z", "2026-12-10T12:00:00Z"], "2026-12-07", HOJE, "2026-12-07T18:00:00Z");
+    expect(r).toEqual({ registros: 2, dias: 7, assuntos: 2 });
   });
 });
 

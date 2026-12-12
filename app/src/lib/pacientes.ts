@@ -1,5 +1,5 @@
 import type { DataISO } from "./datas";
-import type { ItemDoDia } from "./inicio";
+import type { ItemDaAgenda } from "./agenda";
 
 // A lista de pacientes do profissional: só fatos de vínculo, agenda e comunicação.
 
@@ -50,8 +50,10 @@ export function filtrarPacientes(lista: LinhaPaciente[], f: Filtros, hoje: DataI
 }
 
 // "Confirmada" só quando o paciente confirmou aquela data e horário.
-export function situacaoDaSessao(tipo: ItemDoDia["tipo"], comPedido: boolean, confirmada = false) {
+export function situacaoDaSessao(tipo: ItemDaAgenda["tipo"], comPedido: boolean, confirmada = false) {
   if (tipo === "feita") return "Sessão feita";
+  if (tipo === "faltou") return "Não compareceu";
+  if (tipo === "cancelada") return "Cancelada";
   if (comPedido) return "Pedido de alteração aguardando resposta";
   if (tipo === "prevista") return "Prevista pela repetição";
   return confirmada ? "Sessão confirmada" : "Aguardando confirmação";

@@ -39,7 +39,7 @@ describe("estatística", () => {
 
 describe("atividade recente", () => {
   it("junta registros, assuntos e sessões, do mais novo para o mais antigo", () => {
-    expect(atividadeRecente({ registros, assuntos: [{ date: "2026-12-26", text: "x" }], feitas: ["2026-12-21"] }, 4)).toEqual([
+    expect(atividadeRecente({ registros, assuntos: [{ date: "2026-12-26" }], feitas: ["2026-12-21"] }, 4)).toEqual([
       { date: "2026-12-27", texto: "Registro diário enviado" },
       { date: "2026-12-26", texto: "Assunto adicionado para a sessão" },
       { date: "2026-12-25", texto: "Registro diário enviado" },

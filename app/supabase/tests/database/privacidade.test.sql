@@ -18,9 +18,9 @@ select pg_temp.como('a0000000-0000-0000-0000-00000000000a');
 select public.become_professional('CRP', '06/12345', 'SP');
 
 reset role;
-insert into public.invites (token, professional_id, patient_name, next_session_on) values
-  ('token-ana', 'a0000000-0000-0000-0000-00000000000a', 'Ana pgtap', current_date + 1),
-  ('token-bruno', 'a0000000-0000-0000-0000-00000000000a', 'Bruno pgtap', current_date + 2);
+insert into public.invites (token, professional_id, patient_name, next_session_on, next_session_time) values
+  ('token-ana', 'a0000000-0000-0000-0000-00000000000a', 'Ana pgtap', current_date + 1, '15:00'),
+  ('token-bruno', 'a0000000-0000-0000-0000-00000000000a', 'Bruno pgtap', current_date + 2, '15:00');
 
 select pg_temp.como('d0000000-0000-0000-0000-00000000000d');
 select public.accept_invite('token-bruno', 'v1');

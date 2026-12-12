@@ -27,8 +27,8 @@ select is((select count(*)::int from public.variable_definitions where owner_id 
   'profissional começa com as 8 perguntas extras do protótipo');
 
 -- P convida a Ana com a pergunta de irritabilidade.
-insert into public.invites (professional_id, patient_name, next_session_on, question_ids)
-select auth.uid(), 'Ana', current_date + 1, array[(select id from public.variable_definitions where owner_id = auth.uid() and key = 'irrit')];
+insert into public.invites (professional_id, patient_name, next_session_on, next_session_time, question_ids)
+select auth.uid(), 'Ana', current_date + 1, '15:00', array[(select id from public.variable_definitions where owner_id = auth.uid() and key = 'irrit')];
 
 select is((select status from public.invite_info((select token from public.invites limit 1))), 'valid',
   'convite novo é válido');

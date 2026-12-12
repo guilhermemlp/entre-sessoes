@@ -28,14 +28,14 @@ create temp table c as select
   (select id from public.variable_definitions where owner_id = 'b0000000-0000-0000-0000-00000000000b' and key = 'irrit') as irrit_q;
 grant select on c to authenticated;
 
-insert into public.invites (token, professional_id, patient_name, next_session_on, question_ids)
-select 'token-ana', 'a0000000-0000-0000-0000-00000000000a'::uuid, 'Ana pgtap', current_date + 1, array[irrit, conc] from c
+insert into public.invites (token, professional_id, patient_name, next_session_on, next_session_time, question_ids)
+select 'token-ana', 'a0000000-0000-0000-0000-00000000000a'::uuid, 'Ana pgtap', current_date + 1, '15:00'::time, array[irrit, conc] from c
 union all
-select 'token-bruno', 'a0000000-0000-0000-0000-00000000000a', 'Bruno pgtap', current_date + 2, '{}' from c
+select 'token-bruno', 'a0000000-0000-0000-0000-00000000000a', 'Bruno pgtap', current_date + 2, '15:00', '{}' from c
 union all
-select 'token-ana-q', 'b0000000-0000-0000-0000-00000000000b', 'Ana no Q', current_date + 3, array[irrit_q] from c
+select 'token-ana-q', 'b0000000-0000-0000-0000-00000000000b', 'Ana no Q', current_date + 3, '15:00', array[irrit_q] from c
 union all
-select 'token-aberto', 'a0000000-0000-0000-0000-00000000000a', 'Carla', null, '{}' from c;
+select 'token-aberto', 'a0000000-0000-0000-0000-00000000000a', 'Carla', null, null, '{}' from c;
 
 select pg_temp.como('d0000000-0000-0000-0000-00000000000d');
 select public.accept_invite('token-bruno', 'v1');

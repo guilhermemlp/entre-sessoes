@@ -40,7 +40,7 @@ O Entre Sessões guarda isso no dia em que acontece. O paciente chega com os ass
 - Começar pelo que importa no dia: pedidos de mudança, próximas sessões, a semana e os pacientes "para olhar" (sem sessão marcada, com sessão passada em aberto ou há 7 dias ou mais sem registrar).
 - Ler o resumo de cada paciente: os últimos 28 dias, a comparação com as 2 semanas antes da última sessão e os assuntos que ele quer tratar.
 - Escolher e criar perguntas extras para cada paciente.
-- Organizar a agenda, com sessões avulsas ou que se repetem.
+- Organizar a agenda, com sessões avulsas ou que se repetem, e registrar cada sessão como realizada, falta ou cancelada. Dá para desfazer.
 - Trocar mensagens com cada paciente, pela ficha dele.
 - Remover um paciente do painel e excluir a própria conta. Nos dois casos, a conta e os dados do paciente continuam com ele.
 

@@ -1,4 +1,5 @@
 import { previstas, type Serie } from "./agenda";
+import { paraAProxima } from "./assuntos";
 import { dias, somar, type DataISO } from "./datas";
 
 // Contas do início do painel. Só fatos sobre agenda e registros: nenhuma leitura clínica.
@@ -36,11 +37,11 @@ export function diaDoTopo(vinculos: Vinculo[], hoje: DataISO): { data: DataISO; 
 // Antes da primeira sessão, todo assunto ainda está por conversar, até os anotados antes do convite.
 export const SEM_SESSAO: DataISO = "2000-01-01";
 
-// Mesma conta do resumo (resumir): o que veio depois do dia da última sessão.
-export function desdeASessao(registros: DataISO[], assuntos: DataISO[], ultima: DataISO, hoje: DataISO, assuntosDesde = ultima) {
+// Mesma conta do resumo (resumir): os registros dos dias depois da última sessão e os assuntos anotados depois que ela terminou.
+export function desdeASessao(registros: DataISO[], assuntos: string[], ultima: DataISO, hoje: DataISO, fechada: string | null) {
   return {
     registros: registros.filter((d) => d > ultima).length,
     dias: Math.max(1, -dias(ultima, hoje)),
-    assuntos: assuntos.filter((d) => d > assuntosDesde).length,
+    assuntos: assuntos.filter((em) => paraAProxima(em, fechada)).length,
   };
 }

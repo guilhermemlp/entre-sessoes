@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { depoisDeCancelar, depoisDeFeita, diasDaAgenda, horasDoDia, previstas, segunda, type Serie } from "./agenda";
+import { depoisDeCancelar, diasDaAgenda, horasDoDia, previstas, segunda, ultimaFeita, type SessaoPassada, type Serie } from "./agenda";
 
 // 18/12/2026 é sexta. Toda semana às 15:00.
 const serie: Serie = { proxima: "2026-12-18", hora: "15:00", freq: 7, habitual: null };
@@ -23,21 +23,19 @@ describe("agenda", () => {
 
   it("remarcar uma vez não muda o dia das seguintes", () => {
     expect(previstas(remarcada, "2026-12-31")).toEqual([{ data: "2026-12-25", hora: "15:00" }]);
-    expect(depoisDeFeita(remarcada, "2026-12-22", "2026-12-22")).toEqual({ data: "2026-12-25", hora: "15:00" });
     expect(depoisDeCancelar(remarcada, HOJE)).toEqual({ data: "2026-12-25", hora: "15:00" });
   });
 
-  it("cancelar e concluir pulam datas que já passaram", () => {
+  it("cancelar pula datas que já passaram", () => {
     expect(depoisDeCancelar(serie, HOJE)).toEqual({ data: "2026-12-25", hora: "15:00" });
     expect(depoisDeCancelar({ ...serie, freq: 0 }, HOJE)).toBeNull();
-    expect(depoisDeFeita(serie, "2026-12-18", "2027-01-05")).toEqual({ data: "2027-01-08", hora: "15:00" });
-    expect(depoisDeFeita({ ...serie, freq: 0 }, "2026-12-18", "2026-12-18")).toBeNull();
+    expect(depoisDeCancelar(serie, "2027-01-05")).toEqual({ data: "2027-01-08", hora: "15:00" });
   });
 });
 
 describe("dias da agenda", () => {
-  const ana = { linkId: "a", nome: "Ana", serie, feitas: ["2026-12-11"] };
-  const bia = { linkId: "b", nome: "Bia", serie: { ...serie, proxima: "2026-12-18", hora: "09:00", freq: 0 }, feitas: [] };
+  const ana = { linkId: "a", nome: "Ana", serie, passadas: [{ data: "2026-12-11", hora: "15:00", situacao: "held" }] as SessaoPassada[] };
+  const bia = { linkId: "b", nome: "Bia", serie: { ...serie, proxima: "2026-12-18", hora: "09:00", freq: 0 }, passadas: [] };
 
   it("junta feitas, marcadas e previstas de cada dia, em ordem de horário", () => {
     const d = diasDaAgenda([ana, bia], "2026-12-11", "2026-12-25", "2026-12-11");
@@ -51,6 +49,14 @@ describe("dias da agenda", () => {
   it("não prevê no passado", () => {
     const d = diasDaAgenda([ana], "2026-12-25", "2026-12-25", "2026-12-26");
     expect(d[0].itens).toEqual([]);
+  });
+});
+
+describe("última sessão", () => {
+  it("só conta a que aconteceu", () => {
+    const s = (held_on: string, outcome: "held" | "missed" | "canceled") => ({ held_on, outcome });
+    expect(ultimaFeita([s("2026-12-11", "missed"), s("2026-12-04", "held"), s("2026-11-27", "held")])?.held_on).toBe("2026-12-04");
+    expect(ultimaFeita([s("2026-12-11", "canceled")])).toBeNull();
   });
 });
 

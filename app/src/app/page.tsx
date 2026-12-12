@@ -86,7 +86,7 @@ export default function Home() {
           </div>
           <div className="amostra" role="img" aria-label="Exemplo da tela de registro diário do paciente">
             <div aria-hidden="true">
-              <div className="sess">
+              <div className="proxima">
                 <span>
                   <span className="k">Próxima sessão</span>
                   <b>Quinta, 15:00</b>

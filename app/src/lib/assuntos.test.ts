@@ -3,10 +3,17 @@ import { describe, expect, it } from "vitest";
 import { juntarNomes, proximaSessao, separarAnotacoes, type Anotacao, type VinculoDoPaciente } from "./assuntos";
 
 const HOJE = "2026-12-12";
-const camila: VinculoDoPaciente = { id: "c", profissional: "Dra. Camila", ativo: true, data: "2026-12-14", hora: "15:00", ultima: "2026-12-07", ve: TUDO };
-const rafael: VinculoDoPaciente = { id: "r", profissional: "Dr. Rafael", ativo: true, data: "2026-12-20", hora: "09:00", ultima: null, ve: TUDO };
-const antigo: VinculoDoPaciente = { id: "x", profissional: "Dr. Antigo", ativo: false, data: null, hora: "15:00", ultima: null, ve: TUDO };
-const nota = (id: string, date: string, vinculo: string | null, priv = false): Anotacao => ({ id, date, text: id, priv, vinculo });
+const camila: VinculoDoPaciente = { id: "c", profissional: "Dra. Camila", ativo: true, data: "2026-12-14", hora: "15:00", fechada: "2026-12-07T18:00:00+00:00", ve: TUDO };
+const rafael: VinculoDoPaciente = { id: "r", profissional: "Dr. Rafael", ativo: true, data: "2026-12-20", hora: "09:00", fechada: null, ve: TUDO };
+const antigo: VinculoDoPaciente = { id: "x", profissional: "Dr. Antigo", ativo: false, data: null, hora: "15:00", fechada: null, ve: TUDO };
+const nota = (id: string, date: string, vinculo: string | null, priv = false): Anotacao => ({
+  id,
+  date: date.slice(0, 10),
+  em: date.length > 10 ? date : `${date}T12:00:00+00:00`,
+  text: id,
+  priv,
+  vinculo,
+});
 
 describe("separarAnotacoes", () => {
   const ids = (l: Anotacao[]) => l.map((n) => n.id);
@@ -20,6 +27,11 @@ describe("separarAnotacoes", () => {
     const r = separarAnotacoes([nota("para camila", "2026-12-06", "c"), nota("para rafael", "2026-12-06", "r")], [camila, rafael]);
     expect(ids(r.pendentes)).toEqual(["para rafael"]);
     expect(ids(r.anteriores)).toEqual(["para camila"]);
+  });
+
+  it("no dia da sessão, vale a hora: o anotado depois dela é para a próxima", () => {
+    const r = separarAnotacoes([nota("antes", "2026-12-07T14:00:00.5+00:00", "c"), nota("depois", "2026-12-07T21:30:00+00:00", "c")], [camila]);
+    expect([ids(r.anteriores), ids(r.pendentes)]).toEqual([["antes"], ["depois"]]);
   });
 
   it("assunto de um vínculo encerrado fica entre os anteriores", () => {

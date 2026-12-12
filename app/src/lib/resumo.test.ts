@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { fmt, somar } from "./datas";
-import { SEM_SESSAO } from "./inicio";
 import { atrasado, resumir, resumoEmTexto, sgn, type Dia } from "./resumo";
 
 // Os dados de exemplo da Ana, copiados de seed() em prototipo/index.html.
@@ -36,12 +35,12 @@ function exemplo(): Dia[] {
 
 const extras = [{ id: "irrit", label: "Irritabilidade", tipo: "scale" as const, lo: "nenhuma", hi: "muita" }];
 const assuntos = [
-  { date: add(-5), text: "Como dizer não no trabalho" },
-  { date: add(-3), text: "Acordo às 4 h e não durmo mais" },
+  { date: add(-5), em: `${add(-5)}T12:00:00Z`, text: "Como dizer não no trabalho" },
+  { date: add(-3), em: `${add(-3)}T12:00:00Z`, text: "Acordo às 4 h e não durmo mais" },
 ];
 
 describe("resumir", () => {
-  const r = resumir(exemplo(), assuntos, add(-7), HOJE, extras);
+  const r = resumir(exemplo(), assuntos, add(-7), HOJE, extras, `${add(-7)}T18:00:00Z`);
 
   it("conta os registros desde a última sessão e o período", () => {
     expect(r.since.length).toBe(5);
@@ -64,13 +63,13 @@ describe("resumir", () => {
   });
 
   it("sem dados antes, não inventa comparação", () => {
-    const so = resumir(exemplo().filter((d) => d.date > add(-7)), [], add(-7), HOJE, []);
+    const so = resumir(exemplo().filter((d) => d.date > add(-7)), [], add(-7), HOJE, [], null);
     expect(so.rows.find((x) => x.k === "sono")!.d).toBeNull();
   });
 
   it("ausência não vira zero", () => {
     const parcial: Dia[] = [{ date: add(-1), humor: 4, x: {}, em: add(-1) }];
-    const p = resumir(parcial, [], add(-7), HOJE, []);
+    const p = resumir(parcial, [], add(-7), HOJE, [], null);
     expect(p.rows.find((x) => x.k === "sono")!.b).toBeNull();
     expect(p.rows.find((x) => x.k === "humor")!.b).toBe(4);
   });
@@ -102,7 +101,7 @@ describe("plural no texto copiado", () => {
   it("um dia só, desde a sessão de ontem", () => {
     const ontem = add(-1);
     const dia: Dia = { date: HOJE, acordou: 1, x: { panico: 0 }, em: HOJE };
-    const r = resumir([dia], [], ontem, HOJE, [{ id: "panico", label: "Pânico", tipo: "yn" }]);
+    const r = resumir([dia], [], ontem, HOJE, [{ id: "panico", label: "Pânico", tipo: "yn" }], null);
     const texto = resumoEmTexto("Ana", "hoje", ontem, r);
     expect(texto).toContain("registrou 1 de 1 dia desde");
     expect(texto).toContain("Acordou cansado(a) em 1 de 1 dia");
@@ -113,9 +112,9 @@ describe("plural no texto copiado", () => {
 
 describe("assuntos antes da primeira sessão", () => {
   it("aparecem mesmo quando foram anotados antes do convite", () => {
-    const antigo = [{ date: add(-20), text: "Antes do convite" }];
-    expect(resumir([], antigo, add(-1), HOJE, []).topics).toEqual([]);
-    expect(resumir([], antigo, add(-1), HOJE, [], SEM_SESSAO).topics).toEqual(antigo);
+    const antigo = [{ date: add(-20), em: `${add(-20)}T12:00:00Z`, text: "Antes do convite" }];
+    expect(resumir([], antigo, add(-1), HOJE, [], `${add(-1)}T18:00:00Z`).topics).toEqual([]);
+    expect(resumir([], antigo, add(-1), HOJE, [], null).topics).toEqual(antigo);
   });
 });
 
@@ -133,7 +132,7 @@ describe("sgn", () => {
 
 describe("vínculo ainda sem sessão feita", () => {
   // ultimaSessao é a véspera do aceite: não houve sessão nesse dia, e o texto não pode dizer que houve.
-  const r = resumir(exemplo(), [], add(-7), HOJE, []);
+  const r = resumir(exemplo(), [], add(-7), HOJE, [], null);
   const t = resumoEmTexto("Ana", "sex., 12/12 às 15:00", add(-7), r, undefined, false);
 
   it("conta desde o início do acompanhamento", () => {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import type { Horario } from "@/lib/agenda";
+import type { Horario, SessaoPassada } from "@/lib/agenda";
 import { confirmarPresenca, pedirCancelamento, pedirRemarcacao, retirarPedido } from "@/lib/dados/acoes-agenda";
 import type { SessaoDoPaciente } from "@/lib/dados/agenda";
 import { cap, fmt, rel, somar, type DataISO } from "@/lib/datas";
@@ -13,7 +13,7 @@ const quando = (h: Horario) => `${fmt(h.data)} às ${h.hora}`;
 type Props = {
   hoje: DataISO;
   sessoes: SessaoDoPaciente[];
-  anteriores: { id: string; data: DataISO; hora: string | null; profissional: string }[];
+  anteriores: (SessaoPassada & { id: string; profissional: string })[];
 };
 
 type Resposta = { ok: true } | { ok: false; erro: string };
@@ -111,6 +111,9 @@ export function Agenda({ hoje, sessoes, anteriores }: Props) {
   );
 }
 
+// "Não aconteceu", sem culpa: a falta é um fato da agenda, não um julgamento.
+const SITUACAO = { held: "realizada", missed: "não aconteceu", canceled: "cancelada" };
+
 function Anteriores({ lista }: { lista: Props["anteriores"] }) {
   return (
     <div className="card">
@@ -119,12 +122,12 @@ function Anteriores({ lista }: { lista: Props["anteriores"] }) {
           {lista.map((a) => (
             <li key={a.id}>
               {a.hora ? quando({ data: a.data, hora: a.hora }) : fmt(a.data)}
-              <span>{a.profissional} · realizada</span>
+              <span>{a.profissional} · {SITUACAO[a.situacao]}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="hint">As sessões aparecem aqui depois que o profissional marca como feitas.</p>
+        <p className="hint">As sessões aparecem aqui depois que o profissional registra cada uma.</p>
       )}
     </div>
   );

@@ -1,7 +1,7 @@
 // Contas da ficha: período, amostra e atividade. Só descrevem os registros.
 
 import { dias, somar, type DataISO } from "./datas";
-import { atrasado, f1, METRICAS, OFF_NOTE, type Anotacao, type Dia, type Extra } from "./resumo";
+import { atrasado, f1, METRICAS, OFF_NOTE, type Dia, type Extra } from "./resumo";
 
 export type Janela = "7" | "28" | "90" | "sessao";
 export type Periodo = { de: DataISO; ate: DataISO; dias: number };
@@ -35,7 +35,7 @@ export function marcas({ min, max }: { min: number; max: number }) {
   return Array.from({ length: Math.floor((max - min) / passo) + 1 }, (_, i) => min + i * passo);
 }
 
-export function atividadeRecente(f: { registros: Dia[]; assuntos: Anotacao[]; feitas: DataISO[] }, maximo: number) {
+export function atividadeRecente(f: { registros: Dia[]; assuntos: { date: DataISO }[]; feitas: DataISO[] }, maximo: number) {
   return [
     ...f.registros.map((r) => ({ date: r.date, texto: atrasado(r) ? "Registro diário preenchido depois" : "Registro diário enviado" })),
     ...f.assuntos.map((a) => ({ date: a.date, texto: "Assunto adicionado para a sessão" })),

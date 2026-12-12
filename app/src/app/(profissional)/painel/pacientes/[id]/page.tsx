@@ -21,7 +21,7 @@ async function Resumo({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const f = await carregarFicha(id);
   await registrarLeitura(f.linkId);
-  const r = resumir(f.registros, f.assuntos, f.ultima, f.hoje, f.extrasMostradas, f.assuntosDesde);
+  const r = resumir(f.registros, f.assuntos, f.ultima, f.hoje, f.extrasMostradas, f.fechada);
   const recentes = noPeriodo(f.registros, periodo("28", f.hoje, f.ultima));
   const ultimo = f.registros.at(-1)?.date;
   const atividade = atividadeRecente({ registros: f.registros, assuntos: f.assuntos, feitas: f.feitas }, 6);

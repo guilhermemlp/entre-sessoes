@@ -1,6 +1,7 @@
 // Resumo para o profissional, portado de prototipo/index.html (summary, plain).
 // Só descreve os registros; não interpreta (doc 00, seção 7). Ausência nunca vira zero (D-010).
 
+import { paraAProxima } from "./assuntos";
 import { TUDO, type Ve } from "./permissoes";
 import { dias, fmt, nDias, somar, type DataISO } from "./datas";
 
@@ -32,7 +33,7 @@ export type Extra = {
   ate?: DataISO; // quando deixou de ser
 };
 
-export type Anotacao = { date: DataISO; text: string };
+export type Anotacao = { date: DataISO; text: string; em: string }; // em: instante em que foi anotada
 
 export const METRICAS = [
   { k: "humor", label: "Humor", lo: "muito para baixo", hi: "muito bem", w: ["Muito para baixo", "Para baixo", "Neutro", "Bem", "Muito bem"] },
@@ -70,14 +71,14 @@ export type Resumo = {
 };
 
 // ultimaSessao: data da última sessão feita (ou a véspera do início do vínculo, se ainda não houve).
-// assuntosDesde: SEM_SESSAO quando ainda não houve sessão.
+// fechada: instante em que ela terminou. Nulo: ainda não houve sessão, e todo assunto está por conversar.
 export function resumir(
   registros: Dia[],
   assuntos: Anotacao[],
   ultimaSessao: DataISO,
   hoje: DataISO,
   extras: Extra[],
-  assuntosDesde: DataISO = ultimaSessao,
+  fechada: string | null,
 ): Resumo {
   const since = registros.filter((x) => x.date > ultimaSessao);
   const from = somar(-14, ultimaSessao);
@@ -115,7 +116,7 @@ export function resumir(
     tired: since.filter((x) => x.acordou === 1).length,
     late: since.filter(atrasado),
     events: since.filter((x) => x.evento).map((x) => ({ date: x.date, text: x.evento as string })),
-    topics: assuntos.filter((n) => n.date > assuntosDesde),
+    topics: assuntos.filter((n) => paraAProxima(n.em, fechada)),
   };
 }
 

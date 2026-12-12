@@ -9,17 +9,22 @@ export type VinculoDoPaciente = {
   ativo: boolean;
   data: DataISO | null; // próxima sessão
   hora: string;
-  ultima: DataISO | null; // última sessão feita
+  fechada: string | null; // instante em que a última sessão feita terminou
   ve: Ve; // o que a pessoa deixou ligado para este profissional
 };
 
 // vinculo nulo, sem ser privada: anotada antes de haver destinatário. Ninguém vê até a pessoa escolher.
-export type Anotacao = { id: string; date: DataISO; text: string; priv: boolean; vinculo: string | null };
+// em: o instante em que foi anotada.
+export type Anotacao = { id: string; date: DataISO; em: string; text: string; priv: boolean; vinculo: string | null };
+
+// O assunto é para a próxima sessão? Compara o instante, não o dia: o que se anota à noite, depois da sessão, é da seguinte.
+// A mesma conta vale para o paciente e para o profissional: os dois precisam ver os mesmos assuntos em aberto.
+export const paraAProxima = (em: string, fechada: string | null) => !fechada || Date.parse(em) > Date.parse(fechada);
 
 export function separarAnotacoes(notas: Anotacao[], vinculos: VinculoDoPaciente[]) {
   const ativos = vinculos.filter((v) => v.ativo);
   // Falta conversar com quem vê este assunto?
-  const pendente = (n: Anotacao) => ativos.some((v) => v.id === n.vinculo && (!v.ultima || n.date > v.ultima));
+  const pendente = (n: Anotacao) => ativos.some((v) => v.id === n.vinculo && paraAProxima(n.em, v.fechada));
   const assuntos = notas.filter((n) => !n.priv && n.vinculo);
   return {
     semDestino: notas.filter((n) => !n.priv && !n.vinculo),

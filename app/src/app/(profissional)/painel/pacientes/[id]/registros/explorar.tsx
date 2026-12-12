@@ -44,6 +44,8 @@ export function Explorar({ registros, extras, hoje, ultima, houveSessao }: Props
   const doPeriodo = noPeriodo(registros, p);
   // Inclui o período anterior, porque é com ele que a média é comparada.
   const textos = redacoes(registros, ind.k, { de: antes.de, ate: p.ate, dias: p.dias * 2 });
+  // "Não uso" não entra na conta: quem não usa não esquece.
+  const remedios = doPeriodo.filter((d) => d.remedio === "tomei" || d.remedio === "esqueci");
   const simNao = extras.filter((e) => e.tipo === "yn");
   const media = (i: Indicador, e: { n: number; media: number | null }) => (
     <>
@@ -130,13 +132,26 @@ export function Explorar({ registros, extras, hoje, ultima, houveSessao }: Props
           const respondidos = doPeriodo.filter((d) => d.x[e.id] != null);
           return (
             <p key={e.id} style={{ marginTop: 10 }}>
-              {e.label}: sim em <b>{respondidos.filter((d) => d.x[e.id] === 1).length}</b> de {respostas(respondidos.length)}
+              {e.label}:{" "}
+              {respondidos.length ? (
+                <>
+                  sim em <b>{respondidos.filter((d) => d.x[e.id] === 1).length}</b> de {respostas(respondidos.length)}
+                </>
+              ) : (
+                "sem respostas no período"
+              )}
             </p>
           );
         })}
         <p style={{ marginTop: 10 }}>
-          Remédio: esqueceu em <b>{doPeriodo.filter((d) => d.remedio === "esqueci").length}</b> de{" "}
-          {respostas(doPeriodo.filter((d) => d.remedio).length)}
+          Remédio:{" "}
+          {remedios.length ? (
+            <>
+              esqueceu em <b>{remedios.filter((d) => d.remedio === "esqueci").length}</b> de {respostas(remedios.length)}
+            </>
+          ) : (
+            "nenhuma resposta de uso no período"
+          )}
         </p>
       </section>
 
