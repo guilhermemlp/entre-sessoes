@@ -6,6 +6,9 @@ import { apagarAnotacao, guardarAnotacao } from "@/lib/dados/acoes-paciente";
 import type { Nota } from "@/lib/dados/paciente";
 import { fmt } from "@/lib/datas";
 
+// Sem internet a chamada nem responde: avisa e mantém o que a pessoa escreveu.
+const semResposta = () => ({ ok: false as const, erro: "Não salvou. Confira a conexão e tente de novo." });
+
 // Aba "Para a sessão" de prototipo/index.html (section data-tab="notas").
 export function Notas({ notas }: { notas: Nota[] }) {
   const router = useRouter();
@@ -21,7 +24,7 @@ export function Notas({ notas }: { notas: Nota[] }) {
       return;
     }
     iniciar(async () => {
-      const r = await guardarAnotacao(texto, priv);
+      const r = await guardarAnotacao(texto, priv).catch(semResposta);
       if (!r.ok) return setErro(r.erro);
       setErro("");
       setTexto("");
@@ -32,8 +35,9 @@ export function Notas({ notas }: { notas: Nota[] }) {
 
   const apagar = (id: string) =>
     iniciar(async () => {
-      const r = await apagarAnotacao(id);
+      const r = await apagarAnotacao(id).catch(semResposta);
       if (!r.ok) return setErro(r.erro);
+      setErro("");
       router.refresh();
     });
 

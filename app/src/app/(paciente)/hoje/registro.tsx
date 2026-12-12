@@ -4,10 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { salvarFrase, salvarValor } from "@/lib/dados/acoes-paciente";
 import type { DadosPaciente, DiaRegistrado, Pergunta } from "@/lib/dados/paciente";
 import { cap, dias, fmt, somar, DIAS_PARA_TRAS, type DataISO } from "@/lib/datas";
+import { criarSalvamento, type Situacao } from "@/lib/salvamento";
 
 // Tela "Registro" de prototipo/index.html (section data-tab="reg"), com salvamento a cada toque.
-
-type Status = { tipo: "idle" | "saving" | "ok" | "err"; msg: string };
 
 const ehPersonalizada = (p: Pergunta) => /^c[0-9a-f]{32}$/.test(p.key);
 
@@ -24,7 +23,12 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
   const [outro, setOutro] = useState(false);
   const [registros, setRegistros] = useState<Record<DataISO, DiaRegistrado>>(dados.registros);
   const [frase, setFrase] = useState(dados.registros[hoje]?.frase ?? "");
-  const [status, setStatus] = useState<Status>({ tipo: "idle", msg: "" });
+  const [situacao, setSituacao] = useState<(Situacao & { hora?: string }) | null>(null);
+  const [salvamento] = useState(() =>
+    criarSalvamento((s) =>
+      setSituacao({ ...s, hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) }),
+    ),
+  );
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const atual = registros[dia];
@@ -32,39 +36,42 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
   const tem = !!atual && (Object.keys(atual.v).length > 0 || !!atual.frase);
   const nome = dia === hoje ? "hoje" : dia === somar(-1, hoje) ? "ontem" : "em " + fmt(dia);
 
-  const salvo = () => {
-    const h = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-    setStatus({ tipo: "ok", msg: dia === hoje ? `Salvo às ${h}. Até amanhã, se der.` : `Salvo o registro de ${fmt(dia)} às ${h}.` });
+  const falhou = situacao?.tipo === "falhou";
+  // A chave de cada resposta começa pelo dia a que ela se refere.
+  const mensagem = () => {
+    if (!situacao) return "Cada toque é salvo na hora.";
+    if (situacao.tipo === "salvando") return "Salvando…";
+    if (situacao.tipo === "falhou")
+      return situacao.quantas === 1
+        ? "Uma resposta não foi salva. Confira a conexão."
+        : `${situacao.quantas} respostas não foram salvas. Confira a conexão.`;
+    const d = situacao.chave.slice(0, 10);
+    return d === hoje ? `Salvo às ${situacao.hora}. Até amanhã, se der.` : `Salvo o registro de ${fmt(d)} às ${situacao.hora}.`;
   };
 
   const marcarLocal = (muda: (d: DiaRegistrado) => DiaRegistrado) =>
     setRegistros((r) => ({ ...r, [dia]: muda(r[dia] ?? { v: {}, frase: "", em: hoje }) }));
 
-  async function tocar(p: Pergunta, v: number) {
+  function tocar(p: Pergunta, v: number) {
     marcarLocal((d) => ({ ...d, v: { ...d.v, [p.id]: v } }));
-    setStatus({ tipo: "saving", msg: "Salvando…" });
-    const r = await salvarValor(dia, p.id, v);
-    if (r.ok) salvo();
-    else setStatus({ tipo: "err", msg: r.erro });
+    void salvamento.salvar(`${dia}:${p.id}`, () => salvarValor(dia, p.id, v));
   }
 
-  async function gravarFrase(texto: string, data = dia) {
+  function gravarFrase(texto: string, data = dia) {
     clearTimeout(timer.current);
     if ((registros[data]?.frase ?? "") === texto.trim()) return;
     setRegistros((r) => ({ ...r, [data]: { ...(r[data] ?? { v: {}, frase: "", em: hoje }), frase: texto.trim() } }));
-    setStatus({ tipo: "saving", msg: "Salvando…" });
-    const r = await salvarFrase(data, texto);
-    if (r.ok) salvo();
-    else setStatus({ tipo: "err", msg: r.erro });
+    void salvamento.salvar(`${data}:frase`, () => salvarFrase(data, texto));
   }
 
   // Ao trocar de dia, grava a frase pendente do dia anterior e carrega a do novo.
   function irPara(d: DataISO, ehOutro: boolean) {
-    if (frase.trim() !== (registros[dia]?.frase ?? "")) void gravarFrase(frase, dia);
+    gravarFrase(frase, dia);
     setDia(d);
     setOutro(ehOutro);
     setFrase(registros[d]?.frase ?? "");
-    setStatus({ tipo: "idle", msg: "" });
+    // Uma resposta que falhou continua avisada, mesmo em outro dia.
+    if (!salvamento.pendente()) setSituacao(null);
   }
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -164,12 +171,14 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
                 )}
               </div>
             )}
-            <p className={`status${tem ? " done" : ""}`}>
-              {tem
-                ? `Você já registrou ${nome}. Pode ajustar se quiser.`
-                : outro
-                  ? `Registrando ${nome}. Responda como você lembra daquele dia.`
-                  : "Leva uns 25 segundos. Se esquecer, dá para registrar outro dia."}
+            <p className={`status${tem && !falhou ? " done" : ""}`}>
+              {falhou
+                ? "Ainda há respostas que não foram salvas."
+                : tem
+                  ? `Você já registrou ${nome}. Pode ajustar se quiser.`
+                  : outro
+                    ? `Registrando ${nome}. Responda como você lembra daquele dia.`
+                    : "Leva uns 25 segundos. Se esquecer, dá para registrar outro dia."}
             </p>
           </div>
 
@@ -243,9 +252,9 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
                 const t = e.target.value;
                 setFrase(t);
                 clearTimeout(timer.current);
-                timer.current = setTimeout(() => void gravarFrase(t), 1200);
+                timer.current = setTimeout(() => gravarFrase(t), 1200);
               }}
-              onBlur={() => void gravarFrase(frase)}
+              onBlur={() => gravarFrase(frase)}
             />
           </div>
 
@@ -256,9 +265,18 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
       </div>
 
       <div className="savebar">
-        <p className={`status${status.tipo === "ok" ? " done" : status.tipo === "err" ? " err" : ""}`} role="status" style={{ minHeight: 24 }}>
-          {status.msg || "Cada toque é salvo na hora."}
+        <p
+          className={`status${situacao?.tipo === "salvo" ? " done" : falhou ? " err" : ""}`}
+          role="status"
+          style={{ minHeight: 24 }}
+        >
+          {mensagem()}
         </p>
+        {falhou && (
+          <button type="button" className="ghost" onClick={() => void salvamento.tentarDeNovo()}>
+            Tentar de novo
+          </button>
+        )}
       </div>
     </>
   );
