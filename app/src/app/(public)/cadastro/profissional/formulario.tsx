@@ -38,7 +38,7 @@ export function FormularioProfissional() {
           </label>
         </div>
         <p className="hint" style={{ marginTop: 10 }}>
-          O registro passa por verificação. Enquanto isso, você já pode usar o painel.
+          Informe o número do seu registro no conselho. Por enquanto, ele não é verificado pelo app.
         </p>
         <Mensagens erro={estado.erro} aviso={estado.aviso} />
         <Botao carregando={carregando}>{carregando ? "Criando…" : "Criar conta de profissional"}</Botao>
