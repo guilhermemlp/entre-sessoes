@@ -1,0 +1,95 @@
+import { describe, expect, it, vi } from "vitest";
+import { bancoDeTeste, falhar } from "./banco-de-teste";
+
+// Falha de leitura nunca pode aparecer como "nada por aqui": a tela tem de dizer que não carregou.
+
+let banco: ReturnType<typeof bancoDeTeste>;
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => banco.cliente }));
+vi.mock("next/cache", () => ({ io: async () => {} }));
+vi.mock("next/navigation", () => ({
+  redirect: (para: string) => {
+    throw new Error(`foi para ${para}`);
+  },
+  notFound: () => {
+    throw new Error("não encontrado");
+  },
+}));
+
+const { carregarPaciente } = await import("./paciente");
+const { carregarLembrete } = await import("./lembrete");
+const { carregarAgendaPaciente } = await import("./agenda");
+const { carregarVinculos } = await import("./privacidade");
+const { carregarBiblioteca, carregarConvites, carregarEncerrados, carregarFicha, contexto } = await import("./profissional");
+const { usuarioAtual } = await import("@/lib/auth/usuario");
+
+const LINK = "e0000000-0000-0000-0000-00000000000e";
+const vinculo = {
+  id: LINK, patient_id: "p", patient_name: "Ana", status: "active", consented_at: "2026-12-01T12:00:00Z",
+  next_session_on: null, next_session_time: "15:00:00", session_every_days: 7,
+  regular_session_on: null, regular_session_time: null, sessions: [], session_requests: [], link_questions: [],
+};
+
+const com = (papel: "patient" | "professional", quebra: (caminho: string, url: URL) => boolean) =>
+  bancoDeTeste(({ caminho, url }) => {
+    if (quebra(caminho, url)) return falhar;
+    if (caminho === "profiles") {
+      const p = { display_name: "Ana", timezone: "America/Sao_Paulo", onboarded_at: "2026-12-01", role: papel, reminder_time: null };
+      return { corpo: p };
+    }
+    if (caminho === "care_links" && papel === "professional" && url.searchParams.get("id")) return { corpo: [vinculo] };
+  });
+
+const NAO_CARREGOU = /não carreg|falhou/;
+
+describe("telas do paciente", () => {
+  it("abrem normalmente para quem ainda não tem nada", async () => {
+    banco = com("patient", () => false);
+    expect(await carregarPaciente()).toMatchObject({ nome: "Ana", sessao: null, notas: [], registros: {}, naoLidas: 0 });
+  });
+
+  it.each(["profiles", "care_links", "variable_definitions", "daily_records", "notes"])("avisam quando %s não carrega", async (tabela) => {
+    banco = com("patient", (c) => c === tabela);
+    await expect(carregarPaciente()).rejects.toThrow(NAO_CARREGOU);
+  });
+
+  it("continuam abrindo quando só o número de não lidas falha", async () => {
+    banco = com("patient", (c) => c === "rpc/my_unread_messages");
+    expect((await carregarPaciente()).nome).toBe("Ana");
+  });
+
+  it.each([
+    ["lembrete", carregarLembrete],
+    ["agenda", carregarAgendaPaciente],
+    ["privacidade", carregarVinculos],
+    ["perfil", usuarioAtual],
+  ])("%s avisa quando o perfil não carrega", async (_, carregar) => {
+    banco = com("patient", (c) => c === "profiles");
+    await expect(carregar()).rejects.toThrow(NAO_CARREGOU);
+  });
+});
+
+describe("telas do profissional", () => {
+  it("não mandam o profissional para o app do paciente quando o perfil não carrega", async () => {
+    banco = com("professional", (c) => c === "profiles");
+    await expect(contexto()).rejects.toThrow(NAO_CARREGOU);
+  });
+
+  it.each([
+    ["convites", "invites", carregarConvites],
+    ["encerrados", "care_links", carregarEncerrados],
+    ["perguntas", "variable_definitions", carregarBiblioteca],
+  ])("%s: avisa quando não carrega", async (_, tabela, carregar) => {
+    banco = com("professional", (c) => c === tabela);
+    await expect(carregar()).rejects.toThrow(NAO_CARREGOU);
+  });
+
+  it("a ficha abre para um paciente sem registros", async () => {
+    banco = com("professional", () => false);
+    expect(await carregarFicha(LINK)).toMatchObject({ nome: "Ana", registros: [], assuntos: [] });
+  });
+
+  it.each(["care_links", "daily_records", "notes", "variable_definitions"])("a ficha avisa quando %s não carrega", async (tabela) => {
+    banco = com("professional", (c) => c === tabela);
+    await expect(carregarFicha(LINK)).rejects.toThrow(NAO_CARREGOU);
+  });
+});

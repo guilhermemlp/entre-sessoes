@@ -3,6 +3,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { CartaoDeAcesso } from "@/components/form";
+import { semErro } from "@/lib/dados/exigir";
 import { createClient } from "@/lib/supabase/server";
 import { aceitarConvite } from "./aceitar";
 
@@ -30,8 +31,8 @@ async function Convite({ params, searchParams }: Pick<PageProps<"/convite/[token
   const { erro } = await searchParams;
   const supabase = await createClient();
   const valido = /^[0-9a-f]{36}$/.test(token);
-  const { data } = valido ? await supabase.rpc("invite_info", { p_token: token }) : { data: null };
-  const info = data?.[0];
+  // Falha de conexão não pode virar "este convite não existe".
+  const info = valido ? semErro(await supabase.rpc("invite_info", { p_token: token }))?.[0] : undefined;
   const status = info?.status ?? "invalid";
 
   if (status !== "valid") {

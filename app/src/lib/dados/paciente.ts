@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hojeNoFuso, somar, DIAS_PARA_TRAS, type DataISO } from "@/lib/datas";
+import { exigir, semErro } from "./exigir";
 
 // Tudo o que o app do paciente mostra, lido com a sessão dele (RLS).
 
@@ -67,14 +68,14 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
   const uid = auth?.claims.sub;
   if (!uid) redirect("/entrar");
 
-  const { data: perfil } = await supabase.from("profiles").select("display_name, timezone, onboarded_at").eq("id", uid).single();
-  const timezone = perfil?.timezone ?? "America/Sao_Paulo";
+  const perfil = exigir(await supabase.from("profiles").select("display_name, timezone, onboarded_at").eq("id", uid).single());
+  const timezone = perfil.timezone ?? "America/Sao_Paulo";
   const agora = new Date();
   const hoje = hojeNoFuso(timezone, agora);
   const hora = Number(new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "numeric", hourCycle: "h23" }).format(agora));
   const inicio = somar(-DIAS_PARA_TRAS, hoje);
 
-  const [{ data: vinculo }, { data: perguntas }, { data: dias }, { data: frases }, { data: notas }, { data: novas }] = await Promise.all([
+  const [r1, r2, r3, r4, r5, { data: novas }] = await Promise.all([
     supabase
       .from("care_links")
       .select("id, next_session_on, next_session_time, sessions(held_on), link_questions(variable_definition_id, disabled_at)")
@@ -100,7 +101,14 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
     supabase.rpc("my_unread_messages"),
   ]);
 
-  const linhas = (perguntas ?? []) as unknown as LinhaPergunta[];
+  // O número de não lidas (novas) é secundário: sem ele, a tela abre do mesmo jeito.
+  const vinculo = semErro(r1);
+  const perguntas = exigir(r2);
+  const dias = exigir(r3);
+  const frases = exigir(r4);
+  const notas = exigir(r5);
+
+  const linhas = perguntas as unknown as LinhaPergunta[];
   const nucleo = Object.fromEntries(
     linhas.filter((v) => v.is_core).map((v) => [v.key, paraPergunta(v)]),
   ) as DadosPaciente["nucleo"];
@@ -110,14 +118,14 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
 
   const emLocal = (ts: string) => hojeNoFuso(timezone, new Date(ts));
   const registros: Record<DataISO, DiaRegistrado> = {};
-  for (const d of dias ?? []) {
+  for (const d of dias) {
     registros[d.record_date] = {
       v: Object.fromEntries(d.metric_entries.map((m) => [m.variable_definition_id, m.value_numeric])),
       frase: "",
       em: emLocal(d.created_at),
     };
   }
-  for (const f of frases ?? []) {
+  for (const f of frases) {
     registros[f.record_date] ??= { v: {}, frase: "", em: f.record_date };
     registros[f.record_date].frase = f.body;
   }
@@ -125,15 +133,15 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
   const ultima = (vinculo?.sessions ?? []).map((s) => s.held_on).sort().at(-1) ?? null;
 
   return {
-    nome: perfil?.display_name ?? null,
-    novo: !!perfil && !perfil.onboarded_at,
+    nome: perfil.display_name,
+    novo: !perfil.onboarded_at,
     hoje,
     hora,
     sessao: vinculo ? { data: vinculo.next_session_on, hora: vinculo.next_session_time.slice(0, 5), ultima } : null,
     nucleo,
     extras,
     registros,
-    notas: (notas ?? []).map((n) => ({ id: n.id, date: n.record_date, text: n.body, priv: n.kind === "private" })),
+    notas: notas.map((n) => ({ id: n.id, date: n.record_date, text: n.body, priv: n.kind === "private" })),
     naoLidas: (novas ?? []).reduce((t, c) => t + c.unread, 0),
   };
 }

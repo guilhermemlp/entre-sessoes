@@ -50,9 +50,10 @@ export async function proxy(request: NextRequest) {
   if (ehPublica || ehPainel) {
     // O papel vem do banco, lido com a sessão do próprio usuário (RLS).
     const { data: perfil } = await supabase.from("profiles").select("role").eq("id", id).single();
-    const papel = perfil?.role ?? "patient";
-    if (ehPublica) return irPara(papel === "professional" ? "/painel" : "/hoje");
-    if (papel !== "professional") return irPara("/hoje");
+    // Papel que não carregou não é "paciente": segue, e a própria tela confere de novo ou avisa.
+    if (!perfil) return response;
+    if (ehPublica) return irPara(perfil.role === "professional" ? "/painel" : "/hoje");
+    if (perfil.role !== "professional") return irPara("/hoje");
   }
 
   return response;

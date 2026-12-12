@@ -5,7 +5,8 @@ import { depoisDeCancelar, paraSerie, previstas, segunda, type Horario, type Ser
 import { desdeASessao, diaDoTopo, type ItemDoDia } from "@/lib/inicio";
 import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
 import { createClient } from "@/lib/supabase/server";
-import { carregarDiasDeAssuntos, carregarDiasRegistrados, contexto, exigir, ultimaSessao } from "./profissional";
+import { exigir } from "./exigir";
+import { carregarDiasDeAssuntos, carregarDiasRegistrados, contexto, ultimaSessao } from "./profissional";
 
 const COLUNAS =
   "id, patient_id, patient_name, status, consented_at, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, sessions(held_on), session_requests(id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at)";
@@ -36,8 +37,8 @@ export async function carregarAgendaPaciente() {
   const { data: auth } = await supabase.auth.getClaims();
   const uid = auth?.claims.sub;
   if (!uid) redirect("/entrar");
-  const { data: perfil } = await supabase.from("profiles").select("timezone").eq("id", uid).single();
-  const hoje = hojeNoFuso(perfil?.timezone ?? "America/Sao_Paulo");
+  const perfil = exigir(await supabase.from("profiles").select("timezone").eq("id", uid).single());
+  const hoje = hojeNoFuso(perfil.timezone ?? "America/Sao_Paulo");
 
   const [r1, r2] = await Promise.all([
     supabase.rpc("my_care_links"),

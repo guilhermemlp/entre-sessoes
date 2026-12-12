@@ -6,17 +6,12 @@ import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
 import { paraSerie, type Serie } from "@/lib/agenda";
 import { motivosParaOlhar, type Motivo } from "@/lib/inicio";
 import type { Dia, Extra, Remedio } from "@/lib/resumo";
+import { exigir, semErro } from "./exigir";
 import { SELECT_PERGUNTA, paraPergunta, type LinhaPergunta, type Pergunta } from "./paciente";
 
 // Dados do painel do profissional, lidos com a sessão dele: a RLS só entrega o que o paciente compartilhou.
 
 export type PacienteNaLista = { id: string; nome: string; proxima: DataISO | null; hora: string; n: number; olhar: Motivo[] };
-
-// Um painel vazio por erro de leitura esconderia pacientes e sessões: erro sempre aparece como erro.
-export function exigir<T>({ data, error }: { data: T | null; error: { code: string } | null }): T {
-  if (error || data === null) throw new Error("os dados não carregaram", { cause: error?.code });
-  return data;
-}
 
 // O banco entrega no máximo 1.000 linhas por vez (supabase/config.jsonc): lê página por página.
 const PAGINA = 1000;
@@ -35,8 +30,8 @@ export const contexto = cache(async () => {
   const { data: auth } = await supabase.auth.getClaims();
   const uid = auth?.claims.sub;
   if (!uid) redirect("/entrar");
-  const { data: perfil } = await supabase.from("profiles").select("display_name, timezone, role").eq("id", uid).single();
-  if (perfil?.role !== "professional") redirect("/hoje");
+  const perfil = exigir(await supabase.from("profiles").select("display_name, timezone, role").eq("id", uid).single());
+  if (perfil.role !== "professional") redirect("/hoje");
   const timezone = perfil.timezone ?? "America/Sao_Paulo";
   return { supabase, uid, nome: perfil.display_name, timezone, hoje: hojeNoFuso(timezone) };
 });
@@ -119,34 +114,37 @@ export const carregarLista = cache(async () => {
 // Pacientes que encerraram o compartilhamento nos últimos 30 dias: somem da lista, e o painel diz por quê.
 export const carregarEncerrados = cache(async () => {
   const { supabase, uid, timezone, hoje } = await contexto();
-  const { data } = await supabase
-    .from("care_links")
-    .select("id, patient_name, ended_at")
-    .eq("professional_id", uid)
-    .eq("status", "ended")
-    .eq("ended_by", "patient")
-    .gte("ended_at", somar(-30, hoje))
-    .order("ended_at", { ascending: false });
-  return (data ?? []).map((v) => ({ id: v.id, nome: v.patient_name, em: hojeNoFuso(timezone, new Date(v.ended_at!)) }));
+  const vinculos = exigir(
+    await supabase
+      .from("care_links")
+      .select("id, patient_name, ended_at")
+      .eq("professional_id", uid)
+      .eq("status", "ended")
+      .eq("ended_by", "patient")
+      .gte("ended_at", somar(-30, hoje))
+      .order("ended_at", { ascending: false }),
+  );
+  return vinculos.map((v) => ({ id: v.id, nome: v.patient_name, em: hojeNoFuso(timezone, new Date(v.ended_at!)) }));
 });
 
 export const carregarBiblioteca = cache(async () => {
   const { supabase, uid } = await contexto();
-  const { data } = await supabase.from("variable_definitions").select(SELECT_PERGUNTA).eq("owner_id", uid).order("sort_order");
-  return ((data ?? []) as unknown as LinhaPergunta[]).map((v) => ({ ...paraPergunta(v), arquivada: !!v.archived_at }));
+  const perguntas = exigir(await supabase.from("variable_definitions").select(SELECT_PERGUNTA).eq("owner_id", uid).order("sort_order"));
+  return (perguntas as unknown as LinhaPergunta[]).map((v) => ({ ...paraPergunta(v), arquivada: !!v.archived_at }));
 });
 
 export const carregarConvites = cache(async () => {
   const { supabase, uid } = await contexto();
-  const { data } = await supabase
-    .from("invites")
-    .select("id, token, patient_name, created_at, expires_at")
-    .eq("professional_id", uid)
-    .is("used_at", null)
-    .is("canceled_at", null)
-    .gt("expires_at", new Date().toISOString())
-    .order("created_at", { ascending: false });
-  return data ?? [];
+  return exigir(
+    await supabase
+      .from("invites")
+      .select("id, token, patient_name, created_at, expires_at")
+      .eq("professional_id", uid)
+      .is("used_at", null)
+      .is("canceled_at", null)
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false }),
+  );
 });
 
 export type Ficha = {
@@ -172,20 +170,21 @@ const REMEDIO: Record<number, Remedio> = { 1: "tomei", 2: "esqueci", 3: "nao" };
 export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
   const { supabase, uid, hoje, timezone } = await contexto();
   if (!/^[0-9a-f-]{36}$/.test(linkId)) notFound();
-  const { data: v } = await supabase
+  const achado = await supabase
     .from("care_links")
     .select("id, patient_id, patient_name, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, consented_at, sessions(held_on), link_questions(variable_definition_id, disabled_at)")
     .eq("id", linkId)
     .eq("professional_id", uid)
     .eq("status", "active")
     .maybeSingle();
+  const v = semErro(achado);
   if (!v) notFound();
 
   const feitas = v.sessions.map((s) => s.held_on).sort();
   const ultima = ultimaSessao(feitas, hojeNoFuso(timezone, new Date(v.consented_at)));
   const inicio = [somar(-27, hoje), somar(-14, ultima)].sort()[0];
 
-  const [{ data: nucleo }, biblioteca, { data: dias }, { data: notas }] = await Promise.all([
+  const [r1, biblioteca, r2, r3] = await Promise.all([
     supabase.from("variable_definitions").select("id, key").eq("is_core", true),
     carregarBiblioteca(),
     supabase
@@ -202,9 +201,12 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
       .gte("record_date", inicio),
   ]);
 
-  const chave = new Map((nucleo ?? []).map((n) => [n.id, n.key]));
-  const frase = new Map((notas ?? []).filter((n) => n.kind === "day").map((n) => [n.record_date, n.body]));
-  const registros: Dia[] = (dias ?? []).map((d) => {
+  const dias = exigir(r2);
+  const notas = exigir(r3);
+
+  const chave = new Map(exigir(r1).map((n) => [n.id, n.key]));
+  const frase = new Map(notas.filter((n) => n.kind === "day").map((n) => [n.record_date, n.body]));
+  const registros: Dia[] = dias.map((d) => {
     const dia: Dia = { date: d.record_date, x: {}, evento: frase.get(d.record_date) ?? "", em: hojeNoFuso(timezone, new Date(d.created_at)) };
     for (const m of d.metric_entries) {
       const k = chave.get(m.variable_definition_id);
@@ -244,7 +246,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
     feitas,
     ultima,
     registros,
-    assuntos: (notas ?? [])
+    assuntos: notas
       .filter((n) => n.kind === "session")
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
       .map((n) => ({ date: n.record_date, text: n.body })),

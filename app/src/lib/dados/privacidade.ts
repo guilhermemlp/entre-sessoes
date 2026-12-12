@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { hojeNoFuso, type DataISO } from "@/lib/datas";
 import { planilha } from "@/lib/exportar";
+import { semErro } from "./exigir";
 import { SELECT_PERGUNTA, paraPergunta, type LinhaPergunta } from "./paciente";
 
 // Perfil e privacidade do paciente, lidos com a sessão dele (RLS).
@@ -23,12 +24,13 @@ export type Vinculo = {
 export async function carregarVinculos(): Promise<Vinculo[]> {
   await io();
   const supabase = await createClient();
-  const [{ data, error }, { data: perfil }] = await Promise.all([
+  const [{ data, error }, r2] = await Promise.all([
     supabase.rpc("my_care_links"),
     supabase.from("profiles").select("timezone").maybeSingle(),
   ]);
   // Sem esta lista a tela diria "ninguém vê seus registros" sem saber se é verdade.
   if (error) throw new Error("my_care_links falhou", { cause: error.code });
+  const perfil = semErro(r2);
   const dia = (ts: string) => hojeNoFuso(perfil?.timezone ?? "America/Sao_Paulo", new Date(ts));
   return data.map((v) => ({
     id: v.id,

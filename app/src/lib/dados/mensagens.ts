@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { hojeNoFuso } from "@/lib/datas";
 import type { Mensagem } from "@/lib/mensagens";
 import { createClient } from "@/lib/supabase/server";
+import { exigir } from "./exigir";
 
 // Conversas, lidas com a sessão de quem abre: a RLS decide quem lê.
 // O paciente lê sempre; o profissional, só enquanto o compartilhamento está ativo.
@@ -96,12 +97,12 @@ export async function carregarConversa(linkId: string): Promise<ConversaAberta |
   const { supabase, uid } = await pessoa();
   const a = await acesso(supabase, uid, linkId);
   if (!a) return null;
-  const [trecho, naoLidas, { data: perfil }] = await Promise.all([
+  const [trecho, naoLidas, r3] = await Promise.all([
     ultimas(supabase, linkId, a.souPaciente),
     contarNaoLidas(),
     supabase.from("profiles").select("timezone").eq("id", uid).single(),
   ]);
-  const timezone = perfil?.timezone ?? "America/Sao_Paulo";
+  const timezone = exigir(r3).timezone ?? "America/Sao_Paulo";
   return { ...trecho, encerrada: a.encerrada, linkId, timezone, hoje: hojeNoFuso(timezone), naoLidas: naoLidas[linkId] ?? 0 };
 }
 

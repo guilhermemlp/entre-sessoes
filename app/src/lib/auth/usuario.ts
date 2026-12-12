@@ -1,5 +1,6 @@
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
+import { exigir } from "@/lib/dados/exigir";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -27,16 +28,12 @@ export async function usuarioAtual(): Promise<Usuario> {
   const id = data?.claims.sub;
   if (!id) redirect("/entrar");
 
-  const { data: perfil } = await supabase
-    .from("profiles")
-    .select("display_name, role")
-    .eq("id", id)
-    .single();
+  const perfil = exigir(await supabase.from("profiles").select("display_name, role").eq("id", id).single());
 
   return {
     id,
     email: typeof data.claims.email === "string" ? data.claims.email : null,
-    nome: perfil?.display_name ?? null,
-    papel: perfil?.role ?? "patient",
+    nome: perfil.display_name,
+    papel: perfil.role,
   };
 }

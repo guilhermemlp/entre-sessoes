@@ -8,7 +8,7 @@ import { hojeNoFuso, somar, DIAS_PARA_TRAS } from "@/lib/datas";
 
 type Resultado = { ok: true } | { ok: false; erro: string };
 
-const ERRO = "Não salvou. Confira a conexão e toque de novo.";
+const ERRO = "Não salvou. Confira a conexão e tente de novo.";
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
 async function contexto(data: string) {
@@ -17,7 +17,9 @@ async function contexto(data: string) {
   const uid = auth?.claims.sub;
   if (!uid || !DATA.test(data)) return null;
   const { data: perfil } = await supabase.from("profiles").select("timezone").eq("id", uid).single();
-  const timezone = perfil?.timezone ?? "America/Sao_Paulo";
+  // Sem o fuso, o registro poderia cair no dia errado.
+  if (!perfil) return null;
+  const timezone = perfil.timezone ?? "America/Sao_Paulo";
   const hoje = hojeNoFuso(timezone);
   // Até 4 semanas atrás, nunca no futuro (protótipo: BACK = 27).
   if (data > hoje || data < somar(-DIAS_PARA_TRAS, hoje)) return null;
@@ -62,18 +64,21 @@ export async function salvarFrase(data: string, texto: string): Promise<Resultad
   const ctx = await contexto(data);
   const frase = texto.trim().slice(0, 1000);
   if (!ctx) return { ok: false, erro: ERRO };
-  const { data: existente } = await ctx.supabase
+  const { data: existente, error: e1 } = await ctx.supabase
     .from("notes")
     .select("id")
     .eq("user_id", ctx.uid)
     .eq("kind", "day")
     .eq("record_date", data)
     .maybeSingle();
+  if (e1) return { ok: false, erro: ERRO };
   if (!frase) {
-    if (existente) await ctx.supabase.from("notes").delete().eq("id", existente.id);
-    return { ok: true };
+    if (!existente) return { ok: true };
+    const { error: e2 } = await ctx.supabase.from("notes").delete().eq("id", existente.id);
+    return e2 ? { ok: false, erro: ERRO } : { ok: true };
   }
-  if (!existente) await idDoDia(ctx, data);
+  // A frase aparece junto do registro do dia: sem ele, o profissional não a veria.
+  if (!existente && !(await idDoDia(ctx, data))) return { ok: false, erro: ERRO };
   const { error } = existente
     ? await ctx.supabase.from("notes").update({ body: frase }).eq("id", existente.id)
     : await ctx.supabase.from("notes").insert({ user_id: ctx.uid, kind: "day", record_date: data, body: frase });
@@ -88,10 +93,11 @@ export async function guardarAnotacao(texto: string, soParaMim: boolean): Promis
   const corpo = texto.trim().slice(0, 1000);
   if (!uid || !corpo) return { ok: false, erro: "Escreva a anotação." };
   const { data: perfil } = await supabase.from("profiles").select("timezone").eq("id", uid).single();
+  if (!perfil) return { ok: false, erro: ERRO };
   const { error } = await supabase.from("notes").insert({
     user_id: uid,
     kind: soParaMim ? "private" : "session",
-    record_date: hojeNoFuso(perfil?.timezone ?? "America/Sao_Paulo"),
+    record_date: hojeNoFuso(perfil.timezone ?? "America/Sao_Paulo"),
     body: corpo,
   });
   return error ? { ok: false, erro: ERRO } : { ok: true };
