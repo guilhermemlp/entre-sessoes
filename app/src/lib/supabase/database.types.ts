@@ -283,6 +283,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notices": {
+                  Row: {
+                    "care_link_id": string,"created_at": string,"data": NonNullable<Json>,"id": string,"kind": string,"read_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "care_link_id": string,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: string,"kind": string,"read_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "care_link_id"?: string,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: string,"kind"?: string,"read_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notices_care_link_id_fkey"
+      columns: ["care_link_id"]
+isOneToOne: false
+      referencedRelation: "care_links"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notices_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"professional_profiles": {
                   Row: {
                     "council": string,"council_number": string,"council_state": string,"created_at": string,"id": string,"updated_at": string,"verified_at": string | null
@@ -530,6 +556,9 @@ isOneToOne: false
 "request_session_change":
 { Args: { "p_kind": Database["public"]['Enums']["session_request_kind"],"p_link": string,"p_on"?: string,"p_time"?: string }; Returns: string
                            },
+"require_second_factor":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "save_professional":
 { Args: { "p_council": string,"p_number": string,"p_state": string,"p_uid": string }; Returns: undefined
                            },
@@ -553,6 +582,9 @@ isOneToOne: false
       } },
 "session_closed_at":
 { Args: { "p_on": string,"p_recorded": string,"p_time": string,"p_tz": string }; Returns: string
+                           },
+"set_next_session":
+{ Args: { "p_every": number,"p_link": string,"p_on": string,"p_time": string }; Returns: undefined
                            },
 "set_share_grant":
 { Args: { "p_category": Database["public"]['Enums']["share_category"],"p_link": string,"p_on": boolean }; Returns: undefined

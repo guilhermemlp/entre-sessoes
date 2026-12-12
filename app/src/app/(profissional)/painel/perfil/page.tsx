@@ -4,8 +4,11 @@ import { Aparencia } from "@/components/aparencia";
 import { EsqueletoBloco } from "@/components/esqueleto";
 import { Excluir } from "@/components/excluir";
 import { Acesso } from "@/components/sair";
+import { SegundaEtapa } from "@/components/segunda-etapa";
+import { NaoCarregou } from "@/components/tentar";
 import { usuarioAtual } from "@/lib/auth/usuario";
-import { carregarRegistroProfissional } from "@/lib/dados/perfil";
+import { opcional } from "@/lib/dados/opcional";
+import { carregarRegistroProfissional, temSegundaEtapa } from "@/lib/dados/perfil";
 
 export const metadata: Metadata = { title: "Perfil · Entre Sessões" };
 
@@ -27,10 +30,11 @@ export default function PerfilPage() {
 }
 
 async function Conteudo() {
-  const [usuario, registro] = await Promise.all([usuarioAtual(), carregarRegistroProfissional()]);
+  const [usuario, registro, etapa] = await Promise.all([usuarioAtual(), carregarRegistroProfissional(), opcional(temSegundaEtapa())]);
   return (
     <>
       <Acesso usuario={usuario} />
+      {etapa === null ? <NaoCarregou oQue="a verificação em duas etapas" /> : <SegundaEtapa ligada={etapa} />}
       <Aparencia />
       <details className="card mais">
         <summary>Como funciona</summary>

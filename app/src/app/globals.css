@@ -247,6 +247,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .banner{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:var(--r);padding:14px 16px;margin-top:16px}
 .banner p{font-weight:600}
 .banner .acts{width:auto}
+.novidades>div{flex:1 1 260px;display:grid;gap:6px}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--e3)}
 .sgrid label{display:grid;gap:6px;font-weight:600;font-size:var(--t-texto)}
 .sgrid select{width:100%;font-size:var(--t-texto);background:var(--campo);border:1px solid var(--line);border-radius:var(--r-campo);padding:0 12px;min-height:48px;color:inherit}
@@ -299,9 +300,22 @@ body:has(.pac){background:var(--panel)}
 .acesso .brand{justify-content:center;padding:8px 0}
 .acesso h2{font-size:var(--t-titulo);line-height:1.2}
 .campo{display:grid;gap:6px;margin-top:12px}
-.campo>span{font-weight:600;font-size:var(--t-texto)}
+.campo>span:not(.hint){font-weight:600;font-size:var(--t-texto)}
 .campo input,.campo select{width:100%;font-size:var(--t-texto);background:var(--campo);border:1px solid var(--line);border-radius:var(--r-campo);padding:11px 14px;min-height:48px;color:inherit}
 .campo .hint{margin-top:-2px}
+.campo>label{font-weight:600;font-size:var(--t-texto)}
+.com-botao{position:relative;display:grid}
+.com-botao input{padding-right:104px}
+.com-botao button{position:absolute;right:2px;top:50%;transform:translateY(-50%);min-height:var(--toque);padding:0 12px;background:none;border:0;color:var(--brand-text);font-weight:600;font-size:var(--t-apoio)}
+.alink.solto{background:none;border:0;min-height:var(--toque);padding:0 8px;font-size:var(--t-texto)}
+.dados-acesso{margin-bottom:14px}
+.linha-acesso{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.linha-acesso>div{flex:1 1 0;min-width:0}
+.linha-acesso p{overflow-wrap:anywhere}
+.linha-acesso>.alink{background:none;border:0;min-height:var(--toque);padding:0 4px;font-size:var(--t-texto)}
+.linha-acesso>.confirma{flex:1 1 100%}
+.qr{background:#fff;border-radius:var(--r-campo);padding:10px;justify-self:center}
+.chave{font-family:ui-monospace,monospace;overflow-wrap:anywhere;user-select:all;color:var(--ink)}
 .err{color:var(--err);font-weight:600;font-size:var(--t-apoio)}
 .ok-msg{color:var(--ok);font-weight:600;font-size:var(--t-texto)}
 .sub{color:var(--mute);font-size:var(--t-texto);text-align:center}

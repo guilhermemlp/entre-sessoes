@@ -47,7 +47,19 @@ const NAO_CARREGOU = /não carreg|falhou/;
 describe("telas do paciente", () => {
   it("abrem normalmente para quem ainda não tem nada", async () => {
     banco = com("patient", () => false);
-    expect(await carregarPaciente()).toMatchObject({ nome: "Ana", vinculos: [], extras: [], notas: [], registros: {}, naoLidas: 0 });
+    expect(await carregarPaciente()).toMatchObject({ nome: "Ana", vinculos: [], extras: [], notas: [], registros: {}, naoLidas: 0, avisos: [] });
+  });
+
+  it("trazem os avisos por escrito e abrem mesmo quando eles não carregam", async () => {
+    const aviso = { id: "a1", kind: "sharing_ended", care_link_id: "c", data: {} };
+    banco = bancoDeTeste(({ caminho }) => {
+      if (caminho === "profiles") return { corpo: { display_name: "Ana", timezone: "America/Sao_Paulo", onboarded_at: "2026-12-01" } };
+      if (caminho === "rpc/my_care_links") return { corpo: [{ id: "c", professional_name: "Dra. Camila" }] };
+      if (caminho === "notices") return { corpo: [aviso] };
+    });
+    expect((await carregarPaciente()).avisos).toEqual([{ id: "a1", texto: expect.stringContaining("Dra. Camila encerrou") }]);
+    banco = com("patient", (c) => c === "notices");
+    expect(await carregarPaciente()).toMatchObject({ nome: "Ana", avisos: [] });
   });
 
   it.each(["profiles", "care_links", "variable_definitions", "daily_records", "notes"])("avisam quando %s não carrega", async (tabela) => {

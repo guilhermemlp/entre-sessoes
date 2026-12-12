@@ -17,7 +17,7 @@ O Entre Sessões guarda isso no dia em que acontece. O paciente chega com os ass
 
 ## Como funciona
 
-1. O profissional cria a conta e gera um link de convite, que pode enviar por WhatsApp ou e-mail. O link vale 14 dias e só pode ser usado uma vez.
+1. O profissional cria a conta, confirma o e-mail com um código e gera um link de convite, que pode enviar por WhatsApp ou e-mail. O link vale 14 dias e só pode ser usado uma vez.
 2. O paciente abre o link, cria a conta, vê o que será compartilhado e decide se aceita.
 3. No primeiro acesso, três telas curtas de boas-vindas explicam o registro e a privacidade, e oferecem um lembrete diário.
 4. O paciente registra seus dias, em cerca de 25 segundos cada, e anota o que quer conversar.
@@ -32,6 +32,7 @@ O Entre Sessões guarda isso no dia em que acontece. O paciente chega com os ass
 - Guardar anotações "para a sessão" ou "só para mim".
 - Criar um lembrete diário na própria agenda, no horário que escolher.
 - Ver as próximas sessões e pedir para remarcar ou cancelar. O horário só muda quando o profissional aceita.
+- Ser avisado, ao abrir o app, quando o profissional muda a sessão ou responde um pedido.
 - Trocar mensagens de texto com o profissional.
 - Ver quem acessa seus registros, encerrar o compartilhamento, baixar os dados (planilha ou JSON) e excluir a conta.
 
@@ -42,7 +43,10 @@ O Entre Sessões guarda isso no dia em que acontece. O paciente chega com os ass
 - Escolher e criar perguntas extras para cada paciente.
 - Organizar a agenda, com sessões avulsas ou que se repetem, e registrar cada sessão como realizada, falta ou cancelada. Dá para desfazer.
 - Trocar mensagens com cada paciente, pela ficha dele.
+- Ligar a verificação em duas etapas, com um aplicativo autenticador.
 - Remover um paciente do painel e excluir a própria conta. Nos dois casos, a conta e os dados do paciente continuam com ele.
+
+Os dois podem mudar nome, e-mail e senha em Perfil, e criar outra senha se esquecerem a atual.
 
 Funciona no celular e no computador, com tema claro e escuro.
 
@@ -83,6 +87,13 @@ Cada compartilhamento tem uma conversa, só de texto. O paciente abre pelo menu,
 - **As mensagens são só dos dois.** Nenhum outro usuário do app consegue abrir a conversa, e essa regra também é aplicada no banco. Elas não têm criptografia de ponta a ponta.
 - **As leituras ficam registradas.** O paciente vê quantas vezes o profissional abriu o resumo e quando foi a última.
 
+## Segurança da conta
+
+- **O e-mail é confirmado no cadastro**, com um código de 6 números.
+- **Trocar o e-mail pede dois códigos**, um no endereço atual e outro no novo. Trocar a senha desconecta os outros aparelhos e avisa por e-mail. Se faz mais de um dia que a pessoa entrou, pede um código antes.
+- **Com a verificação em duas etapas ligada**, o banco recusa qualquer leitura ou gravação feita só com a senha, mesmo fora do app. Ao ligar, aparece uma chave para guardar: é com ela que se configura outro celular se o primeiro for perdido.
+- **O navegador só conversa com o próprio app.** Uma política de segurança impede carregar ou enviar dados para outros sites.
+
 ## O que o app não é
 
 O Entre Sessões não diagnostica, não dispara alertas e não acompanha ninguém em tempo real. Ele apoia o acompanhamento, mas não substitui a consulta.
@@ -115,7 +126,9 @@ Copie os dois valores para `.env.local` e inicie o app:
 npm run dev
 ```
 
-Ele abre em <http://localhost:3000>.
+Ele abre em <http://localhost:3000>. Os e-mails do ambiente local, com os códigos, chegam em <http://localhost:54324>.
+
+Depois de mudar `supabase/config.jsonc` ou os modelos de e-mail, reinicie o Supabase local com `npx supabase stop` e `npx supabase start`. Os dados ficam.
 
 | Comando, dentro de `app/` | Para que serve |
 | --- | --- |

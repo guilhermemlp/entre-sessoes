@@ -82,11 +82,11 @@ select is((select count(*)::int from public.session_requests where status = 'wit
 -- P muda a sessão por conta própria: o pedido em aberto perde o sentido.
 select public.request_session_change((select link from c), 'cancel');
 select pg_temp.como('a0000000-0000-0000-0000-00000000000a');
-update public.care_links set next_session_on = (select h + 12 from c);
+select public.set_next_session((select link from c), (select h + 12 from c), '15:00', 7::smallint);
 select is((select count(*)::int from public.session_requests where status = 'superseded'), 1, 'mudança do profissional encerra o pedido');
 
 -- Sem repetição, cancelar deixa sem data.
-update public.care_links set session_every_days = 0;
+select public.set_next_session((select link from c), (select h + 12 from c), '15:00', 0::smallint);
 select pg_temp.como('c0000000-0000-0000-0000-00000000000c');
 select public.request_session_change((select link from c), 'cancel');
 select pg_temp.como('a0000000-0000-0000-0000-00000000000a');

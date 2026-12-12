@@ -2,7 +2,8 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { excluirConta } from "@/lib/dados/acoes-privacidade";
-import { enviar } from "@/lib/envio";
+import { abrirDoZero, enviar } from "@/lib/envio";
+import { limparRascunhos } from "@/lib/rascunho";
 
 // Excluir a própria conta, paciente ou profissional. Sem volta: em dois passos, com o efeito (children) dito antes.
 export function Excluir({ children }: { children: ReactNode }) {
@@ -25,7 +26,9 @@ export function Excluir({ children }: { children: ReactNode }) {
         e.preventDefault();
         iniciar(async () => {
           const r = await enviar(() => excluirConta(texto));
-          if (!r.ok) setErro(r.erro);
+          if (!r.ok) return setErro(r.erro);
+          limparRascunhos();
+          abrirDoZero("/");
         });
       }}
     >

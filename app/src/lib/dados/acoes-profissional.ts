@@ -11,7 +11,6 @@ import { hojeNoFuso } from "@/lib/datas";
 
 type Resultado = { ok: true; msg?: string; token?: string } | { ok: false; erro: string };
 
-const SEM_HABITUAL = { regular_session_on: null, regular_session_time: null };
 const ERRO = "Não deu certo. Tente de novo em instantes.";
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -140,7 +139,7 @@ export async function restaurarPergunta(linkId: string, perguntaId: string): Pro
   return marcarPergunta(linkId, perguntaId, true);
 }
 
-// R7: próxima sessão (data, horário, repetição).
+// R7: próxima sessão (data, horário, repetição). O banco avisa o paciente quando a data ou o horário muda.
 export async function salvarSessao(linkId: string, data: string, hora: string, freq: number): Promise<Resultado> {
   const { supabase, hoje } = await ctx();
   if (!UUID.test(linkId)) return { ok: false, erro: ERRO };
@@ -149,19 +148,7 @@ export async function salvarSessao(linkId: string, data: string, hora: string, f
   if (data < hoje) return { ok: false, erro: "Escolha hoje ou uma data futura." };
   if (!/^\d{2}:\d{2}$/.test(hora)) return { ok: false, erro: "Escolha um horário." };
   if (![0, 7, 14].includes(freq)) return { ok: false, erro: ERRO };
-  const { data: antes } = await supabase.from("care_links").select("next_session_on, next_session_time").eq("id", linkId).single();
-  if (!antes) return { ok: false, erro: ERRO };
-  // Data ou horário novos viram o habitual. Salvar sem mexer neles mantém uma remarcação "só desta vez".
-  const mudou = antes.next_session_on !== data || antes.next_session_time.slice(0, 5) !== hora;
-  const { error } = await supabase
-    .from("care_links")
-    .update({
-      next_session_on: data,
-      next_session_time: hora,
-      session_every_days: freq,
-      ...(mudou || !freq ? SEM_HABITUAL : {}),
-    })
-    .eq("id", linkId);
+  const { error } = await supabase.rpc("set_next_session", { p_link: linkId, p_on: data, p_time: hora, p_every: freq });
   if (error) return { ok: false, erro: ERRO };
   atualizar(linkId);
   return { ok: true };
@@ -170,7 +157,9 @@ export async function salvarSessao(linkId: string, data: string, hora: string, f
 export async function desmarcarSessao(linkId: string): Promise<Resultado> {
   const { supabase } = await ctx();
   if (!UUID.test(linkId)) return { ok: false, erro: ERRO };
-  const { error } = await supabase.from("care_links").update({ next_session_on: null, ...SEM_HABITUAL }).eq("id", linkId);
+  // Os tipos gerados não sabem que estes parâmetros aceitam nulo.
+  const nada = null as unknown as string & number;
+  const { error } = await supabase.rpc("set_next_session", { p_link: linkId, p_on: nada, p_time: nada, p_every: nada });
   if (error) return { ok: false, erro: ERRO };
   atualizar(linkId);
   return { ok: true, msg: "Sessão desmarcada." };

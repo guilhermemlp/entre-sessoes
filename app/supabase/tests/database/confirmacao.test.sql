@@ -38,7 +38,7 @@ select ok((select confirmed_on = next_session_on and confirmed_time = next_sessi
   'a confirmação vale para a sessão marcada');
 
 select pg_temp.como('a3000000-0000-0000-0000-00000000000a');
-update public.care_links set next_session_on = next_session_on + 1 where id = (select id from s);
+select public.set_next_session((select id from s), (select dia + 1 from s), (select hora from s), 7::smallint);
 select ok((select confirmed_on <> next_session_on from public.care_links where id = (select id from s)),
   'mudar a data desfaz a confirmação');
 

@@ -54,6 +54,15 @@ export async function retirarPedido(id: string): Promise<Resultado> {
   return falha(error.code, { "42501": "O pedido já foi respondido. Atualize a página." }, padrao);
 }
 
+// A pessoa leu o que mudou na agenda. A RLS só deixa marcar os próprios avisos.
+export async function marcarAvisosVistos(ids: string[]): Promise<Resultado> {
+  const padrao = "Não deu para marcar como visto. Tente de novo.";
+  if (!ids.length || ids.length > 100 || !ids.every((id) => UUID.test(id))) return { ok: false, erro: padrao };
+  const supabase = await createClient();
+  const { error } = await supabase.from("notices").update({ read_at: new Date().toISOString() }).in("id", ids);
+  return error ? { ok: false, erro: padrao } : { ok: true };
+}
+
 export async function responderPedido(id: string, aceitar: boolean): Promise<Resultado> {
   const padrao = "A resposta não foi salva. Tente de novo.";
   if (!UUID.test(id)) return { ok: false, erro: padrao };

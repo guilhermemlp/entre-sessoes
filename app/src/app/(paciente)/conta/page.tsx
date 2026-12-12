@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Aparencia } from "@/components/aparencia";
+import { Avisos } from "@/components/avisos";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EsqueletoPaciente } from "@/components/esqueleto";
@@ -143,6 +144,7 @@ async function Conteudo() {
         </p>
       </section>
       <Abas atual="perfil" dados={dados} />
+      <Avisos />
     </>
   );
 }

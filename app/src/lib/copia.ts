@@ -9,7 +9,7 @@ const CHAVE = `${PREFIXO}copia`;
 
 export function guardarCopia(dados: DadosPaciente, guarda: () => Guarda = doAparelho) {
   try {
-    guarda().setItem(CHAVE, JSON.stringify({ ...dados, notas: [], naoLidas: 0 }));
+    guarda().setItem(CHAVE, JSON.stringify({ ...dados, notas: [], naoLidas: 0, avisos: [] }));
   } catch {}
 }
 

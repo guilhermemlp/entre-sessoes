@@ -55,7 +55,9 @@ select is((select closed_at from public.sessions where held_on = (select hoje - 
   (select (hoje - 2)::timestamp at time zone 'America/Sao_Paulo' from h), 'sem horário, fecha no fim do dia');
 
 -- A sessão marcada: faltou, corrige, desfaz.
+reset role;
 update public.care_links set next_session_on = (select hoje - 1 from h), next_session_time = '16:00', session_every_days = 7;
+select pg_temp.como('a4000000-0000-0000-0000-00000000000a');
 select public.record_session((select id from v), (select hoje - 1 from h), null, 'missed');
 select results_eq($$ select held_time, outcome::text from public.sessions where held_on = (select hoje - 1 from h) $$,
   $$ values ('16:00'::time, 'missed') $$, 'falta registrada, com o horário que estava marcado');
@@ -72,13 +74,15 @@ select throws_ok($$ select public.undo_session((select id from v), (select hoje 
 
 -- Se a próxima já mudou depois, desfazer não mexe nela.
 select public.record_session((select id from v), (select hoje - 1 from h), null, 'held');
-update public.care_links set next_session_on = (select hoje + 9 from h);
+select public.set_next_session((select id from v), (select hoje + 9 from h), '16:00', 7::smallint);
 select public.undo_session((select id from v), (select hoje - 1 from h));
 select is((select next_session_on from public.care_links), (select hoje + 9 from h), 'desfazer respeita uma mudança posterior');
 
 -- Remarcada só desta vez: depois dela volta ao dia habitual, e desfazer devolve a remarcação.
+reset role;
 update public.care_links set next_session_on = (select hoje from h), next_session_time = '08:00',
   regular_session_on = (select hoje - 2 from h), regular_session_time = '15:00';
+select pg_temp.como('a4000000-0000-0000-0000-00000000000a');
 select public.record_session((select id from v), (select hoje from h), null, 'held');
 select results_eq('select next_session_on, next_session_time, regular_session_on from public.care_links',
   $$ select hoje + 5, '15:00'::time, null::date from h $$, 'volta ao dia habitual');
@@ -91,7 +95,7 @@ select public.record_session((select id from v), (select hoje from h), '23:59', 
 select ok((select closed_at <= now() from public.sessions where held_on = (select hoje from h)), 'nunca fecha depois do registro');
 
 -- O profissional aceita a data que o paciente propôs: presença já confirmada.
-update public.care_links set next_session_on = (select hoje + 3 from h), next_session_time = '15:00';
+select public.set_next_session((select id from v), (select hoje + 3 from h), '15:00', 7::smallint);
 select pg_temp.como('c4000000-0000-0000-0000-00000000000c');
 select public.request_session_change((select id from v), 'reschedule', (select hoje + 5 from h), '11:00');
 select pg_temp.como('a4000000-0000-0000-0000-00000000000a');

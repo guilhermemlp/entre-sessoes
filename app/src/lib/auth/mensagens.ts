@@ -9,6 +9,11 @@ const porCodigo: Record<string, string> = {
   otp_expired: "Código expirado ou incorreto. Peça um novo.",
   over_email_send_rate_limit: "Muitos e-mails em pouco tempo. Espere alguns minutos e tente de novo.",
   over_request_rate_limit: "Muitas tentativas. Espere alguns minutos e tente de novo.",
+  same_password: "A senha nova precisa ser diferente da atual.",
+  reauthentication_not_valid: "Código expirado ou incorreto. Peça um novo.",
+  reauth_nonce_missing: "Digite o código que enviamos por e-mail.",
+  mfa_verification_failed: "Código incorreto. Confira no aplicativo e tente de novo.",
+  mfa_challenge_expired: "O tempo acabou. Digite o código que aparece agora no aplicativo.",
   signup_disabled: "Cadastro fechado no momento.",
 };
 

@@ -56,7 +56,7 @@ select public.send_message((select id from v), gen_random_uuid(), 'Oi, doutora')
 select public.request_session_change((select id from v), 'cancel');
 select pg_temp.como('a0000000-0000-0000-0000-00000000000a');
 select public.send_message((select id from v), gen_random_uuid(), 'Oi, Ana');
-insert into public.sessions (care_link_id, held_on) select id, current_date from v;
+select public.record_session((select id from v), current_date, null, 'held');
 select public.log_summary_read((select id from v));
 
 -- P remove o Bruno do painel. A conta e os dados do Bruno ficam.

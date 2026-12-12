@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { CATEGORIAS, type Ve } from "@/lib/permissoes";
 
@@ -34,5 +33,5 @@ export async function excluirConta(confirmacao: string): Promise<Resultado> {
   const { error } = await supabase.rpc("delete_my_account");
   if (error) return { ok: false, erro: "Não deu para excluir a conta. Nada foi apagado. Tente de novo." };
   await supabase.auth.signOut({ scope: "local" });
-  redirect("/");
+  return { ok: true };
 }

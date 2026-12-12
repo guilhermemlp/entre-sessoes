@@ -75,8 +75,8 @@
     },
 
     "seed": {
-      // If enabled, seeds the database after migrations during a db reset.
-      "enabled": true,
+      // Sem dados de exemplo: não existe seed.sql.
+      "enabled": false,
       // Specifies an ordered list of seed files to load during db reset.
       // Supports glob patterns relative to supabase directory: "./seeds/*.sql"
       "sql_paths": ["./seed.sql"]
@@ -228,7 +228,8 @@
 
     "rate_limit": {
       // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
-      "email_sent": 2,
+      // Cadastro, código de acesso, troca de e-mail e de senha saem todos por aqui.
+      "email_sent": 60,
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
       "sms_sent": 30,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
@@ -258,9 +259,9 @@
       // addresses. If disabled, only the new email is required to confirm.
       "double_confirm_changes": true,
       // If enabled, users need to confirm their email address before signing in.
-      "enable_confirmations": false,
+      "enable_confirmations": true,
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
-      "secure_password_change": false,
+      "secure_password_change": true,
       // If enabled, users will need to provide their current password to change their password, unless
       // they signed in with a one-time password, magic link, or recovery link.
       // "require_current_password": true,
@@ -287,17 +288,30 @@
         "magic_link": {
           "subject": "Seu código de acesso: {{ .Token }}",
           "content_path": "./supabase/templates/codigo-de-acesso.html"
+        },
+        "confirmation": {
+          "subject": "Confirme seu e-mail: {{ .Token }}",
+          "content_path": "./supabase/templates/confirmar-cadastro.html"
+        },
+        // Trocar de e-mail pede dois códigos: um no endereço atual e outro no novo.
+        "email_change": {
+          "subject": "Troca de e-mail: {{ .Token }}",
+          "content_path": "./supabase/templates/trocar-email.html"
+        },
+        "reauthentication": {
+          "subject": "Código para trocar a senha: {{ .Token }}",
+          "content_path": "./supabase/templates/trocar-senha.html"
         }
       },
 
-      // Uncomment to customize notification email template
-      // "notification": {
-      //   "password_changed": {
-      //     "enabled": true,
-      //     "subject": "Your password has been changed",
-      //     "content_path": "./supabase/templates/password_changed_notification.html"
-      //   }
-      // },
+      // Aviso de segurança: se não foi a pessoa, ela fica sabendo.
+      "notification": {
+        "password_changed": {
+          "enabled": true,
+          "subject": "Sua senha foi trocada",
+          "content_path": "./supabase/templates/senha-trocada.html"
+        }
+      }
     },
 
     "sms": {
@@ -356,8 +370,8 @@
 
       // Control MFA via App Authenticator (TOTP)
       "totp": {
-        "enroll_enabled": false,
-        "verify_enabled": false
+        "enroll_enabled": true,
+        "verify_enabled": true
       },
 
       // Configure MFA via Phone Messaging

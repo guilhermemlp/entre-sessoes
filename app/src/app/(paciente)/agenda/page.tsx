@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EsqueletoPaciente } from "@/components/esqueleto";
+import { Novidades } from "@/components/novidades";
 import { Abas } from "@/components/paciente";
 import { carregarAgendaPaciente } from "@/lib/dados/agenda";
 import { carregarPaciente } from "@/lib/dados/paciente";
@@ -24,6 +25,7 @@ async function Conteudo() {
     <>
       <section className="ptab">
         <h2 className="ptitle">Agenda</h2>
+        <Novidades avisos={dados.avisos} />
         <Agenda {...agenda} />
       </section>
       <Abas atual="agenda" dados={dados} />

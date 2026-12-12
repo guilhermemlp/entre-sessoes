@@ -34,7 +34,7 @@ export function Cabecalho({ dados }: { dados: DadosPaciente }) {
 }
 
 export function Abas({ atual, dados }: { atual: "reg" | "notas" | "agenda" | "mensagens" | "perfil"; dados: DadosPaciente }) {
-  const { naoLidas } = dados;
+  const { naoLidas, avisos } = dados;
   const assuntos = separarAnotacoes(dados.notas, dados.vinculos).pendentes.length;
   return (
     <nav className="tabs" aria-label="Seções do app">
@@ -67,6 +67,12 @@ export function Abas({ atual, dados }: { atual: "reg" | "notas" | "agenda" | "me
           <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" />
         </svg>
         Agenda
+        {avisos.length > 0 && (
+          <span className="badge">
+            {avisos.length}
+            <span className="sr"> {avisos.length === 1 ? "mudança para ver" : "mudanças para ver"}</span>
+          </span>
+        )}
       </Link>
       <Link href="/mensagens" aria-current={atual === "mensagens" ? "page" : undefined}>
         <svg className="i" viewBox="0 0 24 24" aria-hidden="true">

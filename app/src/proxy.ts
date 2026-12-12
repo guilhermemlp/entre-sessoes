@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { SEGUNDA_ETAPA } from "@/lib/auth/segunda-etapa";
 import { supabaseEnv } from "@/lib/supabase/env";
 
 // Renova a sessão do Supabase a cada requisição e grava os cookies atualizados.
@@ -45,11 +46,14 @@ export async function proxy(request: NextRequest) {
     return irPara(`/convite/${convite}`);
   }
 
-  const ehPublica = ROTAS_DE_ACESSO.includes(caminho);
+  const ehVerificacao = caminho === SEGUNDA_ETAPA.tela;
+  const ehPublica = ROTAS_DE_ACESSO.includes(caminho) || ehVerificacao;
   const ehPainel = noCaminho(caminho, "/painel");
   if (ehPublica || ehPainel) {
     // O papel vem do banco, lido com a sessão do próprio usuário (RLS).
-    const { data: perfil } = await supabase.from("profiles").select("role").eq("id", id).single();
+    const { data: perfil, error } = await supabase.from("profiles").select("role").eq("id", id).single();
+    // Ligou a verificação em duas etapas e ainda está na primeira: o banco não responde até passar da segunda.
+    if (error?.code === SEGUNDA_ETAPA.falta) return ehVerificacao ? response : irPara(SEGUNDA_ETAPA.tela);
     // Papel que não carregou não é "paciente": segue, e a própria tela confere de novo ou avisa.
     if (!perfil) return response;
     if (ehPublica) return irPara(perfil.role === "professional" ? "/painel" : "/hoje");
@@ -61,7 +65,7 @@ export async function proxy(request: NextRequest) {
 
 // Logado não vê a apresentação nem as telas de entrar e criar conta: vai direto para o app.
 const ROTAS_DE_ACESSO = ["/", "/entrar", "/cadastro"];
-const ROTAS_PROTEGIDAS = ["/boas-vindas", "/hoje", "/sessao", "/agenda", "/mensagens", "/registros", "/conta", "/painel"];
+const ROTAS_PROTEGIDAS = [SEGUNDA_ETAPA.tela, "/boas-vindas", "/hoje", "/sessao", "/agenda", "/mensagens", "/registros", "/conta", "/painel"];
 
 function noCaminho(caminho: string, prefixo: string) {
   return caminho === prefixo || caminho.startsWith(`${prefixo}/`);

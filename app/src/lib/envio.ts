@@ -12,3 +12,9 @@ export async function enviar<T>(acao: () => Promise<T>): Promise<T | { ok: false
     return { ok: false, erro: SEM_CONEXAO };
   }
 }
+
+// Carrega a página inteira. O Next guarda na memória da aba as telas já visitadas, com o que foi digitado:
+// ao sair da conta, nada disso pode sobrar para a próxima pessoa.
+export function abrirDoZero(caminho: string) {
+  window.location.assign(caminho);
+}

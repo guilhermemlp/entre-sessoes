@@ -2,7 +2,7 @@
 -- Rodar com: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(35);
 
 -- P: profissional da Ana. Q: outro profissional. A: Ana. B: Bruno, sem vínculo.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -74,8 +74,7 @@ where variable_definition_id = (select id from public.variable_definitions where
 select is((select count(*)::int from public.record_revisions), 1, 'correção guarda o valor anterior');
 
 select is((select count(*)::int from public.care_links where next_session_on is not null), 1, 'Ana vê a próxima sessão');
-update public.care_links set next_session_on = current_date + 30;
-select is((select next_session_on from public.care_links), current_date + 1, 'Ana não muda a agenda do profissional');
+select throws_ok($$ update public.care_links set next_session_on = current_date + 30 $$, '42501', null, 'Ana não muda a agenda do profissional');
 
 -- P vê o que foi compartilhado, menos o "só para mim".
 select pg_temp.como('a0000000-0000-0000-0000-00000000000a');
@@ -113,7 +112,7 @@ grant select on v to authenticated;
 insert into public.session_requests (care_link_id, kind, session_on, session_time, status, resolved_at)
 select id, 'cancel', current_date + 1, '15:00', 'declined', now() from v;
 select pg_temp.como('a0000000-0000-0000-0000-00000000000a');
-select lives_ok($$ insert into public.sessions (care_link_id, held_on) select id, current_date - 1 from v $$,
+select lives_ok($$ select public.record_session((select id from v), current_date - 1, null, 'held') $$,
   'com o vínculo ativo, P marca a sessão como feita');
 reset role;
 update public.care_links set status = 'ended', ended_at = now(), ended_by = 'patient';
@@ -123,13 +122,13 @@ select is((select count(*)::int from public.daily_records) + (select count(*)::i
 select is((select count(*)::int from public.sessions), 0, 'encerrado: P não vê as sessões');
 select is((select count(*)::int from public.session_requests), 0, 'encerrado: P não vê os pedidos');
 select is((select count(*)::int from public.link_questions), 0, 'encerrado: P não vê as perguntas do vínculo');
-select throws_ok($$ insert into public.sessions (care_link_id, held_on) select id, current_date from v $$, '42501', null,
+select throws_ok($$ select public.record_session((select id from v), current_date - 2, null, 'held') $$, '42501', null,
   'encerrado: P não marca sessão');
 select throws_ok($$ insert into public.link_questions (care_link_id, variable_definition_id)
   select v.id, d.id from v, public.variable_definitions d where d.owner_id = auth.uid() and d.key <> 'irrit' limit 1 $$, '42501', null,
   'encerrado: P não acrescenta pergunta');
 update public.link_questions set disabled_at = now();
-delete from public.sessions;
+select throws_ok($$ delete from public.sessions $$, '42501', null, 'ninguém apaga sessão direto na tabela');
 reset role;
 select is((select count(*)::int from public.link_questions where care_link_id = (select id from v) and disabled_at is null), 1, 'encerrado: P não desliga pergunta');
 select is((select count(*)::int from public.sessions where care_link_id = (select id from v)), 1, 'encerrado: P não apaga sessão');
