@@ -177,12 +177,6 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  // Cada toque já salva. O botão grava o texto sem esperar e reenvia o que tinha falhado.
-  const salvarAgora = () => {
-    gravarFrase(frase);
-    void salvamento.tentarDeNovo();
-  };
-
   const sono = valor(nucleo.sono);
   const perguntasExtras = juntarPerguntas(extras);
   const respondido = (j: PerguntaJunta) => j.ids.map((id) => atual?.v[id]).find((v) => v != null);
@@ -302,7 +296,7 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
       </div>
 
       <div className="par">
-        <section className="bloco" aria-labelledby="t-sono">
+        <section className="bloco sono" aria-labelledby="t-sono">
           <h4 id="t-sono">
             <Icone nome="cama" />
             Sono
@@ -397,7 +391,7 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
             <div>
               <h4>
                 <span>
-                  Perguntas adicionais <i>(definidas com seu profissional)</i>
+                  Perguntas adicionais <i>(do seu profissional)</i>
                 </span>
               </h4>
             </div>
@@ -462,18 +456,19 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
       </p>
 
       {/* Sem internet não há menu embaixo. */}
-      <div className="savebar" style={semInternet ? { bottom: 0 } : undefined}>
-        <div>
+      <div className={`savebar${falhou ? " falhou" : ""}`} style={semInternet ? { bottom: 0 } : undefined}>
+        <div className="estado">
           <p className={`status${situacao?.tipo === "salvo" ? " done" : falhou ? " err" : ""}`} role="status">
             <Icone nome="ok" />
             {mensagem()}
           </p>
           <p className={`conexao${desligado ? " off" : ""}`}>{desligado ? "Sem internet" : "Online"}</p>
         </div>
-        <button type="button" className="primary sm" onClick={salvarAgora}>
-          <Icone nome="salvar" />
-          Salvar registro
-        </button>
+        {falhou && !semInternet && (
+          <button type="button" className="ghost" onClick={() => void salvamento.tentarDeNovo()}>
+            Tentar de novo
+          </button>
+        )}
       </div>
 
       <p className="help">

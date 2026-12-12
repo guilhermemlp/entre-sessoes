@@ -489,7 +489,7 @@ button:disabled{opacity:.55;cursor:default}
 }
 @media(min-width:1500px){.colunas.tres{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
-/* ---------- Hoje, conforme a imagem de referência: uma coluna e um cartão para o registro ---------- */
+/* ---------- Hoje, conforme a imagem de referência: em grade, com um cartão para o registro ---------- */
 .hello{position:relative;isolation:isolate}
 .hello .av{position:absolute;top:8px;right:4px;text-decoration:none;width:var(--toque);height:var(--toque)}
 .hello h2,.hello .d{padding-right:56px}
@@ -502,7 +502,7 @@ button:disabled{opacity:.55;cursor:default}
 .tema{margin-top:auto;display:flex;gap:var(--e1);width:fit-content;background:var(--panel);border-radius:var(--r-pilula);padding:4px}
 .tema button{width:var(--toque);height:var(--toque);display:grid;place-items:center;border:0;background:none;border-radius:50%;color:var(--mute)}
 .tema button[aria-pressed=true]{background:var(--card);color:var(--brand-text);box-shadow:var(--sombra)}
-.registro{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e3);padding:16px}
+.registro{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e4);padding:var(--e4)}
 .registro .cabeca{display:flex;align-items:flex-start;gap:var(--e3)}
 .registro .cabeca>div{flex:1}
 .registro .cabeca>svg{width:28px;height:28px;margin-top:2px}
@@ -511,14 +511,15 @@ button:disabled{opacity:.55;cursor:default}
 .chip::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--accent)}
 .chip.feito::before{background:var(--ok)}
 .registro .dia{display:grid}
-.registro .par{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e3)}
-.bloco{border:1px solid var(--line);border-radius:var(--r-campo);padding:14px}
+.registro .par{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e4)}
+.bloco{border:1px solid var(--line);border-radius:var(--r-campo);padding:var(--e4)}
 .bloco h4{display:flex;align-items:center;gap:var(--e2);margin:0;font-size:var(--t-texto);font-weight:600}
 .bloco h4 i{font-style:normal;font-weight:400;color:var(--mute)}
-.bloco>h4{margin-bottom:12px}
+.bloco>h4{margin-bottom:var(--e4)}
 details.bloco{align-self:start}
 details.bloco summary{margin:-6px 0}
 details.bloco[open] summary{margin-bottom:0}
+.registro .par>details.bloco[open]>summary{margin-bottom:var(--e4)}
 details.bloco summary>svg{color:var(--brand-text)}
 .carinhas{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--toque),1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px}
 .carinhas button{display:grid;justify-items:center;align-content:start;gap:var(--e1);border:1px solid transparent;background:none;border-radius:var(--r-campo);padding:8px 0;min-height:var(--toque);font-size:var(--t-mini);line-height:1.3}
@@ -530,13 +531,17 @@ details.bloco summary>svg{color:var(--brand-text)}
 .versao{color:var(--mute);font-size:var(--t-mini);padding:var(--e2) 10px 0}
 /* Humor, energia e ansiedade em linha, como na imagem, quando o bloco tem largura para isso. */
 .como-estou{container-type:inline-size}
-.como-estou .q{margin:16px 0 8px}
+.como-estou .q{margin:var(--e5) 0 10px}
+.como-estou>summary+div .q{margin-top:0}
+/* A palavra escolhida tem lugar reservado: as três linhas ficam do mesmo tamanho, respondidas ou não. */
+.como-estou .q .val{min-height:1.3em}
 @container (min-width:336px){
- .como-estou>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--e2);margin-top:10px}
+ .como-estou>div{display:grid;grid-template-columns:6.5rem minmax(0,1fr);align-items:center;column-gap:var(--e3);margin-top:var(--e4)}
+ .como-estou>summary+div{margin-top:0}
  .como-estou>div .q{display:grid;justify-content:start;gap:0;margin:0;line-height:1.3}
  .como-estou>div .q .val{text-align:left;font-size:var(--t-mini)}
- .como-estou>div .seg.barra{grid-template-columns:repeat(5,var(--toque));gap:var(--e1)}
- .como-estou>div .ends{grid-column:2;margin-top:0;font-size:var(--t-mini)}
+ .como-estou>div .seg.barra{gap:0}
+ .como-estou>div .ends{grid-column:2;margin-top:var(--e1);font-size:var(--t-mini)}
 }
 /* Cinco círculos, um por ponto da escala. */
 .registro .seg.barra{gap:var(--e2);grid-template-columns:repeat(5,var(--toque));justify-content:space-between}
@@ -550,21 +555,47 @@ details.bloco summary>svg{color:var(--brand-text)}
 .registro .quem-ve{display:flex;gap:var(--e3);align-items:center;background:var(--soft);border-radius:var(--r-campo);padding:10px 14px;margin:0}
 .registro .quem-ve.so-voce{background:var(--priv-soft)}
 .registro .savebar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--e2) var(--e3);background:var(--card);padding:10px 0}
-.registro .savebar>div{flex:1 1 200px}
+.registro .savebar .estado{flex:1 1 200px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--e1) var(--e4)}
 .registro .savebar .status{margin:0;min-height:24px}
 .registro .savebar .status svg.i{width:18px;height:18px;margin-top:2px}
 .conexao{display:flex;align-items:center;gap:var(--e2);font-size:var(--t-apoio);color:var(--mute);padding-left:26px}
 .conexao::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--ok)}
 .conexao.off::before{background:var(--warn)}
-.registro .savebar .primary{display:inline-flex;align-items:center;gap:var(--e2)}
-@media(min-width:1120px){.registro .par{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
 @media(min-width:760px){
- .registro{padding:20px 22px}
-
- .pac .ptab.hoje{max-width:900px;margin:0 auto;grid-template-columns:minmax(0,1fr);align-content:start}
+ /* Plataforma web: usa a largura toda, até um limite para telas muito grandes. */
+ .pac .ptab.hoje{width:100%;max-width:1440px;margin:0 auto;grid-template-columns:minmax(0,1fr);gap:var(--e5);align-content:start}
  .pac .ptab.hoje>.hello,.pac .ptab.hoje>.proxima{grid-column:1}
+ .pac .ptab.hoje>.hello{padding-left:0}
+ .hoje .hello .av{right:0}
+ .proxima{padding:var(--e4) var(--e5)}
+ .registro{padding:var(--e5);gap:var(--e5)}
+ /* No computador o aviso de salvamento fica no lugar dele; só uma falha o prende à tela. */
+ .registro .savebar:not(.falhou){position:static;padding:0}
+ .registro .par{gap:var(--e5)}
+ .bloco{padding:var(--e5)}
+ .registro .par>details.bloco>summary{margin:0;min-height:0}
+ .registro .par .bloco h4{min-height:24px}
  .como-estou>summary{pointer-events:none}
  .como-estou>summary::after,.como-estou .quantas{display:none}
+}
+@media(min-width:1200px){
+ /* Duas colunas iguais: o que fica lado a lado começa e termina junto. */
+ .registro{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .registro>*{grid-column:1/-1}
+ .registro>.cabeca{grid-column:1;align-self:center}
+ .registro .cabeca>div{flex:0 1 auto}
+ .registro>.dia{grid-column:2;align-self:center;display:flex;justify-content:flex-end;align-items:center;gap:var(--e4)}
+ .registro>.dia .nav-dia{width:320px}
+ .registro .par{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .registro .par>.bloco{align-self:stretch}
+ /* As carinhas ocupam o que sobra, e os dois cartões terminam na mesma linha. */
+ .registro .par>.sono{display:flex;flex-direction:column}
+ .sono .carinhas{flex:1;margin-bottom:0}
+ .sono .carinhas button{align-content:center}
+ /* Duas linhas reservadas para o nome: as cinco carinhas ficam na mesma altura. */
+ .sono .carinhas button>span{min-height:2.6em}
+ .registro>details.bloco{grid-column:auto}
+ .registro>details.bloco:only-of-type{grid-column:1/-1}
 }
 
 @media(max-width:759px){
@@ -573,10 +604,6 @@ details.bloco summary>svg{color:var(--brand-text)}
  .pac:has(.marca-topo) .hello .av{top:-44px}
  .pac:has(.marca-topo) .hello .d,.pac:has(.marca-topo) .hello h2{padding-right:0}
  .proxima .t{border:0;background:none;padding:0;font-size:var(--t-bloco)}
- .registro .savebar{flex-wrap:nowrap}
- .registro .savebar>div{flex:1 1 0}
- .registro .savebar .primary{flex:none;padding:0 12px;font-size:var(--t-apoio)}
- .registro .savebar .primary svg{display:none}
 }
 
 /* ---------- Boas-vindas do paciente ---------- */
