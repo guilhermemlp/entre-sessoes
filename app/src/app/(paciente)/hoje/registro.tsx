@@ -152,6 +152,7 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const sono = valor(nucleo.sono);
+  const essenciaisRespondidos = [sono, valor(nucleo.acordou), valor(nucleo.humor), valor(nucleo.energia), valor(nucleo.ansiedade)].filter((v) => v != null).length;
   const perguntasExtras = juntarPerguntas(extras);
   const respondido = (j: PerguntaJunta) => j.ids.map((id) => atual?.v[id]).find((v) => v != null);
   const respondidas = perguntasExtras.filter((j) => respondido(j) != null).length;
@@ -208,15 +209,39 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
 
   return (
     <>
-      <div className="colunas tres">
-        <div className="coluna">
-          <div className="dia">
-            <h3 className="sr">Que dia você quer registrar?</h3>
+      <div className="hoje-registro">
+        <section className="card hoje-dia" aria-labelledby="hoje-dia-titulo">
+          <div className="hoje-dia-intro">
+            <div>
+              <p className="olho">Registro diário</p>
+              <h3 id="hoje-dia-titulo">Seu dia, no seu ritmo</h3>
+              <p className="hint">Escolha uma data e registre apenas o que fizer sentido para você.</p>
+            </div>
+            <div className="hoje-progresso">
+              <div className="hoje-progresso-legenda">
+                <span>Pontos principais registrados</span>
+                <strong>{essenciaisRespondidos} de 5</strong>
+              </div>
+              <div
+                className="hoje-progresso-trilho"
+                role="progressbar"
+                aria-label="Pontos principais registrados"
+                aria-valuemin={0}
+                aria-valuemax={5}
+                aria-valuenow={essenciaisRespondidos}
+                aria-valuetext={essenciaisRespondidos + " de 5 pontos principais"}
+              >
+                <span style={{ width: (essenciaisRespondidos / 5 * 100) + "%" }} />
+              </div>
+              <small>Você pode pular qualquer item.</small>
+            </div>
+          </div>
+
+          <div className="hoje-dia-navegacao">
             <div className="nav-dia" role="group" aria-label="Dia do registro">
               <button type="button" aria-label="Dia anterior" disabled={dia <= primeiro} onClick={() => irPara(somar(-1, dia))}>
                 ‹
               </button>
-              {/* O calendário é o do aparelho: o campo fica por cima do nome do dia. */}
               <label className="escolher-dia">
                 <b aria-hidden="true">{rotuloDoDia}</b>
                 <small aria-hidden="true">Escolher no calendário</small>
@@ -248,61 +273,76 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
                 Voltar para hoje
               </button>
             )}
-            <p className={`status${tem && !falhou ? " done" : ""}`}>
-              {falhou
-                ? desligado
-                  ? "Há respostas guardadas só neste aparelho, por enquanto."
-                  : "Ainda há respostas que não foram salvas."
-                : tem
-                  ? `Você já registrou ${nome}. Pode ajustar se quiser.`
-                  : dia < somar(-1, hoje)
-                    ? `Registrando ${nome}. Responda como você lembra daquele dia.`
-                    : "Leva uns 25 segundos. Pule o que quiser."}
-            </p>
           </div>
+          <p className={"status hoje-dia-status" + (tem && !falhou ? " done" : "")} role="status">
+            {falhou
+              ? desligado
+                ? "Há respostas guardadas só neste aparelho, por enquanto."
+                : "Ainda há respostas que não foram salvas."
+              : tem
+                ? "Você já registrou " + nome + ". Pode ajustar se quiser."
+                : dia < somar(-1, hoje)
+                  ? "Registrando " + nome + ". Responda como você lembra daquele dia."
+                  : "Responda só o que fizer sentido. Você pode voltar e completar depois."}
+          </p>
+        </section>
 
-          <div className="card">
-            <h3>Sono</h3>
+        <div className="hoje-grade">
+          <section className="card hoje-bloco hoje-sono" aria-labelledby="hoje-sono-titulo">
+            <div className="hoje-bloco-cabecalho">
+              <div>
+                <p className="olho">Corpo e rotina</p>
+                <h3 id="hoje-sono-titulo">Sono e descanso</h3>
+              </div>
+              <span className="hoje-indicador">{sono == null ? "Não registrado" : sono + " h"}</span>
+            </div>
             <div className="q">
-              <span>Horas de sono</span>
+              <span>Quantas horas você dormiu?</span>
             </div>
             <div className="step">
-              <button type="button" aria-label="Menos uma hora" onClick={() => tocar(nucleo.sono, sono == null ? 7 : Math.max(0, sono - 1))}>
+              <button type="button" aria-label="Menos uma hora de sono" onClick={() => tocar(nucleo.sono, sono == null ? 7 : Math.max(0, sono - 1))}>
                 −
               </button>
               <output aria-live="polite" className={sono == null ? "vazio" : undefined}>
-                {sono == null ? "Toque em − ou +" : `${sono} h`}
+                {sono == null ? "Ainda não registrado" : sono + " h"}
               </output>
-              <button type="button" aria-label="Mais uma hora" onClick={() => tocar(nucleo.sono, sono == null ? 7 : Math.min(14, sono + 1))}>
+              <button type="button" aria-label="Mais uma hora de sono" onClick={() => tocar(nucleo.sono, sono == null ? 7 : Math.min(14, sono + 1))}>
                 +
               </button>
             </div>
             <div className="q">
-              <span>Como acordou?</span>
+              <span>Como você acordou?</span>
+              <span className="val" aria-live="polite">{palavra(nucleo.acordou, valor(nucleo.acordou))}</span>
             </div>
-            <div className="seg chips tons" style={{ ["--n" as string]: 3 }} role="group" aria-label="Como acordou">
+            <div className="seg chips tons" style={{ ["--n" as string]: 3 }} role="group" aria-label="Como você acordou">
               {(nucleo.acordou.anchors ?? []).map((txt, i) => (
                 <button key={txt} type="button" aria-pressed={valor(nucleo.acordou) === i + 1} onClick={() => tocar(nucleo.acordou, i + 1)}>
                   {txt}
                 </button>
               ))}
             </div>
-          </div>
-        </div>
-        <div className="coluna">
-          <div className="card">
-            <h3>Como estou</h3>
-            {[nucleo.humor, nucleo.energia, nucleo.ansiedade].map((p) => escala(p))}
-          </div>
+          </section>
 
-          <details className="card dobra">
+          <section className="card hoje-bloco hoje-estado" aria-labelledby="hoje-estado-titulo">
+            <div className="hoje-bloco-cabecalho">
+              <div>
+                <p className="olho">Estado interno</p>
+                <h3 id="hoje-estado-titulo">Como você está?</h3>
+                <p className="hint">Marque sua percepção de hoje. Não existe resposta certa.</p>
+              </div>
+            </div>
+            {[nucleo.humor, nucleo.energia, nucleo.ansiedade].map((p) => escala(p))}
+          </section>
+
+          <details className="card dobra hoje-opcional">
             <summary>
               <div>
                 <h3>Medicação</h3>
-                <small>{palavra(nucleo.remedio, valor(nucleo.remedio)) || "Abrir registro opcional"}</small>
+                <small>{palavra(nucleo.remedio, valor(nucleo.remedio)) || "Registro opcional"}</small>
               </div>
             </summary>
-            <div className="seg chips" style={{ ["--n" as string]: 3, marginTop: 14 }} role="group" aria-label="Medicação">
+            <p className="hint hoje-detalhe-ajuda">Registre como foi hoje, sem precisar preencher nos dias em que não fizer sentido.</p>
+            <div className="seg chips" style={{ ["--n" as string]: 3, marginTop: 14 }} role="group" aria-label="Registro de medicação">
               {(nucleo.remedio.anchors ?? []).map((txt, i) => (
                 <button key={txt} type="button" aria-pressed={valor(nucleo.remedio) === i + 1} onClick={() => tocar(nucleo.remedio, i + 1)}>
                   {txt}
@@ -310,10 +350,9 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
               ))}
             </div>
           </details>
-        </div>
-        <div className="coluna">
+
           {perguntasExtras.length > 0 && (
-            <details className="card dobra">
+            <details className="card dobra hoje-opcional">
               <summary>
                 <div>
                   <h3>Perguntas adicionais</h3>
@@ -325,7 +364,7 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
                 </span>
               </summary>
               {[...blocos].map(([nomes, lista]) => (
-                <section key={nomes} aria-label={`Pedidas por ${nomes}`}>
+                <section key={nomes} aria-label={"Perguntas pedidas por " + nomes}>
                   <p className="hint quem-pediu">Pedidas por {nomes}</p>
                   {lista.map((j) =>
                     j.pergunta.tipo === "yes_no" ? simNao(j.pergunta, respondido(j), j.ids) : escala(j.pergunta, respondido(j), j.ids),
@@ -335,52 +374,60 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
             </details>
           )}
 
-          <div className="card escrita">
-            <h3>
-              <label htmlFor="evento">{dia === hoje ? "Como foi o seu dia?" : "Como foi esse dia?"}</label>
-            </h3>
-            <p className="hint">
-              Escreva do seu jeito, o quanto quiser. Dá para voltar e completar depois.
-              {quemVeFrase !== quemVe && (quemVeFrase ? ` Quem vê o que você escrever: ${quemVeFrase}.` : " Só você vê o que escrever aqui.")}
-            </p>
+          <section className="card escrita hoje-escrita" aria-labelledby="hoje-escrita-titulo">
+            <div className="hoje-bloco-cabecalho">
+              <div>
+                <p className="olho">Espaço livre</p>
+                <h3 id="hoje-escrita-titulo">
+                  <label htmlFor="evento">{dia === hoje ? "O que marcou o seu dia?" : "O que marcou esse dia?"}</label>
+                </h3>
+                <p className="hint">Um acontecimento, um pensamento, algo que você sentiu ou queira conversar depois.</p>
+              </div>
+            </div>
+            {quemVeFrase !== quemVe && (
+              <p className="hoje-privacidade-texto">
+                {quemVeFrase ? "Quem pode ver este texto: " + quemVeFrase + "." : "Este texto é privado e só você pode vê-lo."}
+              </p>
+            )}
             <textarea
               id="evento"
               maxLength={MAXIMO_DO_DIA}
-              placeholder="O que aconteceu, o que você sentiu, o que quer lembrar ou conversar…"
+              placeholder="Escreva livremente…"
               value={frase}
               onChange={(e) => {
                 const t = e.target.value;
                 setFrase(t);
-                rascunhos(dono).guardar(`frase:${dia}`, t);
+                rascunhos(dono).guardar("frase:" + dia, t);
                 clearTimeout(timer.current);
                 timer.current = setTimeout(() => gravarFrase(t), 1200);
               }}
               onBlur={() => gravarFrase(frase)}
             />
             {frase.length > MAXIMO_DO_DIA - 500 && <p className="hint">Restam {MAXIMO_DO_DIA - frase.length} caracteres.</p>}
-          </div>
+          </section>
 
-          <p className="quem-ve">
-            {quemVe ? (
-              <>
-                <span className="tag">Compartilhado</span> Quem vê este registro: <b>{quemVe}</b>.
-              </>
-            ) : (
-              <>
-                <span className="tag priv">Só você</span> Ninguém mais vê os números deste registro por enquanto.
-              </>
-            )}
-          </p>
-          <p className="help">
-            Precisa de ajuda agora? Ligue <b>188</b> (CVV, 24 h) ou <b>192</b> (SAMU). Este app não acompanha em tempo real.
-          </p>
+          <div className="hoje-informacoes">
+            <p className="quem-ve">
+              {quemVe ? (
+                <>
+                  <span className="tag">Compartilhado</span> Quem vê os números deste registro: <b>{quemVe}</b>.
+                </>
+              ) : (
+                <>
+                  <span className="tag priv">Só você</span> Ninguém mais vê os números deste registro.
+                </>
+              )}
+            </p>
+            <p className="help">
+              Precisa de ajuda agora? Ligue <b>188</b> (CVV, 24 h) ou <b>192</b> (SAMU). Este app não acompanha em tempo real.
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Sem internet não há menu embaixo. */}
       <div className="savebar" style={semInternet ? { bottom: 0 } : undefined}>
         <p
-          className={`status${situacao?.tipo === "salvo" ? " done" : falhou ? " err" : ""}`}
+          className={"status" + (situacao?.tipo === "salvo" ? " done" : falhou ? " err" : "")}
           role="status"
           style={{ minHeight: 24 }}
         >
