@@ -928,3 +928,75 @@ body{overflow-wrap:break-word}
   .hoje-sono .seg.tons button{min-height:58px}
   .hoje-estado .seg.barra button{min-height:50px}
 }
+
+
+/* Correção semântica: emoji para Como acordou; algarismos circulares para escalas. */
+.hoje-sono .seg.tons{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+  align-items:center;
+}
+.hoje-sono .seg.tons button{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:76px;
+  padding:8px;
+  border:1px solid transparent;
+  border-radius:var(--r-campo);
+  background:transparent!important;
+  color:var(--ink);
+  font-size:clamp(30px,3vw,40px);
+  line-height:1;
+}
+.hoje-sono .seg.tons button[aria-pressed=true]{
+  border:1px solid var(--brand);
+  border-radius:var(--r-campo);
+  background:var(--soft)!important;
+  box-shadow:none;
+}
+.hoje-estado .seg.barra{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:clamp(8px,1.2vw,16px);
+  width:100%;
+  background:transparent;
+}
+.hoje-estado .seg.barra button,
+.hoje-estado .seg.barra button.ate,
+.hoje-estado .seg.barra button[aria-pressed=true]{
+  display:grid;
+  place-items:center;
+  flex:1 1 0;
+  width:auto;
+  min-width:0;
+  max-width:68px;
+  aspect-ratio:1;
+  min-height:0;
+  padding:0;
+  border:1px solid var(--line);
+  border-radius:50%;
+  background:var(--panel);
+  color:var(--ink);
+  font-size:clamp(17px,1.6vw,21px);
+  font-weight:650;
+  box-shadow:none;
+}
+.hoje-estado .seg.barra button[aria-pressed=true]{
+  border:2px solid var(--brand);
+  background:var(--brand);
+  color:var(--brand-ink);
+}
+.hoje-estado .ends{margin-top:10px}
+@media(max-width:759px){
+  .hoje-sono .seg.tons button{min-height:68px}
+  .hoje-estado .seg.barra{justify-content:space-around;gap:8px}
+  .hoje-estado .seg.barra button,
+  .hoje-estado .seg.barra button.ate,
+  .hoje-estado .seg.barra button[aria-pressed=true]{
+    max-width:58px;
+    font-size:17px;
+  }
+}
