@@ -149,17 +149,18 @@ export async function criarContaProfissional(_: Estado, form: FormData): Promise
   const { data, error } = await supabase.auth.signUp({
     email: dados.data.email,
     password: dados.data.senha,
-    options: { data: { display_name: dados.data.nome } },
+    // O banco salva o registro junto com a conta, mesmo quando falta confirmar o e-mail.
+    options: {
+      data: {
+        display_name: dados.data.nome,
+        council: dados.data.conselho,
+        council_number: dados.data.numero,
+        council_state: dados.data.uf,
+      },
+    },
   });
   if (error) return { erro: mensagemDeErro(error.code), ...digitado };
   if (!data.session) return { aviso: "Conta criada. Confirme pelo e-mail que enviamos e depois entre." };
-
-  const { error: erroPapel } = await supabase.rpc("become_professional", {
-    p_council: dados.data.conselho,
-    p_number: dados.data.numero,
-    p_state: dados.data.uf,
-  });
-  if (erroPapel) return { erro: "Conta criada, mas não deu para salvar o registro profissional. Tente de novo.", ...digitado };
   redirect("/painel");
 }
 

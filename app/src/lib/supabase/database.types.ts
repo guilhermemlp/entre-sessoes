@@ -498,6 +498,9 @@ isOneToOne: false
 "request_session_change":
 { Args: { "p_kind": Database["public"]['Enums']["session_request_kind"],"p_link": string,"p_on"?: string,"p_time"?: string }; Returns: string
                            },
+"save_professional":
+{ Args: { "p_council": string,"p_number": string,"p_state": string,"p_uid": string }; Returns: undefined
+                           },
 "seed_default_questions":
 { Args: { "p_owner": string }; Returns: undefined
                            },
