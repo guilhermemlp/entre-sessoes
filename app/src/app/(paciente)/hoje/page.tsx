@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EsqueletoPaciente } from "@/components/esqueleto";
 import { Abas, Cabecalho, assuntosPendentes } from "@/components/paciente";
@@ -20,6 +21,7 @@ export default function HojePage() {
 
 async function Conteudo() {
   const dados = await carregarPaciente();
+  if (dados.novo) redirect("/boas-vindas");
   return (
     <>
       <section className="ptab">

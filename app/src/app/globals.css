@@ -405,3 +405,10 @@ button:disabled{opacity:.55;cursor:default}
  .colunas.tres>.coluna:last-child{grid-column:2;grid-row:1/span 2}
 }
 @media(min-width:1500px){.colunas.tres{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---------- Boas-vindas do paciente ---------- */
+.bv-titulo:focus{outline:none}
+.bv{display:grid;gap:12px;margin-top:12px}
+.bv-pe{display:flex;justify-content:space-between;margin-top:8px}
+.bv-pe .alink{background:none;border:0;min-height:44px;padding:0 4px;font-size:15px}
+.bv-pe .alink:only-child{margin:auto}

@@ -233,14 +233,14 @@ isOneToOne: true
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"display_name": string | null,"id": string,"reminder_time": string | null,"role": Database["public"]['Enums']["user_role"],"timezone": string,"updated_at": string
+                    "created_at": string,"display_name": string | null,"id": string,"onboarded_at": string | null,"reminder_time": string | null,"role": Database["public"]['Enums']["user_role"],"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name"?: string | null,"id": string,"reminder_time"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"timezone"?: string,"updated_at"?: string
+                    "created_at"?: string,"display_name"?: string | null,"id": string,"onboarded_at"?: string | null,"reminder_time"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string | null,"id"?: string,"reminder_time"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"timezone"?: string,"updated_at"?: string
+                    "created_at"?: string,"display_name"?: string | null,"id"?: string,"onboarded_at"?: string | null,"reminder_time"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     

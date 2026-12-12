@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EsqueletoPaciente } from "@/components/esqueleto";
+import { Lembrete } from "@/components/lembrete";
 import { Abas, assuntosPendentes } from "@/components/paciente";
 import { Acesso } from "@/components/sair";
 import { usuarioAtual } from "@/lib/auth/usuario";
+import { carregarLembrete } from "@/lib/dados/lembrete";
 import { carregarPaciente } from "@/lib/dados/paciente";
 import { carregarVinculos, type Vinculo } from "@/lib/dados/privacidade";
 import { fmt } from "@/lib/datas";
@@ -27,7 +29,7 @@ async function Conteudo() {
   const usuario = await usuarioAtual();
   if (usuario.papel === "professional") redirect("/painel/perfil");
 
-  const [dados, vinculos] = await Promise.all([carregarPaciente(), carregarVinculos()]);
+  const [dados, vinculos, lembrete] = await Promise.all([carregarPaciente(), carregarVinculos(), carregarLembrete()]);
   const ativos = vinculos.filter((v) => v.ativo);
   const encerrados = vinculos.filter((v) => !v.ativo);
   return (
@@ -56,6 +58,14 @@ async function Conteudo() {
           </div>
 
           <div className="coluna">
+            <div className="card">
+              <h3>Lembrete</h3>
+              <p className="hint">
+                Um evento diário na sua agenda. Para mudar ou parar, apague o evento antigo na própria agenda.
+              </p>
+              <Lembrete dados={lembrete} />
+            </div>
+
             <div className="card">
               <h3>Seus dados</h3>
               <p className="hint">O arquivo completo inclui todas as suas anotações, até as “só para mim”. Guarde em um lugar só seu.</p>

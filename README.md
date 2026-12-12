@@ -19,8 +19,9 @@ O Entre Sessões guarda isso no dia em que acontece. O paciente chega com os ass
 
 1. O profissional cria a conta e gera um link de convite, que pode enviar por WhatsApp ou e-mail. O link vale 14 dias e só pode ser usado uma vez.
 2. O paciente abre o link, cria a conta, vê o que será compartilhado e decide se aceita.
-3. O paciente registra seus dias, em cerca de 25 segundos cada, e anota o que quer conversar.
-4. O profissional abre o resumo antes da sessão.
+3. No primeiro acesso, três telas curtas de boas-vindas explicam o registro e a privacidade, e oferecem um lembrete diário.
+4. O paciente registra seus dias, em cerca de 25 segundos cada, e anota o que quer conversar.
+5. O profissional abre o resumo antes da sessão.
 
 ## O que já dá para fazer
 
@@ -29,6 +30,7 @@ O Entre Sessões guarda isso no dia em que acontece. O paciente chega com os ass
 - Registrar sono, como acordou, humor, energia, ansiedade, remédio e uma frase sobre o dia. Pode pular perguntas e preencher dias das últimas 4 semanas.
 - Responder às perguntas extras que o profissional escolheu.
 - Guardar anotações "para a sessão" ou "só para mim".
+- Criar um lembrete diário na própria agenda, no horário que escolher.
 - Ver as próximas sessões e pedir para remarcar ou cancelar. O horário só muda quando o profissional aceita.
 - Ver quem acessa seus registros, encerrar o compartilhamento, baixar os dados (planilha ou JSON) e excluir a conta.
 
@@ -40,6 +42,26 @@ O Entre Sessões guarda isso no dia em que acontece. O paciente chega com os ass
 - Organizar a agenda, com sessões avulsas ou que se repetem.
 
 Funciona no celular e no computador, com tema claro e escuro.
+
+## Boas-vindas e lembrete
+
+As boas-vindas aparecem uma única vez, no primeiro acesso do paciente, com ou sem convite. Dá para voltar e pular.
+
+1. **Um registro curto por dia.** O que é perguntado, quanto tempo leva, e que dá para pular perguntas e preencher dias anteriores.
+2. **O que é seu e o que é compartilhado.** Quem vê os registros, pelo nome do profissional quando já existe vínculo, e a diferença entre "para a sessão" e "só para mim".
+3. **Quer um lembrete?** Opcional. Também fica em Perfil, para criar depois ou mudar o horário.
+
+**Como o lembrete funciona.** O app não envia avisos. Ele prepara um evento que se repete todos os dias, e quem avisa é a agenda do paciente. Por isso, o lembrete é gratuito e não depende de servidor de notificações.
+
+| Opção | O que acontece |
+| --- | --- |
+| **Google Agenda** | Abre o Google Agenda com o evento preenchido, para a pessoa salvar. O aviso segue a configuração da agenda dela |
+| **iPhone ou outra agenda** | Gera um arquivo `.ics`, formato padrão de agendas como a da Apple e o Outlook, com aviso na hora marcada |
+
+- **O texto é discreto.** O evento se chama "Seu registro de hoje" e não cita terapia, saúde nem o nome do app, porque outras pessoas podem ver a tela ou a agenda.
+- **O Google recebe só o nome e o horário do evento**, e apenas se a pessoa escolher essa opção. Nenhum registro é enviado.
+- **O primeiro aviso** é no mesmo dia, se o horário ainda não passou. Senão, é no dia seguinte.
+- **Para mudar ou parar**, é preciso apagar o evento na própria agenda. O app não consegue alterar um evento que já foi adicionado.
 
 ## Privacidade
 
@@ -55,7 +77,7 @@ O Entre Sessões não diagnostica, não dispara alertas e não acompanha ningué
 
 ## O que falta
 
-- Boas-vindas e lembretes opcionais.
+- Notificações enviadas pelo próprio app, depois que ele for publicado. Hoje o lembrete usa a agenda do paciente.
 - Mensagens entre paciente e profissional.
 - Conferência do registro no conselho (CRP ou CRM). Hoje o número é informado no cadastro, mas não é verificado.
 - Exclusão de conta pelo próprio profissional.

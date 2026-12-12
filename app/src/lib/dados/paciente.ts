@@ -22,6 +22,8 @@ export type Nota = { id: string; date: DataISO; text: string; priv: boolean };
 
 export type DadosPaciente = {
   nome: string | null;
+  // Primeiro acesso: ainda não viu as boas-vindas.
+  novo: boolean;
   hoje: DataISO;
   hora: number;
   sessao: { data: DataISO | null; hora: string; ultima: DataISO | null } | null;
@@ -63,7 +65,7 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
   const uid = auth?.claims.sub;
   if (!uid) redirect("/entrar");
 
-  const { data: perfil } = await supabase.from("profiles").select("display_name, timezone").eq("id", uid).single();
+  const { data: perfil } = await supabase.from("profiles").select("display_name, timezone, onboarded_at").eq("id", uid).single();
   const timezone = perfil?.timezone ?? "America/Sao_Paulo";
   const agora = new Date();
   const hoje = hojeNoFuso(timezone, agora);
@@ -121,6 +123,7 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
 
   return {
     nome: perfil?.display_name ?? null,
+    novo: !!perfil && !perfil.onboarded_at,
     hoje,
     hora,
     sessao: vinculo ? { data: vinculo.next_session_on, hora: vinculo.next_session_time.slice(0, 5), ultima } : null,
