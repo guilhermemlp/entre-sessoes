@@ -219,8 +219,8 @@ function Detalhe({ d, lista, simNao }: { d: Dia; lista: Indicador[]; simNao: Ext
         )}
         {d.evento && (
           <div>
-            <dt>Algo marcou o dia</dt>
-            <dd>{d.evento}</dd>
+            <dt>Sobre o dia</dt>
+            <dd className="texto-livre">{d.evento}</dd>
           </div>
         )}
         {atrasado(d) && (

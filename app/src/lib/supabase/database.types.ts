@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "agenda_items": {
                   Row: {
-                    "at_time": string | null,"created_at": string,"details": string | null,"id": string,"on_date": string,"professional_id": string,"title": string,"updated_at": string
+                    "at_time": string | null,"created_at": string,"details": string | null,"id": string,"minutes": number,"on_date": string,"professional_id": string,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "at_time"?: string | null,"created_at"?: string,"details"?: string | null,"id"?: string,"on_date": string,"professional_id": string,"title": string,"updated_at"?: string
+                    "at_time"?: string | null,"created_at"?: string,"details"?: string | null,"id"?: string,"minutes"?: number,"on_date": string,"professional_id": string,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "at_time"?: string | null,"created_at"?: string,"details"?: string | null,"id"?: string,"on_date"?: string,"professional_id"?: string,"title"?: string,"updated_at"?: string
+                    "at_time"?: string | null,"created_at"?: string,"details"?: string | null,"id"?: string,"minutes"?: number,"on_date"?: string,"professional_id"?: string,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -75,16 +75,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"care_links": {
+                },"calendar_feeds": {
                   Row: {
-                    "confirmed_on": string | null,"confirmed_time": string | null,"consent_version": string,"consented_at": string,"created_at": string,"ended_at": string | null,"ended_by": string | null,"id": string,"next_session_on": string | null,"next_session_time": string,"patient_id": string,"patient_name": string,"professional_id": string | null,"professional_name": string | null,"regular_session_on": string | null,"regular_session_time": string | null,"session_every_days": number,"status": Database["public"]['Enums']["link_status"],"updated_at": string
+                    "created_at": string,"initials": boolean,"professional_id": string,"read_at": string | null,"token_hash": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "confirmed_on"?: string | null,"confirmed_time"?: string | null,"consent_version": string,"consented_at"?: string,"created_at"?: string,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"next_session_on"?: string | null,"next_session_time"?: string,"patient_id": string,"patient_name": string,"professional_id"?: string | null,"professional_name"?: string | null,"regular_session_on"?: string | null,"regular_session_time"?: string | null,"session_every_days"?: number,"status"?: Database["public"]['Enums']["link_status"],"updated_at"?: string
+                    "created_at"?: string,"initials"?: boolean,"professional_id": string,"read_at"?: string | null,"token_hash": string
                   }
                   Update: {
-                    "confirmed_on"?: string | null,"confirmed_time"?: string | null,"consent_version"?: string,"consented_at"?: string,"created_at"?: string,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"next_session_on"?: string | null,"next_session_time"?: string,"patient_id"?: string,"patient_name"?: string,"professional_id"?: string | null,"professional_name"?: string | null,"regular_session_on"?: string | null,"regular_session_time"?: string | null,"session_every_days"?: number,"status"?: Database["public"]['Enums']["link_status"],"updated_at"?: string
+                    "created_at"?: string,"initials"?: boolean,"professional_id"?: string,"read_at"?: string | null,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_feeds_professional_id_fkey"
+      columns: ["professional_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"care_links": {
+                  Row: {
+                    "confirmed_on": string | null,"confirmed_time": string | null,"consent_version": string,"consented_at": string,"created_at": string,"ended_at": string | null,"ended_by": string | null,"id": string,"next_is_extra": boolean,"next_session_on": string | null,"next_session_time": string,"patient_id": string,"patient_name": string,"professional_id": string | null,"professional_name": string | null,"regular_session_on": string | null,"regular_session_time": string | null,"session_every_days": number,"session_minutes": number,"status": Database["public"]['Enums']["link_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "confirmed_on"?: string | null,"confirmed_time"?: string | null,"consent_version": string,"consented_at"?: string,"created_at"?: string,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"next_is_extra"?: boolean,"next_session_on"?: string | null,"next_session_time"?: string,"patient_id": string,"patient_name": string,"professional_id"?: string | null,"professional_name"?: string | null,"regular_session_on"?: string | null,"regular_session_time"?: string | null,"session_every_days"?: number,"session_minutes"?: number,"status"?: Database["public"]['Enums']["link_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "confirmed_on"?: string | null,"confirmed_time"?: string | null,"consent_version"?: string,"consented_at"?: string,"created_at"?: string,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"next_is_extra"?: boolean,"next_session_on"?: string | null,"next_session_time"?: string,"patient_id"?: string,"patient_name"?: string,"professional_id"?: string | null,"professional_name"?: string | null,"regular_session_on"?: string | null,"regular_session_time"?: string | null,"session_every_days"?: number,"session_minutes"?: number,"status"?: Database["public"]['Enums']["link_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -309,6 +329,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"planned_sessions": {
+                  Row: {
+                    "at_time": string,"care_link_id": string,"created_at": string,"is_series": boolean,"on_date": string,"regular_on": string | null,"regular_time": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at_time": string,"care_link_id": string,"created_at"?: string,"is_series"?: boolean,"on_date": string,"regular_on"?: string | null,"regular_time"?: string | null
+                  }
+                  Update: {
+                    "at_time"?: string,"care_link_id"?: string,"created_at"?: string,"is_series"?: boolean,"on_date"?: string,"regular_on"?: string | null,"regular_time"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "planned_sessions_care_link_id_fkey"
+      columns: ["care_link_id"]
+isOneToOne: false
+      referencedRelation: "care_links"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"professional_profiles": {
                   Row: {
                     "council": string,"council_number": string,"council_state": string,"created_at": string,"id": string,"updated_at": string,"verified_at": string | null
@@ -484,11 +524,20 @@ isOneToOne: false
             "accept_invite":
 { Args: { "p_consent_version": string,"p_token": string }; Returns: string
                            },
+"add_session":
+{ Args: { "p_link": string,"p_on": string,"p_time": string }; Returns: undefined
+                           },
+"advance_next_session":
+{ Args: { "p_after": string,"p_link": string }; Returns: Json
+                           },
 "answer_session_request":
 { Args: { "p_accept": boolean,"p_request": string }; Returns: undefined
                            },
 "become_professional":
 { Args: { "p_council": string,"p_number": string,"p_state": string }; Returns: undefined
+                           },
+"calendar_feed":
+{ Args: { "p_token": string }; Returns: Json
                            },
 "can_read_messages":
 { Args: { "p_link": string }; Returns: boolean
@@ -501,6 +550,9 @@ isOneToOne: false
                            },
 "confirm_session":
 { Args: { "p_link": string,"p_on": string,"p_time": string }; Returns: undefined
+                           },
+"create_calendar_feed":
+{ Args: { "p_initials": boolean }; Returns: string
                            },
 "create_question":
 { Args: { "p_kind": Database["public"]['Enums']["variable_kind"],"p_label": string }; Returns: string
@@ -550,6 +602,9 @@ isOneToOne: false
 "record_session":
 { Args: { "p_link": string,"p_on": string,"p_outcome": Database["public"]['Enums']["session_outcome"],"p_time": string }; Returns: undefined
                            },
+"remove_session":
+{ Args: { "p_link": string,"p_on": string }; Returns: undefined
+                           },
 "rename_question":
 { Args: { "p_label": string,"p_var": string }; Returns: undefined
                            },
@@ -584,10 +639,13 @@ isOneToOne: false
 { Args: { "p_on": string,"p_recorded": string,"p_time": string,"p_tz": string }; Returns: string
                            },
 "set_next_session":
-{ Args: { "p_every": number,"p_link": string,"p_on": string,"p_time": string }; Returns: undefined
+{ Args: { "p_every": number,"p_link": string,"p_minutes"?: number,"p_on": string,"p_time": string }; Returns: undefined
                            },
 "set_share_grant":
 { Args: { "p_category": Database["public"]['Enums']["share_category"],"p_link": string,"p_on": boolean }; Returns: undefined
+                           },
+"settle_next_session":
+{ Args: { "p_link": string }; Returns: undefined
                            },
 "undo_session":
 { Args: { "p_link": string,"p_on": string }; Returns: undefined

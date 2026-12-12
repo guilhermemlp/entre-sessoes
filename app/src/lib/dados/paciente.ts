@@ -5,7 +5,7 @@ import { hojeNoFuso, somar, DIAS_PARA_TRAS, type DataISO } from "@/lib/datas";
 import type { Anotacao, VinculoDoPaciente } from "@/lib/assuntos";
 import { oQueVe } from "@/lib/permissoes";
 import { exigir } from "./exigir";
-import { ultimaFeita } from "@/lib/agenda";
+import { paraSerie, ultimaFeita, vigente } from "@/lib/agenda";
 import { textoDoAviso, type Aviso } from "@/lib/avisos";
 
 // Tudo o que o app do paciente mostra, lido com a sessão dele (RLS).
@@ -87,7 +87,7 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
   const [r1, r2, r3, r4, r5, r6, { data: novas }, { data: mudancas }] = await Promise.all([
     supabase
       .from("care_links")
-      .select("id, status, next_session_on, next_session_time, sessions(held_on, outcome, closed_at), link_questions(variable_definition_id, disabled_at), share_grants(category, revoked_at)")
+      .select("id, status, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, next_is_extra, planned_sessions(on_date, at_time, is_series, regular_on, regular_time), sessions(held_on, outcome, closed_at), link_questions(variable_definition_id, disabled_at), share_grants(category, revoked_at)")
       .eq("patient_id", uid)
       .order("created_at"),
     supabase.from("variable_definitions").select(SELECT_PERGUNTA).order("sort_order"),
@@ -121,15 +121,18 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
   const nucleo = Object.fromEntries(
     linhas.filter((v) => v.is_core).map((v) => [v.key, paraPergunta(v)]),
   ) as DadosPaciente["nucleo"];
-  const vinculos: VinculoDoPaciente[] = links.map((l) => ({
-    id: l.id,
-    profissional: nomes.get(l.id) ?? "Seu profissional",
-    ativo: l.status === "active",
-    data: l.next_session_on,
-    hora: l.next_session_time.slice(0, 5),
-    fechada: ultimaFeita(l.sessions)?.closed_at ?? null,
-    ve: oQueVe(l.share_grants),
-  }));
+  const vinculos: VinculoDoPaciente[] = links.map((l) => {
+    const proxima = vigente(paraSerie(l), hoje);
+    return {
+      id: l.id,
+      profissional: nomes.get(l.id) ?? "Seu profissional",
+      ativo: l.status === "active",
+      data: proxima?.data ?? null,
+      hora: proxima?.hora ?? "",
+      fechada: ultimaFeita(l.sessions)?.closed_at ?? null,
+      ve: oQueVe(l.share_grants),
+    };
+  });
   // Extras: as que cada profissional marcou para esta pessoa e que não foram removidas da lista dele.
   const extras = vinculos.flatMap((v, i) => {
     const ligadas = new Set(links[i].link_questions.filter((q) => !q.disabled_at).map((q) => q.variable_definition_id));

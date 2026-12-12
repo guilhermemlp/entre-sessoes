@@ -269,14 +269,17 @@ function Sessao({ s, hoje }: { s: SessaoDoPaciente; hoje: DataISO }) {
         </Link>
       )}
 
-      {s.previstas.length > 0 && (
+      {s.seguintes.length > 0 && (
         <div className="seguintes">
-          <p className="hint">Depois desta, previstas:</p>
+          <p className="hint">Depois desta:</p>
           <ul>
-            {s.previstas.map((p) => (
-              <li key={p.data}>{quando(p)}</li>
+            {s.seguintes.map((p) => (
+              <li key={p.data}>
+                {quando(p)} <span className="hint">{p.marcada ? "marcada" : "prevista"}</span>
+              </li>
             ))}
           </ul>
+          <p className="hint">Dá para confirmar ou pedir mudança quando ela for a próxima. Antes disso, combine por mensagem.</p>
         </div>
       )}
     </div>

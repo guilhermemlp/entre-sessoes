@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { avisar } from "@/components/avisos";
-import { horasDoDia, type Compromisso, type ItemDaAgenda } from "@/lib/agenda";
+import { duracoes, faixa, horasDoDia, MINUTOS_DO_COMPROMISSO, sobrepoe, terminaAs, type Compromisso, type ItemDaAgenda } from "@/lib/agenda";
 import { excluirCompromisso, salvarCompromisso } from "@/lib/dados/acoes-agenda";
-import { salvarSessao } from "@/lib/dados/acoes-profissional";
+import { marcarOutraSessao, salvarSessao } from "@/lib/dados/acoes-profissional";
 import { fmt, type DataISO } from "@/lib/datas";
 import { enviar } from "@/lib/envio";
 import { situacaoDaSessao } from "@/lib/pacientes";
@@ -13,11 +13,11 @@ import { situacaoDaSessao } from "@/lib/pacientes";
 type Sessao = ItemDaAgenda & { confirmada: boolean };
 // O que está no formulário: um item novo (sem id) ou um que está sendo editado.
 // slot: a linha onde o formulário novo abriu ("" = no alto). Não muda ao trocar o horário, para o campo não pular.
-type Rascunho = { id: string | null; slot: string; hora: string; titulo: string; anotacao: string };
+type Rascunho = { id: string | null; slot: string; hora: string; minutos: number; titulo: string; anotacao: string };
 
-const novo = (slot = ""): Rascunho => ({ id: null, slot, hora: slot, titulo: "", anotacao: "" });
+const novo = (slot = ""): Rascunho => ({ id: null, slot, hora: slot, minutos: MINUTOS_DO_COMPROMISSO, titulo: "", anotacao: "" });
 
-type Paciente = { linkId: string; nome: string; proxima: DataISO | null; hora: string; freq: number };
+type Paciente = { linkId: string; nome: string; proxima: DataISO | null; minutos: number };
 type Consulta = { slot: string; hora: string; linkId: string; freq: number };
 
 const REPETIR = [
@@ -36,21 +36,33 @@ export function DiaDaAgenda({ data, hoje, pacientes, sessoes, compromissos }: Pr
   const podeMarcar = data >= hoje && pacientes.length > 0;
   const [excluir, setExcluir] = useState<string | null>(null);
   const [erro, setErro] = useState("");
+  // O horário está ocupado: o próximo envio marca mesmo assim. Mudar qualquer campo desfaz.
+  const [ocupado, setOcupado] = useState(false);
   const [pendente, iniciar] = useTransition();
 
-  const abrirConsulta = (slot = "") => {
-    setConsulta({ slot, hora: slot, linkId: "", freq: 0 });
-    setForm(null);
-    setExcluir(null);
+  const mudarConsulta = (c: Consulta | null) => {
+    setConsulta(c);
+    setOcupado(false);
     setErro("");
   };
 
-  const marcarConsulta = (c: Consulta, nome: string) =>
+  const abrirConsulta = (slot = "") => {
+    mudarConsulta({ slot, hora: slot, linkId: "", freq: 0 });
+    setForm(null);
+    setExcluir(null);
+  };
+
+  const marcarConsulta = (c: Consulta, p: Paciente) =>
     iniciar(async () => {
-      const resposta = await enviar(() => salvarSessao(c.linkId, data, c.hora, c.freq));
-      if (!resposta.ok) return setErro(resposta.erro);
-      avisar(`Consulta com ${nome} marcada: ${fmt(data)} às ${c.hora}.`);
-      setConsulta(null);
+      const resposta = await enviar(() =>
+        p.proxima ? marcarOutraSessao(c.linkId, data, c.hora, ocupado) : salvarSessao(c.linkId, data, c.hora, c.freq, p.minutos, ocupado),
+      );
+      if (!resposta.ok) {
+        setOcupado(!!resposta.conflito);
+        return setErro(resposta.erro);
+      }
+      avisar(`Consulta com ${p.nome} marcada: ${fmt(data)} às ${c.hora}.`);
+      mudarConsulta(null);
     });
 
   const abrir = (r: Rascunho) => {
@@ -62,7 +74,7 @@ export function DiaDaAgenda({ data, hoje, pacientes, sessoes, compromissos }: Pr
 
   const salvar = (r: Rascunho) =>
     iniciar(async () => {
-      const resposta = await enviar(() => salvarCompromisso(r.id, data, r.hora, r.titulo, r.anotacao));
+      const resposta = await enviar(() => salvarCompromisso(r.id, data, r.hora, r.minutos, r.titulo, r.anotacao));
       if (!resposta.ok) return setErro(resposta.erro);
       avisar(r.id ? "Alteração salva." : "Adicionado à agenda.");
       setForm(null);
@@ -75,6 +87,15 @@ export function DiaDaAgenda({ data, hoje, pacientes, sessoes, compromissos }: Pr
       avisar("Excluído da agenda.");
       setExcluir(null);
     });
+
+  // O que já está neste dia e bate com o horário do compromisso. Só informa: sobrepor pode ser de propósito.
+  const juntoCom = (r: Rascunho) =>
+    !r.hora
+      ? []
+      : [
+          ...sessoes.filter((s) => s.tipo !== "cancelada" && s.hora && sobrepoe(r, { hora: s.hora, minutos: s.minutos })).map((s) => s.nome),
+          ...compromissos.filter((c) => c.id !== r.id && c.hora && sobrepoe(r, { hora: c.hora, minutos: c.minutos })).map((c) => c.titulo),
+        ];
 
   const formulario = (r: Rascunho) => (
     <form
@@ -93,6 +114,23 @@ export function DiaDaAgenda({ data, hoje, pacientes, sessoes, compromissos }: Pr
         <span>Horário (opcional)</span>
         <input type="time" step={300} value={r.hora} onChange={(e) => setForm({ ...r, hora: e.target.value })} />
       </label>
+      {r.hora && (
+        <label className="campo">
+          <span>Duração</span>
+          <select value={r.minutos} onChange={(e) => setForm({ ...r, minutos: Number(e.target.value) })}>
+            {duracoes(r.minutos).map((m) => (
+              <option key={m} value={m}>
+                {m} min, até {terminaAs({ hora: r.hora, minutos: m })}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {juntoCom(r).length > 0 && (
+        <p className="troca" role="status">
+          Neste horário você já tem: {juntoCom(r).join(", ")}.
+        </p>
+      )}
       <label className="campo">
         <span>Anotação (opcional)</span>
         <textarea maxLength={2000} value={r.anotacao} onChange={(e) => setForm({ ...r, anotacao: e.target.value })} />
@@ -114,21 +152,13 @@ export function DiaDaAgenda({ data, hoje, pacientes, sessoes, compromissos }: Pr
 
   const formularioDeConsulta = (c: Consulta) => {
     const quem = pacientes.find((p) => p.linkId === c.linkId);
-    // Cada paciente tem uma próxima sessão: marcar outra substitui. Dito antes de confirmar.
-    const outra = quem?.proxima && quem.proxima >= hoje && (quem.proxima !== data || quem.hora !== c.hora) ? quem : null;
-    const noHorario = c.hora
-      ? [
-          ...sessoes.filter((s) => s.linkId !== c.linkId && s.tipo !== "cancelada" && s.hora?.slice(0, 2) === c.hora.slice(0, 2)).map((s) => s.nome),
-          ...compromissos.filter((x) => x.hora?.slice(0, 2) === c.hora.slice(0, 2)).map((x) => x.titulo),
-        ]
-      : [];
     return (
       <form
         className="confirma"
         aria-label="Marcar consulta"
         onSubmit={(e) => {
           e.preventDefault();
-          if (quem) marcarConsulta(c, quem.nome);
+          if (quem) marcarConsulta(c, quem);
         }}
       >
         <label className="campo">
@@ -137,10 +167,7 @@ export function DiaDaAgenda({ data, hoje, pacientes, sessoes, compromissos }: Pr
             required
             autoFocus
             value={c.linkId}
-            onChange={(e) => {
-              const p = pacientes.find((x) => x.linkId === e.target.value);
-              setConsulta({ ...c, linkId: e.target.value, freq: p?.freq ?? 0 });
-            }}
+            onChange={(e) => mudarConsulta({ ...c, linkId: e.target.value })}
           >
             <option value="">Escolha o paciente</option>
             {pacientes.map((p) => (
@@ -152,32 +179,33 @@ export function DiaDaAgenda({ data, hoje, pacientes, sessoes, compromissos }: Pr
         </label>
         <label className="campo">
           <span>Horário</span>
-          <input type="time" required step={300} value={c.hora} onChange={(e) => setConsulta({ ...c, hora: e.target.value })} />
+          <input type="time" required step={300} value={c.hora} onChange={(e) => mudarConsulta({ ...c, hora: e.target.value })} />
         </label>
-        <label className="campo">
-          <span>Repetir</span>
-          <select value={c.freq} onChange={(e) => setConsulta({ ...c, freq: Number(e.target.value) })}>
-            {REPETIR.map(([v, rotulo]) => (
-              <option key={v} value={v}>
-                {rotulo}
-              </option>
-            ))}
-          </select>
-        </label>
-        {outra && (
-          <p className="troca" role="status">
-            {outra.nome} já tem consulta em {fmt(outra.proxima!)} às {outra.hora}. Marcar aqui <b>substitui</b> essa data
-            {c.freq ? ", e este passa a ser o dia habitual" : ""}.
+        {quem?.proxima ? (
+          <p className="hint">
+            {quem.nome} já tem sessão em {fmt(quem.proxima)}. Esta é mais uma, e a outra continua. Para mudar a data dela, abra Sessões na ficha.
           </p>
+        ) : (
+          <label className="campo">
+            <span>Repetir</span>
+            <select value={c.freq} onChange={(e) => mudarConsulta({ ...c, freq: Number(e.target.value) })}>
+              {REPETIR.map(([v, rotulo]) => (
+                <option key={v} value={v}>
+                  {rotulo}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
-        {noHorario.length > 0 && <p className="troca">Neste horário você já tem: {noHorario.join(", ")}.</p>}
-        <p className="hint">{quem ? quem.nome : "O paciente"} vê a data e o horário no app.</p>
+        <p className="hint">
+          {quem ? `${quem.minutos} minutos${c.hora ? `, até ${terminaAs({ hora: c.hora, minutos: quem.minutos })}` : ""}. ${quem.nome}` : "O paciente"} vê a data e o horário no app.
+        </p>
         <div className="acts">
-          <button type="button" className="ghost" disabled={pendente} onClick={() => setConsulta(null)}>
+          <button type="button" className="ghost" disabled={pendente} onClick={() => mudarConsulta(null)}>
             Cancelar
           </button>
           <button className="primary sm" disabled={pendente}>
-            {pendente ? "Marcando…" : outra ? "Substituir e marcar" : "Marcar consulta"}
+            {pendente ? "Marcando…" : ocupado ? "Marcar mesmo assim" : "Marcar consulta"}
           </button>
         </div>
         <p role="status" className="err">
@@ -194,7 +222,7 @@ export function DiaDaAgenda({ data, hoje, pacientes, sessoes, compromissos }: Pr
       <article key={c.id} className="item-dia proprio">
         <div>
           <b>{c.titulo}</b>
-          <span>{c.hora ? `Compromisso às ${c.hora}` : "Nota do dia"}</span>
+          <span>{c.hora ? `Compromisso · ${faixa({ hora: c.hora, minutos: c.minutos })}` : "Nota do dia"}</span>
           {c.anotacao && <p>{c.anotacao}</p>}
         </div>
         {excluir === c.id ? (
@@ -240,7 +268,7 @@ export function DiaDaAgenda({ data, hoje, pacientes, sessoes, compromissos }: Pr
         <b>{s.nome}</b>
         <span>
           {situacaoDaSessao(s.tipo, false, s.confirmada)}
-          {s.hora && ` · ${s.hora}`}
+          {s.hora && ` · ${faixa({ hora: s.hora, minutos: s.minutos })}`}
         </span>
       </div>
       <Link href={`/painel/pacientes/${s.linkId}/sessoes`} className="alink" aria-label={`Abrir sessões de ${s.nome}`}>
@@ -292,7 +320,13 @@ export function DiaDaAgenda({ data, hoje, pacientes, sessoes, compromissos }: Pr
             const nestaHora = (x: { hora: string | null }) => x.hora?.slice(0, 2) === h.slice(0, 2);
             const s = sessoes.filter(nestaHora);
             const c = compromissos.filter(nestaHora);
-            const livre = !s.some((x) => x.tipo !== "cancelada") && !c.length;
+            // O que começou antes e ainda ocupa esta hora.
+            const ainda = [...sessoes.filter((x) => x.tipo !== "cancelada"), ...compromissos].flatMap((x) =>
+              x.hora && !nestaHora(x) && x.hora < h && sobrepoe({ hora: x.hora, minutos: x.minutos }, { hora: h, minutos: 60 })
+                ? [terminaAs({ hora: x.hora, minutos: x.minutos })]
+                : [],
+            );
+            const livre = !s.some((x) => x.tipo !== "cancelada") && !c.length && !ainda.length;
             return (
               <li key={h} className={livre ? "livre" : undefined}>
                 <b className="hora">{h}</b>
@@ -306,6 +340,7 @@ export function DiaDaAgenda({ data, hoje, pacientes, sessoes, compromissos }: Pr
                   ) : (
                     <div className="opcoes">
                       {livre && <span>Livre</span>}
+                      {ainda.length > 0 && <span>Ocupado até {ainda.sort().at(-1)}</span>}
                       {podeMarcar && (
                         <button
                           type="button"

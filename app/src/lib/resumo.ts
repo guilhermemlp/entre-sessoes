@@ -159,6 +159,6 @@ export function resumoEmTexto(nome: string, quando: string, ultimaSessao: DataIS
       }`,
     ),
   );
-  L.push("", "O que marcou os dias:", ...(r.events.length ? r.events.map((e) => `- ${fmt(e.date)}: ${e.text}`) : ["- nada registrado"]));
+  L.push("", "O que escreveu sobre os dias:", ...(r.events.length ? r.events.map((e) => `- ${fmt(e.date)}: ${e.text}`) : ["- nada registrado"]));
   return L.join("\n");
 }

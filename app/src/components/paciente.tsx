@@ -7,14 +7,19 @@ import { cap, dataLonga, fmt } from "@/lib/datas";
 // Peças do app do paciente: o topo de Hoje e as abas.
 
 export function Cabecalho({ dados }: { dados: DadosPaciente }) {
-  const { hoje, vinculos } = dados;
+  const { hoje, hora, nome, vinculos } = dados;
+  const saudacao = hora >= 5 && hora < 12 ? "Bom dia" : hora >= 12 && hora < 18 ? "Boa tarde" : "Boa noite";
+  const primeiroNome = nome?.trim().split(/\s+/)[0];
   const proxima = proximaSessao(vinculos, hoje);
   return (
     <>
       <div className="hello">
         <p className="d">{cap(dataLonga(hoje))}</p>
-        <h2>Como você está hoje?</h2>
-        <p className="hint">Um registro breve, no seu ritmo.</p>
+        <h2>
+          {saudacao}
+          {primeiroNome ? `, ${primeiroNome}` : ""}
+        </h2>
+        <p className="hint">Como você está? Conte no seu ritmo.</p>
       </div>
       <Link href="/agenda" className="proxima">
         <span>

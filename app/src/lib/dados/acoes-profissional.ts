@@ -6,10 +6,12 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import type { Situacao } from "@/lib/agenda";
 import { hojeNoFuso } from "@/lib/datas";
+import { conferirHorario } from "./agenda";
 
 // Ações do painel: convite, perguntas extras e sessões. Todas passam pela RLS do profissional.
 
-type Resultado = { ok: true; msg?: string; token?: string } | { ok: false; erro: string };
+// conflito: o horário já está ocupado, e `erro` diz por quem. Dá para marcar mesmo assim.
+type Resultado = { ok: true; msg?: string; token?: string } | { ok: false; erro: string; conflito?: true };
 
 const ERRO = "Não deu certo. Tente de novo em instantes.";
 const UUID = /^[0-9a-f-]{36}$/;
@@ -22,6 +24,16 @@ async function ctx() {
     ? await supabase.from("profiles").select("timezone").eq("id", uid).single()
     : { data: null };
   return { supabase, uid, hoje: hojeNoFuso(perfil?.timezone ?? "America/Sao_Paulo") };
+}
+
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
+const HORA = /^\d{2}:\d{2}$/;
+const MESMO_DIA = "Este paciente já tem uma sessão neste dia, marcada ou prevista pela repetição.";
+const minutosValidos = (m: number) => Number.isInteger(m) && m >= 5 && m <= 480;
+
+async function ocupado(linkId: string | null, data: string, hora: string, freq: number, minutos?: number): Promise<Resultado | null> {
+  const erro = await conferirHorario(linkId, data, hora, freq, minutos);
+  return erro ? { ok: false, erro, conflito: true } : null;
 }
 
 const atualizar = (linkId?: string) => {
@@ -41,7 +53,7 @@ export async function removerPaciente(linkId: string): Promise<Resultado> {
 }
 
 // R3: convidar paciente.
-export async function criarConvite(nome: string, proxima: string, hora: string, freq: number, perguntas: string[]): Promise<Resultado> {
+export async function criarConvite(nome: string, proxima: string, hora: string, freq: number, perguntas: string[], mesmoAssim = false): Promise<Resultado> {
   const { supabase, uid, hoje } = await ctx();
   const dados = z
     .object({
@@ -54,6 +66,8 @@ export async function criarConvite(nome: string, proxima: string, hora: string, 
   if (!uid || !dados.success) return { ok: false, erro: dados.error?.issues[0]?.message ?? ERRO };
   if (dados.data.proxima && dados.data.proxima < hoje) return { ok: false, erro: "Escolha hoje ou uma data futura." };
   if (dados.data.proxima && !/^\d{2}:\d{2}$/.test(hora)) return { ok: false, erro: "Escolha o horário da sessão." };
+  const conflito = dados.data.proxima && !mesmoAssim ? await ocupado(null, dados.data.proxima, hora, dados.data.freq) : null;
+  if (conflito) return conflito;
   const { data, error } = await supabase
     .from("invites")
     .insert({
@@ -139,17 +153,51 @@ export async function restaurarPergunta(linkId: string, perguntaId: string): Pro
   return marcarPergunta(linkId, perguntaId, true);
 }
 
-// R7: próxima sessão (data, horário, repetição). O banco avisa o paciente quando a data ou o horário muda.
-export async function salvarSessao(linkId: string, data: string, hora: string, freq: number): Promise<Resultado> {
+// R7: próxima sessão (data, horário, repetição, duração). O banco avisa o paciente quando a data ou o horário muda.
+export async function salvarSessao(linkId: string, data: string, hora: string, freq: number, minutos: number, mesmoAssim = false): Promise<Resultado> {
   const { supabase, hoje } = await ctx();
   if (!UUID.test(linkId)) return { ok: false, erro: ERRO };
-  if (!data) return { ok: false, erro: "Escolha uma data." };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { ok: false, erro: "Escolha uma data." };
+  if (!DIA.test(data)) return { ok: false, erro: "Escolha uma data." };
   if (data < hoje) return { ok: false, erro: "Escolha hoje ou uma data futura." };
-  if (!/^\d{2}:\d{2}$/.test(hora)) return { ok: false, erro: "Escolha um horário." };
-  if (![0, 7, 14].includes(freq)) return { ok: false, erro: ERRO };
-  const { error } = await supabase.rpc("set_next_session", { p_link: linkId, p_on: data, p_time: hora, p_every: freq });
-  if (error) return { ok: false, erro: ERRO };
+  if (!HORA.test(hora)) return { ok: false, erro: "Escolha um horário." };
+  if (![0, 7, 14].includes(freq) || !minutosValidos(minutos)) return { ok: false, erro: ERRO };
+  const conflito = mesmoAssim ? null : await ocupado(linkId, data, hora, freq, minutos);
+  if (conflito) return conflito;
+  const { error } = await supabase.rpc("set_next_session", { p_link: linkId, p_on: data, p_time: hora, p_every: freq, p_minutes: minutos });
+  if (error) return { ok: false, erro: error.code === "22000" ? MESMO_DIA : ERRO };
+  atualizar(linkId);
+  return { ok: true };
+}
+
+// Mais uma sessão, sem mexer nas que já estão marcadas.
+export async function marcarOutraSessao(linkId: string, data: string, hora: string, mesmoAssim = false): Promise<Resultado> {
+  const { supabase, hoje } = await ctx();
+  if (!UUID.test(linkId)) return { ok: false, erro: ERRO };
+  if (!DIA.test(data)) return { ok: false, erro: "Escolha uma data." };
+  if (data < hoje) return { ok: false, erro: "Escolha hoje ou uma data futura." };
+  if (!HORA.test(hora)) return { ok: false, erro: "Escolha um horário." };
+  const conflito = mesmoAssim ? null : await ocupado(linkId, data, hora, 0);
+  if (conflito) return conflito;
+  const { error } = await supabase.rpc("add_session", { p_link: linkId, p_on: data, p_time: hora });
+  if (error) {
+    const porCodigo: Record<string, string> = {
+      "22000": MESMO_DIA,
+      "22023": "Escolha uma data de hoje até daqui a um ano.",
+      "55000": "Há um pedido deste paciente sobre a próxima sessão. Responda o pedido antes de marcar uma data antes dela.",
+      "54000": "Este paciente já tem sessões demais marcadas.",
+    };
+    return { ok: false, erro: porCodigo[error.code] ?? ERRO };
+  }
+  atualizar(linkId);
+  return { ok: true };
+}
+
+// Desmarca uma das outras. A próxima se desmarca por desmarcarSessao.
+export async function desmarcarOutraSessao(linkId: string, data: string): Promise<Resultado> {
+  const { supabase } = await ctx();
+  if (!UUID.test(linkId) || !DIA.test(data)) return { ok: false, erro: ERRO };
+  const { error } = await supabase.rpc("remove_session", { p_link: linkId, p_on: data });
+  if (error) return { ok: false, erro: error.code === "22023" ? "Esta sessão já não está marcada. Atualize a página." : ERRO };
   atualizar(linkId);
   return { ok: true };
 }

@@ -24,7 +24,7 @@ export async function pedirRemarcacao(linkId: string, data: string, hora: string
   const supabase = await createClient();
   const { error } = await supabase.rpc("request_session_change", { p_link: linkId, p_kind: "reschedule", p_on: data, p_time: hora });
   if (!error) return { ok: true };
-  return falha(error.code, { "22023": "Escolha uma data a partir de hoje, até 6 meses, diferente da atual.", "23505": REPETIDO }, ENVIO);
+  return falha(error.code, { "22000": "Você já tem uma sessão nesse dia. Escolha outro.", "22023": "Escolha uma data a partir de hoje, até 6 meses, diferente da atual.", "23505": REPETIDO }, ENVIO);
 }
 
 // Presença confirmada para a data e o horário que a pessoa está vendo.
@@ -70,23 +70,25 @@ export async function responderPedido(id: string, aceitar: boolean): Promise<Res
   const { error } = await supabase.rpc("answer_session_request", { p_request: id, p_accept: aceitar });
   if (error) {
     const mudou = "Este pedido mudou ou foi retirado. Atualize a página.";
-    return falha(error.code, { "22023": mudou, "42501": mudou }, padrao);
+    const mesmoDia = "Este paciente já tem outra sessão no dia proposto. Recuse e combine outra data.";
+    return falha(error.code, { "22023": mudou, "42501": mudou, "22000": mesmoDia }, padrao);
   }
   revalidatePath("/painel", "layout");
   return { ok: true };
 }
 
 // Compromissos e notas da agenda do profissional. A RLS só deixa mexer nos próprios.
-export async function salvarCompromisso(id: string | null, data: string, hora: string, titulo: string, anotacao: string): Promise<Resultado> {
+export async function salvarCompromisso(id: string | null, data: string, hora: string, minutos: number, titulo: string, anotacao: string): Promise<Resultado> {
   const padrao = "Não salvou. Tente de novo.";
   const nome = titulo.trim().slice(0, 120);
   if (!nome) return { ok: false, erro: "Escreva o que é." };
-  if (!DATA.test(data) || (hora && !HORA.test(hora)) || (id && !UUID.test(id))) return { ok: false, erro: padrao };
+  if (!DATA.test(data) || (hora && !HORA.test(hora)) || (id && !UUID.test(id)) || !Number.isInteger(minutos) || minutos < 5 || minutos > 720)
+    return { ok: false, erro: padrao };
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   const uid = auth?.claims.sub;
   if (!uid) return { ok: false, erro: padrao };
-  const campos = { on_date: data, at_time: hora || null, title: nome, details: anotacao.trim().slice(0, 2000) || null };
+  const campos = { on_date: data, at_time: hora || null, minutes: minutos, title: nome, details: anotacao.trim().slice(0, 2000) || null };
   const { data: linhas, error } = id
     ? await supabase.from("agenda_items").update(campos).eq("id", id).select("id")
     : await supabase.from("agenda_items").insert({ ...campos, professional_id: uid }).select("id");

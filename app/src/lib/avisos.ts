@@ -30,6 +30,9 @@ export function textoDoAviso({ kind, data }: Pick<LinhaDeAviso, "kind" | "data">
     return de && `${profissional} desmarcou a sessão de ${de}.`;
   }
 
+  if (kind === "session_added") return para && `${profissional} marcou mais uma sessão: ${para}.`;
+  if (kind === "session_removed") return de && `${profissional} desmarcou a sessão de ${de}.`;
+
   if (kind === "request_answered") {
     if (d.request === "reschedule" && d.accepted) return para && `${profissional} aceitou seu pedido. A sessão agora é ${para}.`;
     if (d.request === "cancel" && d.accepted) return de && `${profissional} aceitou seu pedido. A sessão de ${de} foi cancelada.`;

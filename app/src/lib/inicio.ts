@@ -1,17 +1,19 @@
-import { previstas, type Serie } from "./agenda";
+import { previstas, type ItemDaAgenda, type Serie } from "./agenda";
 import { paraAProxima } from "./assuntos";
 import { dias, somar, type DataISO } from "./datas";
 
 // Contas do início do painel. Só fatos sobre agenda e registros: nenhuma leitura clínica.
 
 export type Vinculo = { linkId: string; nome: string; serie: Serie; feitas: DataISO[] };
-export type ItemDoDia = { linkId: string; nome: string; hora: string | null; tipo: "marcada" | "prevista" | "feita" };
+export type ItemDoDia = { linkId: string; nome: string; hora: string | null; tipo: Extract<ItemDaAgenda["tipo"], "marcada" | "futura" | "prevista" | "feita"> };
 
-// Primeira sessão de hoje em diante. Uma sessão passada em aberto não conta: vale a próxima da repetição.
+// Primeira sessão de hoje em diante. Uma sessão passada em aberto não conta: vale a seguinte, marcada ou prevista.
 function aSeguir({ serie: s }: Vinculo, hoje: DataISO) {
   if (!s.proxima) return null;
   if (s.proxima >= hoje) return { data: s.proxima, hora: s.hora, tipo: "marcada" as const };
+  const m = s.marcadas?.find((x) => x.data >= hoje);
   const p = previstas(s, somar(s.freq, hoje)).find((x) => x.data >= hoje);
+  if (m && (!p || m.data < p.data)) return { data: m.data, hora: m.hora, tipo: "futura" as const };
   return p ? { ...p, tipo: "prevista" as const } : null;
 }
 

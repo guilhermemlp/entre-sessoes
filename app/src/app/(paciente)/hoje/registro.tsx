@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { salvarFrase, salvarValor } from "@/lib/dados/acoes-paciente";
 import type { DadosPaciente, DiaRegistrado, Pergunta } from "@/lib/dados/paciente";
-import { cap, dias, fmt, somar, DIAS_PARA_TRAS, type DataISO } from "@/lib/datas";
+import { cap, dias, dm, fmt, somar, DIAS_PARA_TRAS, type DataISO } from "@/lib/datas";
 import { juntarNomes } from "@/lib/assuntos";
 import { juntarPerguntas, type PerguntaJunta } from "@/lib/perguntas";
 import { rascunhos, type Resposta } from "@/lib/rascunho";
@@ -11,6 +11,8 @@ import { guardarCopia } from "@/lib/copia";
 import { criarSalvamento, type Situacao } from "@/lib/salvamento";
 
 // O registro do dia, com salvamento a cada toque. O que é opcional fica recolhido.
+
+const MAXIMO_DO_DIA = 5000;
 
 const ehPersonalizada = (p: Pergunta) => /^c[0-9a-f]{32}$/.test(p.key);
 
@@ -28,7 +30,6 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
   const quemVe = nomesQueVeem("registros");
   const quemVeFrase = nomesQueVeem("frase");
   const [dia, setDia] = useState<DataISO>(hoje);
-  const [outro, setOutro] = useState(false);
   const [registros, setRegistros] = useState<Record<DataISO, DiaRegistrado>>(dados.registros);
   const [frase, setFrase] = useState(dados.registros[hoje]?.frase ?? "");
   const [situacao, setSituacao] = useState<(Situacao & { hora?: string }) | null>(null);
@@ -140,10 +141,9 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
   }
 
   // Ao trocar de dia, grava a frase pendente do dia anterior e carrega a do novo.
-  function irPara(d: DataISO, ehOutro: boolean) {
+  function irPara(d: DataISO) {
     gravarFrase(frase, dia);
     setDia(d);
-    setOutro(ehOutro);
     setFrase(registros[d]?.frase ?? "");
     // Uma resposta que falhou continua avisada, mesmo em outro dia.
     if (!salvamento.pendente()) setSituacao(null);
@@ -161,7 +161,8 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
     const nomes = juntarNomes(j.de);
     blocos.set(nomes, [...(blocos.get(nomes) ?? []), j]);
   }
-  const faltam = Array.from({ length: 14 }, (_, i) => somar(-2 - i, hoje)).filter((d) => !registros[d]);
+  const primeiro = somar(-DIAS_PARA_TRAS, hoje);
+  const rotuloDoDia = dia === hoje ? `Hoje, ${dm(dia)}` : dia === somar(-1, hoje) ? `Ontem, ${dm(dia)}` : cap(fmt(dia));
 
   const escala = (p: Pergunta, marcado = valor(p), ids?: string[]) => (
     <div key={p.id}>
@@ -211,50 +212,41 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
         <div className="coluna">
           <div className="dia">
             <h3 className="sr">Que dia você quer registrar?</h3>
-            <div className="pill" role="group" aria-label="Dia do registro">
-              <button type="button" aria-pressed={!outro && dia === hoje} onClick={() => irPara(hoje, false)}>
-                Hoje
+            <div className="nav-dia" role="group" aria-label="Dia do registro">
+              <button type="button" aria-label="Dia anterior" disabled={dia <= primeiro} onClick={() => irPara(somar(-1, dia))}>
+                ‹
               </button>
-              <button type="button" aria-pressed={!outro && dia === somar(-1, hoje)} onClick={() => irPara(somar(-1, hoje), false)}>
-                Ontem
-              </button>
-              <button type="button" aria-pressed={outro} onClick={() => irPara(faltam[0] ?? somar(-2, hoje), true)}>
-                Outro dia
-              </button>
-            </div>
-            {outro && (
-              <div className="other">
-                <label className="hint" htmlFor="otherDate">
-                  Qual dia? Até 4 semanas atrás.
-                </label>
+              {/* O calendário é o do aparelho: o campo fica por cima do nome do dia. */}
+              <label className="escolher-dia">
+                <b aria-hidden="true">{rotuloDoDia}</b>
+                <small aria-hidden="true">Escolher no calendário</small>
                 <input
                   type="date"
-                  id="otherDate"
+                  aria-label="Escolher o dia no calendário"
                   value={dia}
+                  min={primeiro}
                   max={hoje}
-                  min={somar(-DIAS_PARA_TRAS, hoje)}
+                  onClick={(e) => {
+                    try {
+                      e.currentTarget.showPicker();
+                    } catch {
+                      // Sem suporte: o próprio campo abre o calendário.
+                    }
+                  }}
                   onChange={(e) => {
                     const v = e.target.value;
-                    if (!v) return;
-                    const n = Math.max(-DIAS_PARA_TRAS, Math.min(0, dias(v, hoje)));
-                    irPara(somar(n, hoje), true);
+                    if (v) irPara(somar(Math.max(-DIAS_PARA_TRAS, Math.min(0, dias(v, hoje))), hoje));
                   }}
                 />
-                {faltam.length > 0 && (
-                  <div>
-                    <p className="hint" style={{ marginTop: 6 }}>
-                      Dias sem registro nas últimas duas semanas
-                    </p>
-                    <div className="miss-list">
-                      {faltam.map((d) => (
-                        <button key={d} type="button" aria-pressed={d === dia} onClick={() => irPara(d, true)}>
-                          {fmt(d)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
+              </label>
+              <button type="button" aria-label="Dia seguinte" disabled={dia >= hoje} onClick={() => irPara(somar(1, dia))}>
+                ›
+              </button>
+            </div>
+            {dia !== hoje && (
+              <button type="button" className="alink" onClick={() => irPara(hoje)}>
+                Voltar para hoje
+              </button>
             )}
             <p className={`status${tem && !falhou ? " done" : ""}`}>
               {falhou
@@ -263,14 +255,14 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
                   : "Ainda há respostas que não foram salvas."
                 : tem
                   ? `Você já registrou ${nome}. Pode ajustar se quiser.`
-                  : outro
+                  : dia < somar(-1, hoje)
                     ? `Registrando ${nome}. Responda como você lembra daquele dia.`
                     : "Leva uns 25 segundos. Pule o que quiser."}
             </p>
           </div>
 
           <div className="card">
-            <h3>1. Sono</h3>
+            <h3>Sono</h3>
             <div className="q">
               <span>Horas de sono</span>
             </div>
@@ -299,14 +291,14 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
         </div>
         <div className="coluna">
           <div className="card">
-            <h3>2. Como estou</h3>
+            <h3>Como estou</h3>
             {[nucleo.humor, nucleo.energia, nucleo.ansiedade].map((p) => escala(p))}
           </div>
 
           <details className="card dobra">
             <summary>
               <div>
-                <h3>3. Medicação</h3>
+                <h3>Medicação</h3>
                 <small>{palavra(nucleo.remedio, valor(nucleo.remedio)) || "Abrir registro opcional"}</small>
               </div>
             </summary>
@@ -324,7 +316,7 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
             <details className="card dobra">
               <summary>
                 <div>
-                  <h3>4. Perguntas adicionais</h3>
+                  <h3>Perguntas adicionais</h3>
                   <small>Definidas com seu profissional</small>
                 </div>
                 <span>
@@ -343,18 +335,18 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
             </details>
           )}
 
-          <div className="card">
+          <div className="card escrita">
             <h3>
-              <label htmlFor="evento">{perguntasExtras.length > 0 ? 5 : 4}. Algo marcou o dia?</label>
+              <label htmlFor="evento">{dia === hoje ? "Como foi o seu dia?" : "Como foi esse dia?"}</label>
             </h3>
-            <p className="hint" style={{ marginBottom: 10 }}>
-              Opcional. Uma frase basta.
-              {quemVeFrase !== quemVe && (quemVeFrase ? ` Quem vê esta frase: ${quemVeFrase}.` : " Só você vê esta frase.")}
+            <p className="hint">
+              Escreva do seu jeito, o quanto quiser. Dá para voltar e completar depois.
+              {quemVeFrase !== quemVe && (quemVeFrase ? ` Quem vê o que você escrever: ${quemVeFrase}.` : " Só você vê o que escrever aqui.")}
             </p>
             <textarea
               id="evento"
-              maxLength={1000}
-              placeholder="Escreva algo que queira lembrar ou conversar…"
+              maxLength={MAXIMO_DO_DIA}
+              placeholder="O que aconteceu, o que você sentiu, o que quer lembrar ou conversar…"
               value={frase}
               onChange={(e) => {
                 const t = e.target.value;
@@ -365,6 +357,7 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
               }}
               onBlur={() => gravarFrase(frase)}
             />
+            {frase.length > MAXIMO_DO_DIA - 500 && <p className="hint">Restam {MAXIMO_DO_DIA - frase.length} caracteres.</p>}
           </div>
 
           <p className="quem-ve">

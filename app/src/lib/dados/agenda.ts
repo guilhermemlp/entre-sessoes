@@ -1,16 +1,30 @@
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { confirmada, depoisDeCancelar, diasDaAgenda, paraPassada, paraSerie, previstas, segunda, ultimaFeita, type Compromisso, type Horario, type Serie } from "@/lib/agenda";
+import {
+  confirmada,
+  conflitos,
+  depoisDeCancelar,
+  diasDaAgenda,
+  MINUTOS_DA_SESSAO,
+  paraPassada,
+  paraSerie,
+  previstas,
+  segunda,
+  textoDoConflito,
+  ultimaFeita,
+  type Compromisso,
+  type Horario,
+} from "@/lib/agenda";
 import { desdeASessao, diaDoTopo, SEM_SESSAO } from "@/lib/inicio";
-import { hojeNoFuso, somar } from "@/lib/datas";
+import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
 import { createClient } from "@/lib/supabase/server";
 import { exigir } from "./exigir";
 import { oQueVe } from "@/lib/permissoes";
 import { carregarDiasRegistrados, carregarQuandoAnotou, contexto, ultimaSessao } from "./profissional";
 
 const COLUNAS =
-  "id, patient_id, patient_name, status, consented_at, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, confirmed_on, confirmed_time, sessions(held_on, held_time, outcome, closed_at), session_requests(id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at), share_grants(category, revoked_at)";
+  "id, patient_id, patient_name, status, consented_at, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, next_is_extra, session_minutes, planned_sessions(on_date, at_time, is_series, regular_on, regular_time), confirmed_on, confirmed_time, sessions(held_on, held_time, outcome, closed_at), session_requests(id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at), share_grants(category, revoked_at)";
 
 const horario = (data: string, hora: string): Horario => ({ data, hora: hora.slice(0, 5) });
 
@@ -29,7 +43,8 @@ export type SessaoDoPaciente = {
   profissional: string;
   proxima: Horario | null;
   confirmada: boolean;
-  previstas: Horario[];
+  // Depois da próxima: as já marcadas e as que a repetição prevê, em ordem.
+  seguintes: (Horario & { marcada: boolean })[];
   pedido: PedidoDoPaciente | null;
 };
 
@@ -68,7 +83,10 @@ export async function carregarAgendaPaciente() {
         profissional: nome(v.id),
         proxima: serie.proxima ? { data: serie.proxima, hora: serie.hora } : null,
         confirmada: confirmada(v),
-        previstas: serie.proxima && serie.proxima >= hoje ? previstas(serie, somar(60, hoje)).slice(0, 3) : [],
+        seguintes: [
+          ...(serie.marcadas ?? []).filter((m) => m.data >= hoje).map((m) => ({ data: m.data, hora: m.hora, marcada: true })),
+          ...(serie.proxima && serie.proxima >= hoje ? previstas(serie, somar(60, hoje)).slice(0, 3).map((p) => ({ ...p, marcada: false })) : []),
+        ].sort((a, b) => a.data.localeCompare(b.data)),
         pedido: util
           ? {
               id: r.id,
@@ -106,8 +124,8 @@ export type Pedido = {
   repete: boolean;
   // Para onde a agenda vai se um cancelamento for aceito (nulo: fica sem data).
   seguinte: Horario | null;
-  // Outros pacientes já no horário proposto.
-  conflito: string[];
+  // O que já ocupa o horário proposto, por escrito. Vazio: está livre.
+  conflito: string;
   vencido: boolean;
   criado: string;
 };
@@ -124,17 +142,33 @@ const carregarVinculos = cache(async () => {
   );
 });
 
-function ocupa(s: Serie, h: Horario) {
-  const ocupadas = [...(s.proxima ? [{ data: s.proxima, hora: s.hora }] : []), ...previstas(s, h.data)];
-  return ocupadas.some((o) => o.data === h.data && o.hora === h.hora);
+// Até onde uma repetição é conferida contra o que já existe.
+const DIAS_DE_CONFLITO = 56;
+
+// O que já ocupa este horário (e as repetições dele), por escrito. Vazio: está livre.
+export async function conferirHorario(linkId: string | null, data: DataISO, hora: string, freq: number, minutos?: number): Promise<string> {
+  const vinculos = await carregarVinculos();
+  const datas: Horario[] = [];
+  for (let d = data; d <= somar(freq ? DIAS_DE_CONFLITO : 0, data); d = somar(freq || 1, d)) datas.push({ data: d, hora });
+  const compromissos = await carregarCompromissos(data, datas.at(-1)!.data);
+  const duracao = minutos ?? vinculos.find((v) => v.id === linkId)?.session_minutes ?? MINUTOS_DA_SESSAO;
+  const achados = conflitos(
+    vinculos.map((v) => ({ linkId: v.id, nome: v.patient_name, minutos: v.session_minutes, serie: paraSerie(v) })),
+    compromissos,
+    datas,
+    duracao,
+    linkId,
+  );
+  return achados.length ? textoDoConflito(achados) : "";
 }
 
 export const carregarPedidos = cache(async (): Promise<Pedido[]> => {
   const [{ hoje }, vinculos] = await Promise.all([contexto(), carregarVinculos()]);
-  return vinculos
+  const pedidos = vinculos
     .flatMap((v) => v.session_requests.map((r) => ({ v, r })))
-    .sort((a, b) => a.r.session_on.localeCompare(b.r.session_on) || a.r.created_at.localeCompare(b.r.created_at))
-    .map(({ v, r }) => {
+    .sort((a, b) => a.r.session_on.localeCompare(b.r.session_on) || a.r.created_at.localeCompare(b.r.created_at));
+  return Promise.all(
+    pedidos.map(async ({ v, r }) => {
       const serie = paraSerie(v);
       const para = r.proposed_on && r.proposed_time ? horario(r.proposed_on, r.proposed_time) : null;
       return {
@@ -146,11 +180,12 @@ export const carregarPedidos = cache(async (): Promise<Pedido[]> => {
         para,
         repete: serie.freq > 0,
         seguinte: depoisDeCancelar(serie, hoje),
-        conflito: para ? vinculos.filter((o) => o.id !== v.id && ocupa(paraSerie(o), para)).map((o) => o.patient_name) : [],
+        conflito: para && para.data >= hoje ? await conferirHorario(v.id, para.data, para.hora, 0) : "",
         vencido: !!para && para.data < hoje,
         criado: r.created_at,
       };
-    });
+    }),
+  );
 });
 
 // Compromissos e notas do profissional de `inicio` a `fim`, os sem horário primeiro.
@@ -159,14 +194,14 @@ export async function carregarCompromissos(inicio: string, fim: string): Promise
   const linhas = exigir(
     await supabase
       .from("agenda_items")
-      .select("id, on_date, at_time, title, details")
+      .select("id, on_date, at_time, minutes, title, details")
       .eq("professional_id", uid)
       .gte("on_date", inicio)
       .lte("on_date", fim)
       .order("at_time", { nullsFirst: true })
       .order("created_at"),
   );
-  return linhas.map((c) => ({ id: c.id, data: c.on_date, hora: c.at_time?.slice(0, 5) ?? null, titulo: c.title, anotacao: c.details ?? "" }));
+  return linhas.map((c) => ({ id: c.id, data: c.on_date, hora: c.at_time?.slice(0, 5) ?? null, minutos: c.minutes, titulo: c.title, anotacao: c.details ?? "" }));
 }
 
 export type Modo = "dia" | "semana" | "lista";
@@ -182,7 +217,7 @@ export async function carregarPeriodo(modo: Modo, pedida: string | undefined) {
   const tamanho = modo === "dia" ? 1 : modo === "semana" ? 7 : DIAS_DA_LISTA;
   const fim = somar(tamanho - 1, inicio);
   const dias = diasDaAgenda(
-    vinculos.map((v) => ({ linkId: v.id, nome: v.patient_name, serie: paraSerie(v), passadas: v.sessions.map(paraPassada) })),
+    vinculos.map((v) => ({ linkId: v.id, nome: v.patient_name, minutos: v.session_minutes, serie: paraSerie(v), passadas: v.sessions.map(paraPassada) })),
     inicio,
     fim,
     hoje,
@@ -192,7 +227,7 @@ export async function carregarPeriodo(modo: Modo, pedida: string | undefined) {
   const anotados = await carregarCompromissos(inicio, fim);
   // Quem pode ter consulta marcada pela agenda, e o que já está marcado para cada um.
   const pacientes = vinculos
-    .map((v) => ({ linkId: v.id, nome: v.patient_name, ...paraSerie(v) }))
+    .map((v) => ({ linkId: v.id, nome: v.patient_name, minutos: v.session_minutes, proxima: v.next_session_on }))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   return {
     hoje,

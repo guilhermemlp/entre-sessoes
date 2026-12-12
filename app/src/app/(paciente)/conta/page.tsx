@@ -50,7 +50,7 @@ async function Conteudo() {
               <h4>Registro do dia</h4>
               <p className="hint">Fica em Hoje. Responda o que quiser; cada toque é salvo.</p>
               <h4>O que o profissional vê</h4>
-              <p className="hint">Você escolhe, para cada um, registros, frase do dia e assuntos. Notas pessoais são só suas.</p>
+              <p className="hint">Você escolhe, para cada um, registros, o que escreve sobre o dia e assuntos. Notas pessoais são só suas.</p>
               <h4>Sessões</h4>
               <p className="hint">Na Agenda você confirma presença, pede para remarcar ou cancelar.</p>
               <h4>Em uma emergência</h4>

@@ -38,9 +38,7 @@ export function CartaoPedido({ p }: { p: Pedido }) {
             : `${p.nome} pediu para cancelar a sessão de ${quando(p.de)}.`}
         </p>
         <span className="hint">{p.vencido ? "A data proposta já passou. Recuse e combine outra." : efeito(p)}</span>
-        {!p.vencido && p.conflito.length > 0 && (
-          <span className="hint up">Você já tem {p.conflito.join(" e ")} nesse horário.</span>
-        )}
+        {!p.vencido && p.conflito && <span className="hint up">{p.conflito}</span>}
         {erro && (
           <span className="err" role="status">
             {erro}

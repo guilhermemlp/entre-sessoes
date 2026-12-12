@@ -9,7 +9,7 @@ import type { Ve } from "@/lib/permissoes";
 
 const ITENS: { chave: keyof Ve; rotulo: string; isso: string }[] = [
   { chave: "registros", rotulo: "Registros diários e perguntas extras", isso: "seus registros diários e as perguntas extras" },
-  { chave: "frase", rotulo: "Frase de “algo marcou o dia?”", isso: "a frase do dia" },
+  { chave: "frase", rotulo: "O que você escreve sobre o dia", isso: "o que você escreve sobre o dia" },
   { chave: "assuntos", rotulo: "Assuntos para a sessão", isso: "os assuntos para a sessão" },
 ];
 

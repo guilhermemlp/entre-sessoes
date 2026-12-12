@@ -54,12 +54,12 @@ export function Passos({ profissional, lembrete }: { profissional: string | null
           <p>
             {profissional ? (
               <>
-                <b>{profissional} vê</b> seus registros, a frase do dia e os assuntos que você guardar para a sessão.
+                <b>{profissional} vê</b> seus registros, o que você escrever sobre o dia e os assuntos que você guardar para a sessão.
               </>
             ) : (
               <>
                 <b>Por enquanto, só você vê o que registra.</b> Se aceitar o convite de um profissional, ele passa a ver seus
-                registros, a frase do dia e os assuntos que você guardar para a sessão.
+                registros, o que você escrever sobre o dia e os assuntos que você guardar para a sessão.
               </>
             )}
           </p>

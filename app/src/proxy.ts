@@ -48,7 +48,7 @@ export async function proxy(request: NextRequest) {
 
   const ehVerificacao = caminho === SEGUNDA_ETAPA.tela;
   const ehPublica = ROTAS_DE_ACESSO.includes(caminho) || ehVerificacao;
-  const ehPainel = noCaminho(caminho, "/painel");
+  const ehPainel = noCaminho(caminho, "/painel") || noCaminho(caminho, "/imprimir");
   if (ehPublica || ehPainel) {
     // O papel vem do banco, lido com a sessão do próprio usuário (RLS).
     const { data: perfil, error } = await supabase.from("profiles").select("role").eq("id", id).single();
@@ -65,7 +65,7 @@ export async function proxy(request: NextRequest) {
 
 // Logado não vê a apresentação nem as telas de entrar e criar conta: vai direto para o app.
 const ROTAS_DE_ACESSO = ["/", "/entrar", "/cadastro"];
-const ROTAS_PROTEGIDAS = [SEGUNDA_ETAPA.tela, "/boas-vindas", "/hoje", "/sessao", "/agenda", "/mensagens", "/registros", "/conta", "/painel"];
+const ROTAS_PROTEGIDAS = [SEGUNDA_ETAPA.tela, "/boas-vindas", "/hoje", "/sessao", "/agenda", "/mensagens", "/registros", "/conta", "/painel", "/imprimir"];
 
 function noCaminho(caminho: string, prefixo: string) {
   return caminho === prefixo || caminho.startsWith(`${prefixo}/`);

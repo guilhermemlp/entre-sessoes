@@ -56,5 +56,6 @@ export function situacaoDaSessao(tipo: ItemDaAgenda["tipo"], comPedido: boolean,
   if (tipo === "cancelada") return "Cancelada";
   if (comPedido) return "Pedido de alteração aguardando resposta";
   if (tipo === "prevista") return "Prevista pela repetição";
+  if (tipo === "futura") return "Marcada";
   return confirmada ? "Sessão confirmada" : "Aguardando confirmação";
 }

@@ -3,10 +3,17 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { avisar } from "@/components/avisos";
-import { desfazerSessao, desmarcarSessao, registrarSessao, salvarSessao } from "@/lib/dados/acoes-profissional";
+import {
+  desfazerSessao,
+  desmarcarOutraSessao,
+  desmarcarSessao,
+  marcarOutraSessao,
+  registrarSessao,
+  salvarSessao,
+} from "@/lib/dados/acoes-profissional";
 import { enviar } from "@/lib/envio";
 import { fmt, parse, rel, somar, type DataISO } from "@/lib/datas";
-import { previstas, type SessaoPassada, type Situacao } from "@/lib/agenda";
+import { duracoes, previstas, terminaAs, type Marcada, type SessaoPassada, type Situacao } from "@/lib/agenda";
 
 type Props = {
   linkId: string;
@@ -18,27 +25,37 @@ type Props = {
   freq: 0 | 7 | 14;
   // Dia e horário de sempre, quando a próxima foi remarcada só desta vez.
   habitual: { data: DataISO; hora: string } | null;
+  minutos: number;
+  // A próxima é avulsa, e a repetição continua em uma das outras.
+  avulsa: boolean;
+  agendadas: Marcada[];
   passadas: SessaoPassada[];
 };
 
 const FREQ: Record<number, string> = { 7: "toda semana", 14: "a cada 2 semanas", 0: "sem repetição" };
 
 // Protótipo: sessoes().
-export function Sessoes({ linkId, nome, hoje, proxima, confirmada, hora, freq, habitual, passadas }: Props) {
+export function Sessoes({ linkId, nome, hoje, proxima, confirmada, hora, freq, habitual, minutos, avulsa, agendadas, passadas }: Props) {
   const router = useRouter();
   const [data, setData] = useState(proxima ?? "");
   const [h, setH] = useState(hora);
   const [f, setF] = useState<0 | 7 | 14>(freq);
+  const [min, setMin] = useState(minutos);
   const [msg, setMsg] = useState({ texto: "", erro: false });
+  // Horário já ocupado que a pessoa viu: o próximo Salvar marca mesmo assim. Mudar o horário pede de novo.
+  const [visto, setVisto] = useState("");
+  const quando = `${data} ${h} ${f} ${min}`;
   const [pendente, iniciar] = useTransition();
   const [confirmar, setConfirmar] = useState(false);
-  // Só as que a repetição prevê depois da próxima; a remarcação de uma vez não as desloca.
-  const seguintes = proxima ? previstas({ proxima, hora, freq, habitual }, somar(60, proxima)).slice(0, 3) : [];
+  // Só as que a repetição prevê além das marcadas; a remarcação de uma vez não as desloca.
+  const seguintes = proxima ? previstas({ proxima, hora, freq, habitual, avulsa, marcadas: agendadas }, somar(60, proxima)).slice(0, 3) : [];
+  const temRepeticao = !!proxima && freq > 0 && !avulsa;
 
   // Quando o servidor devolve outra próxima sessão (ex.: depois de marcar como feita), os campos acompanham.
-  const [vindo, setVindo] = useState({ proxima, hora, freq });
-  if (vindo.proxima !== proxima || vindo.hora !== hora || vindo.freq !== freq) {
-    setVindo({ proxima, hora, freq });
+  const [vindo, setVindo] = useState({ proxima, hora, freq, minutos });
+  if (vindo.proxima !== proxima || vindo.hora !== hora || vindo.freq !== freq || vindo.minutos !== minutos) {
+    setVindo({ proxima, hora, freq, minutos });
+    setMin(minutos);
     setData(proxima ?? "");
     setH(hora);
     setF(freq);
@@ -46,9 +63,12 @@ export function Sessoes({ linkId, nome, hoje, proxima, confirmada, hora, freq, h
 
   const salvar = () =>
     iniciar(async () => {
-      const r = await enviar(() => salvarSessao(linkId, data, h, f));
-      if (!r.ok) return setMsg({ texto: r.erro, erro: true });
-      setMsg({ texto: `Salvo: ${fmt(data)} às ${h}, ${FREQ[f]}.`, erro: false });
+      const r = await enviar(() => salvarSessao(linkId, data, h, f, min, visto === quando));
+      if (!r.ok) {
+        if (r.conflito) setVisto(quando);
+        return setMsg({ texto: r.erro, erro: true });
+      }
+      setMsg({ texto: `Salvo: ${fmt(data)}, das ${h} às ${terminaAs({ hora: h, minutos: min })}${avulsa ? "" : `, ${FREQ[f]}`}.`, erro: false });
       router.refresh();
     });
 
@@ -78,6 +98,16 @@ export function Sessoes({ linkId, nome, hoje, proxima, confirmada, hora, freq, h
             Horário
             <input type="time" id="sTime" value={h} step={300} onChange={(e) => setH(e.target.value)} />
           </label>
+          <label htmlFor="sMin">
+            Duração
+            <select id="sMin" value={min} onChange={(e) => setMin(Number(e.target.value))}>
+              {duracoes(min).map((m) => (
+                <option key={m} value={m}>
+                  {m} min{h ? `, até ${terminaAs({ hora: h, minutos: m })}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         {habitual && (
           <p className="hint" style={{ marginTop: 10 }}>
@@ -86,19 +116,27 @@ export function Sessoes({ linkId, nome, hoje, proxima, confirmada, hora, freq, h
             horário aqui, o novo dia passa a ser o habitual.
           </p>
         )}
-        <div className="q">
-          <span>Repetir</span>
-        </div>
-        <div className="pill freq" role="group" aria-label="Repetição">
-          {([7, 14, 0] as const).map((v) => (
-            <button key={v} aria-pressed={f === v} onClick={() => setF(v)}>
-              {v === 7 ? "Toda semana" : v === 14 ? "A cada 2 semanas" : "Não repetir"}
-            </button>
-          ))}
-        </div>
+        {avulsa ? (
+          <p className="hint" style={{ marginTop: 10 }}>
+            Sessão avulsa. A repetição ({FREQ[freq]}) continua a partir da data marcada com “repete”, abaixo.
+          </p>
+        ) : (
+          <>
+            <div className="q">
+              <span>Repetir</span>
+            </div>
+            <div className="pill freq" role="group" aria-label="Repetição">
+              {([7, 14, 0] as const).map((v) => (
+                <button key={v} aria-pressed={f === v} onClick={() => setF(v)}>
+                  {v === 7 ? "Toda semana" : v === 14 ? "A cada 2 semanas" : "Não repetir"}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <div className="srow">
           <button className="primary sm" onClick={salvar} disabled={pendente}>
-            Salvar
+            {data && visto === quando ? "Salvar mesmo assim" : "Salvar"}
           </button>
           {proxima ? (
             <button className="ghost" onClick={() => setConfirmar(true)} disabled={pendente}>
@@ -111,7 +149,7 @@ export function Sessoes({ linkId, nome, hoje, proxima, confirmada, hora, freq, h
         </div>
         {confirmar && (
           <Confirma
-            texto={`Desmarcar a sessão de ${proxima ? fmt(proxima) : ""}? ${nome} deixa de ver a data no app.`}
+            texto={`Desmarcar a sessão de ${proxima ? fmt(proxima) : ""}? ${nome} é avisado no app.${temRepeticao ? " A repetição também para." : ""}${agendadas.length ? ` A de ${fmt(agendadas[0].data)} passa a ser a próxima.` : ""}`}
             acao="Desmarcar sessão"
             pendente={pendente}
             aoConfirmar={desmarcar}
@@ -120,7 +158,7 @@ export function Sessoes({ linkId, nome, hoje, proxima, confirmada, hora, freq, h
         )}
         {seguintes.length > 0 && (
           <p className="hint" style={{ marginTop: 12 }}>
-            Previstas depois desta: {seguintes.map((s) => `${fmt(s.data)} às ${s.hora}`).join("; ")}.
+            Previstas pela repetição: {seguintes.map((s) => `${fmt(s.data)} às ${s.hora}`).join("; ")}.
           </p>
         )}
         <p className="note">
@@ -128,15 +166,144 @@ export function Sessoes({ linkId, nome, hoje, proxima, confirmada, hora, freq, h
           O resumo considera os registros desde a última sessão feita.
         </p>
       </div>
-      <Registradas linkId={linkId} hoje={hoje} proxima={proxima} freq={freq} passadas={passadas} />
+      {proxima && <Outras linkId={linkId} nome={nome} hoje={hoje} horaPadrao={habitual?.hora ?? hora} freq={freq} agendadas={agendadas} />}
+      <Registradas linkId={linkId} hoje={hoje} proxima={proxima} freq={freq} outras={agendadas.length > 0} passadas={passadas} />
     </>
+  );
+}
+
+// As outras sessões já marcadas, depois da próxima: marcar mais uma e desmarcar.
+function Outras({ linkId, nome, hoje, horaPadrao, freq, agendadas }: Pick<Props, "linkId" | "nome" | "hoje" | "freq" | "agendadas"> & { horaPadrao: string }) {
+  const router = useRouter();
+  const [form, setForm] = useState<{ data: string; hora: string } | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [tirar, setTirar] = useState<DataISO | null>(null);
+  const [erro, setErro] = useState("");
+  const [pendente, iniciar] = useTransition();
+
+  const mudar = (novo: typeof form) => {
+    setForm(novo);
+    setOcupado(false);
+    setErro("");
+  };
+
+  const marcar = ({ data, hora }: { data: string; hora: string }) =>
+    iniciar(async () => {
+      const r = await enviar(() => marcarOutraSessao(linkId, data, hora, ocupado));
+      if (!r.ok) {
+        setOcupado(!!r.conflito);
+        return setErro(r.erro);
+      }
+      avisar(`Sessão de ${fmt(data)} marcada.`);
+      mudar(null);
+      router.refresh();
+    });
+
+  const desmarcar = (data: DataISO) =>
+    iniciar(async () => {
+      const r = await enviar(() => desmarcarOutraSessao(linkId, data));
+      setErro(r.ok ? "" : r.erro);
+      if (!r.ok) return;
+      avisar(`Sessão de ${fmt(data)} desmarcada.`);
+      setTirar(null);
+      router.refresh();
+    });
+
+  return (
+    <div className="blk">
+      <h4>Outras sessões marcadas</h4>
+      {agendadas.length ? (
+        <ul className="held" style={{ marginBottom: 12 }}>
+          {agendadas.map((s) => (
+            <li key={s.data} className="abre">
+              <div>
+                {fmt(s.data)} às {s.hora}
+                <br />
+                <span>
+                  {rel(s.data, hoje)}
+                  {s.serie && ` · repete ${FREQ[freq]}`}
+                </span>
+              </div>
+              {tirar === s.data ? (
+                <Confirma
+                  texto={`Desmarcar a sessão de ${fmt(s.data)}? ${nome} é avisado no app.${s.serie ? " A repetição também para." : ""}`}
+                  acao="Desmarcar sessão"
+                  pendente={pendente}
+                  aoConfirmar={() => desmarcar(s.data)}
+                  aoCancelar={() => setTirar(null)}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="mini"
+                  aria-label={`Desmarcar a sessão de ${fmt(s.data)}`}
+                  onClick={() => {
+                    mudar(null);
+                    setTirar(s.data);
+                  }}
+                >
+                  Desmarcar
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="empty" style={{ marginBottom: 12 }}>
+          Nenhuma além da próxima.
+        </p>
+      )}
+      {form ? (
+        <form
+          className="confirma"
+          aria-label="Marcar mais uma sessão"
+          onSubmit={(e) => {
+            e.preventDefault();
+            marcar(form);
+          }}
+        >
+          <div className="sgrid">
+            <label>
+              Data
+              <input type="date" required min={hoje} max={somar(365, hoje)} value={form.data} onChange={(e) => mudar({ ...form, data: e.target.value })} />
+            </label>
+            <label>
+              Horário
+              <input type="time" required step={300} value={form.hora} onChange={(e) => mudar({ ...form, hora: e.target.value })} />
+            </label>
+          </div>
+          <p className="hint">As que já estão marcadas não mudam. {nome} é avisado no app.</p>
+          <div className="acts">
+            <button type="button" className="ghost" disabled={pendente} onClick={() => mudar(null)}>
+              Cancelar
+            </button>
+            <button className="primary sm" disabled={pendente}>
+              {pendente ? "Marcando…" : ocupado ? "Marcar mesmo assim" : "Marcar sessão"}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <button
+          className="ghost"
+          onClick={() => {
+            setTirar(null);
+            mudar({ data: "", hora: horaPadrao });
+          }}
+        >
+          Marcar mais uma sessão
+        </button>
+      )}
+      <p role="status" className="err">
+        {erro}
+      </p>
+    </div>
   );
 }
 
 const SITUACAO: Record<Situacao, string> = { held: "Aconteceu", missed: "Não compareceu", canceled: "Cancelada" };
 
 // Sessões de hoje e passadas: registrar, com a situação, e desfazer.
-function Registradas({ linkId, hoje, proxima, freq, passadas }: Pick<Props, "linkId" | "hoje" | "proxima" | "freq" | "passadas">) {
+function Registradas({ linkId, hoje, proxima, freq, outras, passadas }: Pick<Props, "linkId" | "hoje" | "proxima" | "freq" | "passadas"> & { outras: boolean }) {
   const router = useRouter();
   const [form, setForm] = useState<{ data: DataISO; hora: string; situacao: Situacao } | null>(null);
   const [desfazer, setDesfazer] = useState<DataISO | null>(null);
@@ -199,7 +366,9 @@ function Registradas({ linkId, hoje, proxima, freq, passadas }: Pick<Props, "lin
               ? `Já há uma sessão registrada neste dia (${SITUACAO[jaExiste.situacao].toLowerCase()}). Salvar substitui.`
               : proxima && !daProxima
                 ? `A próxima sessão, em ${fmt(proxima)}, continua marcada.`
-                : daProxima && freq
+                : daProxima && outras
+                  ? "A próxima sessão passa para a seguinte já marcada."
+                  : daProxima && freq
                   ? "A próxima sessão passa para a data seguinte da repetição."
                   : daProxima
                     ? "Sem repetição: a próxima sessão fica sem data até você marcar."

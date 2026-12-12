@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Aparencia } from "@/components/aparencia";
+import { Calendario } from "@/components/calendario";
 import { EsqueletoBloco } from "@/components/esqueleto";
 import { Excluir } from "@/components/excluir";
 import { Acesso } from "@/components/sair";
@@ -8,7 +9,7 @@ import { SegundaEtapa } from "@/components/segunda-etapa";
 import { NaoCarregou } from "@/components/tentar";
 import { usuarioAtual } from "@/lib/auth/usuario";
 import { opcional } from "@/lib/dados/opcional";
-import { carregarRegistroProfissional, temSegundaEtapa } from "@/lib/dados/perfil";
+import { carregarLigacaoDaAgenda, carregarRegistroProfissional, temSegundaEtapa } from "@/lib/dados/perfil";
 
 export const metadata: Metadata = { title: "Perfil · Entre Sessões" };
 
@@ -30,11 +31,17 @@ export default function PerfilPage() {
 }
 
 async function Conteudo() {
-  const [usuario, registro, etapa] = await Promise.all([usuarioAtual(), carregarRegistroProfissional(), opcional(temSegundaEtapa())]);
+  const [usuario, registro, etapa, agenda] = await Promise.all([
+    usuarioAtual(),
+    carregarRegistroProfissional(),
+    opcional(temSegundaEtapa()),
+    opcional(carregarLigacaoDaAgenda().then((ligacao) => ({ ligacao }))),
+  ]);
   return (
     <>
       <Acesso usuario={usuario} />
       {etapa === null ? <NaoCarregou oQue="a verificação em duas etapas" /> : <SegundaEtapa ligada={etapa} />}
+      {agenda ? <Calendario ligacao={agenda.ligacao} /> : <NaoCarregou oQue="a ligação com outro calendário" />}
       <Aparencia />
       <details className="card mais">
         <summary>Como funciona</summary>

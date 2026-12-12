@@ -28,7 +28,7 @@ describe("exportar", () => {
       [{ data: "2026-12-10", valores: { s: 7 }, frase: "" }, { data: "2026-12-11", valores: { s: 6, h: 3 }, frase: "Prova" }],
     );
     expect(csv).toBe(
-      "﻿Data;Horas de sono;Humor (1 a 5);Algo marcou o dia?\r\n2026-12-10;7;;\r\n2026-12-11;6;3;Prova\r\n",
+      "﻿Data;Horas de sono;Humor (1 a 5);Sobre o dia\r\n2026-12-10;7;;\r\n2026-12-11;6;3;Prova\r\n",
     );
   });
 });

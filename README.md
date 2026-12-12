@@ -2,7 +2,7 @@
 
 Aplicativo web que liga o paciente ao seu psicólogo ou psiquiatra no intervalo entre as consultas. O paciente faz um registro curto por dia, e o profissional vê um resumo antes de cada sessão.
 
-> **Em desenvolvimento.** Por enquanto, o projeto roda só em ambiente local.
+> **Em desenvolvimento.** Há uma versão de testes no ar, só com contas fictícias. Não use com pacientes reais.
 
 ## Por que existe
 
@@ -27,7 +27,7 @@ O Entre Sessões guarda isso no dia em que acontece. O paciente chega com os ass
 
 **Paciente**
 
-- Registrar sono, como acordou, humor, energia, ansiedade, remédio e uma frase sobre o dia. Pode pular perguntas e preencher dias das últimas 4 semanas.
+- Registrar sono, como acordou, humor, energia, ansiedade, remédio e escrever livremente sobre o dia (até 5.000 caracteres). Pode pular perguntas e ver, editar ou preencher dias das últimas 4 semanas.
 - Responder às perguntas extras que o profissional escolheu.
 - Guardar anotações "para a sessão" ou "só para mim".
 - Criar um lembrete diário na própria agenda, no horário que escolher.
@@ -42,6 +42,9 @@ O Entre Sessões guarda isso no dia em que acontece. O paciente chega com os ass
 - Ler o resumo de cada paciente: os últimos 28 dias, a comparação com as 2 semanas antes da última sessão e os assuntos que ele quer tratar.
 - Escolher e criar perguntas extras para cada paciente.
 - Organizar a agenda, com sessões avulsas ou que se repetem, e registrar cada sessão como realizada, falta ou cancelada. Dá para desfazer.
+- Marcar várias sessões futuras por paciente, escolher quanto cada uma dura e ser avisado quando o horário já está ocupado.
+- Ver a agenda no Google Agenda ou em outro calendário (veja abaixo).
+- Salvar o resumo de um paciente em PDF, pela impressão do navegador.
 - Trocar mensagens com cada paciente, pela ficha dele.
 - Ligar a verificação em duas etapas, com um aplicativo autenticador.
 - Remover um paciente do painel e excluir a própria conta. Nos dois casos, a conta e os dados do paciente continuam com ele.
@@ -69,6 +72,15 @@ As boas-vindas aparecem uma única vez, no primeiro acesso do paciente, com ou s
 - **O Google recebe só o nome e o horário do evento**, e apenas se a pessoa escolher essa opção. Nenhum registro é enviado.
 - **O primeiro aviso** é no mesmo dia, se o horário ainda não passou. Senão, é no dia seguinte.
 - **Para mudar ou parar**, é preciso apagar o evento na própria agenda. O app não consegue alterar um evento que já foi adicionado.
+
+## Agenda em outro calendário
+
+Em Perfil, o profissional cria um endereço secreto e o cola no Google Agenda ("Outras agendas", "Do URL") ou em outro aplicativo que assine calendários.
+
+- **É só de leitura.** O que for mudado no outro calendário não volta para o app.
+- **Sem nomes.** Os eventos não levam o nome do paciente, o título nem a anotação do compromisso. Dá para incluir as iniciais, se o profissional quiser.
+- **Quem tem o endereço vê os horários.** Criar um novo endereço ou desligar encerra o anterior.
+- **A atualização não é imediata.** Quem decide quando buscar de novo é o outro calendário. O Google pode levar até um dia.
 
 ## Mensagens
 

@@ -121,6 +121,9 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, texto, naoLidas, ult
         </div>
         <div className="acts">
           <span className="tag">Vínculo ativo</span>
+          <Link className="ghost" href={`/imprimir/${linkId}`}>
+            Salvar em PDF
+          </Link>
           {texto && (
             <button className="primary sm" onClick={copiar}>
               {copiado || "Copiar resumo"}

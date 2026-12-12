@@ -1,16 +1,21 @@
-import { parse, somar, type DataISO } from "./datas";
+import { fmt, parse, somar, type DataISO } from "./datas";
 
-// Contas da agenda. O banco faz a mesma conta ao aceitar um cancelamento (answer_session_request) e ao registrar uma sessão (record_session).
+// Contas da agenda. O banco faz a mesma conta ao aceitar um cancelamento e ao registrar uma sessão (advance_next_session).
 
 export type Serie = {
   proxima: DataISO | null;
   hora: string;
   freq: number; // dias entre sessões; 0 = não repete
   // Dia e horário de sempre, quando a próxima foi remarcada só desta vez.
-  habitual: { data: DataISO; hora: string } | null;
+  habitual: Horario | null;
+  // A próxima é avulsa: a repetição segue a partir da linha `serie` das já marcadas.
+  avulsa?: boolean;
+  // Outras sessões já marcadas, em ordem, sempre depois da próxima.
+  marcadas?: Marcada[];
 };
 
 export type Horario = { data: DataISO; hora: string };
+export type Marcada = Horario & { serie: boolean; habitual: Horario | null };
 
 export const segunda = (d: DataISO): DataISO => somar(-((parse(d).getDay() + 6) % 7), d);
 
@@ -22,22 +27,40 @@ function seguinte(base: DataISO, freq: number, apos: DataISO, hoje: DataISO): Da
   return d;
 }
 
-// Sessões que a repetição prevê depois da próxima, até `ate`.
+// A sessão que puxa a repetição: a próxima ou, se ela é avulsa, uma das já marcadas.
+function daRepeticao(s: Serie): { data: DataISO; base: Horario } | null {
+  if (!s.proxima || s.freq <= 0) return null;
+  const m = s.avulsa ? s.marcadas?.find((x) => x.serie) : { data: s.proxima, hora: s.hora, habitual: s.habitual };
+  return m ? { data: m.data, base: m.habitual ?? { data: m.data, hora: m.hora } } : null;
+}
+
+// Sessões que a repetição prevê além das já marcadas, até `ate`.
 export function previstas(s: Serie, ate: DataISO): Horario[] {
-  if (!s.proxima || s.freq <= 0) return [];
-  const hora = s.habitual?.hora ?? s.hora;
+  const r = daRepeticao(s);
+  if (!r) return [];
+  const jaMarcadas = new Set(s.marcadas?.map((m) => m.data));
   const datas: Horario[] = [];
-  for (let d = somar(s.freq, s.habitual?.data ?? s.proxima); d <= ate; d = somar(s.freq, d)) {
-    if (d > s.proxima) datas.push({ data: d, hora });
+  for (let d = somar(s.freq, r.base.data); d <= ate; d = somar(s.freq, d)) {
+    if (d > r.data && !jaMarcadas.has(d)) datas.push({ data: d, hora: r.base.hora });
   }
   return datas;
 }
 
-// Para onde a agenda vai se a próxima sessão for cancelada.
+// Para onde a agenda vai se a próxima sessão for cancelada: a mais cedo entre as já marcadas e a repetição.
 export function depoisDeCancelar(s: Serie, hoje: DataISO): Horario | null {
   if (!s.proxima) return null;
-  const data = seguinte(s.habitual?.data ?? s.proxima, s.freq, s.proxima, hoje);
-  return data === null ? null : { data, hora: s.habitual?.hora ?? s.hora };
+  const marcada = s.marcadas?.[0];
+  const r = s.avulsa ? null : daRepeticao(s);
+  const data = r && seguinte(r.base.data, s.freq, s.proxima, hoje);
+  if (marcada && (!data || marcada.data <= data)) return { data: marcada.data, hora: marcada.hora };
+  return data ? { data, hora: r!.base.hora } : null;
+}
+
+// A próxima que ainda não passou. Com uma sessão passada em aberto, vale a seguinte já marcada.
+export function vigente(s: Serie, hoje: DataISO): Horario | null {
+  if (!s.proxima) return null;
+  const futura = s.proxima >= hoje ? null : s.marcadas?.find((m) => m.data >= hoje);
+  return futura ? { data: futura.data, hora: futura.hora } : { data: s.proxima, hora: s.hora };
 }
 
 // Linha de care_links → série.
@@ -47,6 +70,8 @@ export const paraSerie = (v: {
   session_every_days: number;
   regular_session_on: string | null;
   regular_session_time: string | null;
+  next_is_extra?: boolean;
+  planned_sessions?: { on_date: string; at_time: string; is_series: boolean; regular_on: string | null; regular_time: string | null }[];
 }): Serie => ({
   proxima: v.next_session_on,
   hora: v.next_session_time.slice(0, 5),
@@ -55,6 +80,15 @@ export const paraSerie = (v: {
     v.regular_session_on && v.regular_session_time
       ? { data: v.regular_session_on, hora: v.regular_session_time.slice(0, 5) }
       : null,
+  avulsa: !!v.next_is_extra,
+  marcadas: (v.planned_sessions ?? [])
+    .map((m) => ({
+      data: m.on_date,
+      hora: m.at_time.slice(0, 5),
+      serie: m.is_series,
+      habitual: m.regular_on && m.regular_time ? { data: m.regular_on, hora: m.regular_time.slice(0, 5) } : null,
+    }))
+    .sort((a, b) => a.data.localeCompare(b.data)),
 });
 
 export type Situacao = "held" | "missed" | "canceled";
@@ -64,7 +98,9 @@ export type ItemDaAgenda = {
   linkId: string;
   nome: string;
   hora: string | null;
-  tipo: "marcada" | "prevista" | "feita" | "faltou" | "cancelada";
+  minutos: number;
+  // marcada: a próxima, que o paciente confirma. futura: outra já marcada, depois dela. prevista: só pela repetição.
+  tipo: "marcada" | "futura" | "prevista" | "feita" | "faltou" | "cancelada";
 };
 const TIPO = { held: "feita", missed: "faltou", canceled: "cancelada" } as const;
 
@@ -81,7 +117,7 @@ export const paraPassada = (s: { held_on: string; held_time: string | null; outc
 
 // Cada dia de `inicio` a `fim`, com o que a agenda sabe dele.
 export function diasDaAgenda(
-  vinculos: { linkId: string; nome: string; serie: Serie; passadas: SessaoPassada[] }[],
+  vinculos: { linkId: string; nome: string; minutos?: number; serie: Serie; passadas: SessaoPassada[] }[],
   inicio: DataISO,
   fim: DataISO,
   hoje: DataISO,
@@ -91,9 +127,10 @@ export function diasDaAgenda(
     if (data >= inicio && data <= fim) itens.set(data, [...(itens.get(data) ?? []), item]);
   };
   for (const v of vinculos) {
-    const base = { linkId: v.linkId, nome: v.nome };
+    const base = { linkId: v.linkId, nome: v.nome, minutos: v.minutos ?? MINUTOS_DA_SESSAO };
     for (const p of v.passadas) por(p.data, { ...base, hora: p.hora, tipo: TIPO[p.situacao] });
     if (v.serie.proxima) por(v.serie.proxima, { ...base, hora: v.serie.hora, tipo: "marcada" });
+    for (const m of v.serie.marcadas ?? []) por(m.data, { ...base, hora: m.hora, tipo: "futura" });
     for (const p of previstas(v.serie, fim)) if (p.data >= hoje) por(p.data, { ...base, hora: p.hora, tipo: "prevista" });
   }
   const dias: { data: DataISO; itens: ItemDaAgenda[] }[] = [];
@@ -107,7 +144,58 @@ export function diasDaAgenda(
 export const confirmada = (v: { next_session_on: string | null; next_session_time: string; confirmed_on: string | null; confirmed_time: string | null }) =>
   v.confirmed_on !== null && v.confirmed_on === v.next_session_on && v.confirmed_time === v.next_session_time;
 
-export type Compromisso = { id: string; hora: string | null; titulo: string; anotacao: string };
+export type Compromisso = { id: string; hora: string | null; minutos: number; titulo: string; anotacao: string };
+
+export const MINUTOS_DA_SESSAO = 50;
+export const MINUTOS_DO_COMPROMISSO = 60;
+// Durações oferecidas. A que já estava salva entra na lista mesmo que não seja uma delas.
+export const duracoes = (atual: number) => [...new Set([30, 40, 45, 50, 60, 80, 90, 100, 120, 180, 240, atual])].sort((a, b) => a - b);
+
+type Ocupado = { hora: string; minutos: number };
+const emMinutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+const pad = (n: number) => String(n).padStart(2, "0");
+
+// Quando termina. Depois da meia-noite mostra a hora do dia seguinte.
+export function terminaAs({ hora, minutos }: Ocupado) {
+  const fim = emMinutos(hora) + minutos;
+  return `${pad(Math.floor(fim / 60) % 24)}:${pad(fim % 60)}`;
+}
+export const faixa = (o: Ocupado) => `${o.hora} a ${terminaAs(o)}`;
+
+// Terminar às 15:00 e começar às 15:00 não é conflito.
+export const sobrepoe = (a: Ocupado, b: Ocupado) =>
+  emMinutos(a.hora) < emMinutos(b.hora) + b.minutos && emMinutos(b.hora) < emMinutos(a.hora) + a.minutos;
+
+export type Conflito = Horario & { minutos: number; nome: string };
+
+// O que já ocupa os horários pedidos. `exceto`: o próprio paciente, que não conflita consigo.
+export function conflitos(
+  vinculos: { linkId: string; nome: string; minutos: number; serie: Serie }[],
+  compromissos: (Compromisso & { data: DataISO })[],
+  pedidos: Horario[],
+  minutos: number,
+  exceto: string | null,
+): Conflito[] {
+  return pedidos.flatMap(({ data, hora }) => {
+    const ocupam = [
+      ...vinculos
+        .filter((v) => v.linkId !== exceto)
+        .flatMap(({ nome, minutos, serie: s }) =>
+          [...(s.proxima ? [{ data: s.proxima, hora: s.hora }] : []), ...(s.marcadas ?? []), ...previstas(s, data)]
+            .filter((h) => h.data === data)
+            .map((h) => ({ data, hora: h.hora, minutos, nome })),
+        ),
+      ...compromissos.flatMap((c) => (c.data === data && c.hora ? [{ data, hora: c.hora, minutos: c.minutos, nome: c.titulo }] : [])),
+    ];
+    return ocupam.filter((o) => sobrepoe(o, { hora, minutos })).sort((a, b) => a.hora.localeCompare(b.hora));
+  });
+}
+
+export function textoDoConflito(lista: Conflito[]) {
+  const ditos = lista.slice(0, 3).map((c) => `${c.nome}, ${fmt(c.data)}, das ${c.hora} às ${terminaAs(c)}`);
+  const resto = lista.length - ditos.length;
+  return `Horário ocupado: ${ditos.join("; ")}${resto ? `; e mais ${resto}` : ""}.`;
+}
 
 // As horas cheias mostradas no dia: das 7h às 20h, esticando até caber o que houver.
 export function horasDoDia(horarios: string[]): string[] {

@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
-import { confirmada, paraPassada, paraSerie, ultimaFeita, type SessaoPassada, type Serie } from "@/lib/agenda";
+import { confirmada, paraPassada, paraSerie, ultimaFeita, vigente, type SessaoPassada, type Serie } from "@/lib/agenda";
 import { SEM_SESSAO } from "@/lib/inicio";
 import type { Anotacao, Dia, Extra, Remedio } from "@/lib/resumo";
 import { exigir, semErro } from "./exigir";
@@ -86,7 +86,7 @@ export const carregarLista = cache(async () => {
   const vinculos = exigir(
     await supabase
       .from("care_links")
-      .select("id, patient_id, patient_name, next_session_on, next_session_time, share_grants(category, revoked_at)")
+      .select("id, patient_id, patient_name, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, next_is_extra, planned_sessions(on_date, at_time, is_series, regular_on, regular_time), share_grants(category, revoked_at)")
       .eq("professional_id", uid)
       .eq("status", "active"),
   );
@@ -95,11 +95,12 @@ export const carregarLista = cache(async () => {
     desde,
   );
   const pacientes: PacienteNaLista[] = vinculos
-    .map((v) => ({
+    .map((v) => ({ v, proxima: vigente(paraSerie(v), hoje) }))
+    .map(({ v, proxima }) => ({
       id: v.id,
       nome: v.patient_name,
-      proxima: v.next_session_on,
-      hora: v.next_session_time.slice(0, 5),
+      proxima: proxima?.data ?? null,
+      hora: proxima?.hora ?? "",
       ultimoRegistro: registrados.get(v.patient_id)?.at(-1) ?? null,
       ve: oQueVe(v.share_grants),
     }))
@@ -157,6 +158,10 @@ export type Ficha = {
   hora: string;
   freq: 0 | 7 | 14;
   habitual: Serie["habitual"];
+  minutos: number;
+  avulsa: boolean;
+  // Outras sessões já marcadas, depois da próxima.
+  agendadas: NonNullable<Serie["marcadas"]>;
   // Só as que aconteceram, em ordem.
   feitas: DataISO[];
   // Todas as registradas, da mais nova para a mais antiga.
@@ -179,7 +184,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
   if (!/^[0-9a-f-]{36}$/.test(linkId)) notFound();
   const achado = await supabase
     .from("care_links")
-    .select("id, patient_id, patient_name, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, confirmed_on, confirmed_time, consented_at, sessions(held_on, held_time, outcome, closed_at), link_questions(variable_definition_id, enabled_at, disabled_at), share_grants(category, revoked_at)")
+    .select("id, patient_id, patient_name, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, next_is_extra, session_minutes, planned_sessions(on_date, at_time, is_series, regular_on, regular_time), confirmed_on, confirmed_time, consented_at, sessions(held_on, held_time, outcome, closed_at), link_questions(variable_definition_id, enabled_at, disabled_at), share_grants(category, revoked_at)")
     .eq("id", linkId)
     .eq("professional_id", uid)
     .eq("status", "active")
@@ -249,6 +254,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
     ...biblioteca.filter((p) => !marcadas.includes(p.id) && respondidas.has(p.id)).map((p) => paraExtra(p, true)),
   ];
 
+  const serie = paraSerie(v);
   return {
     linkId: v.id,
     nome: v.patient_name,
@@ -260,7 +266,10 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
     semNotas,
     hora: v.next_session_time.slice(0, 5),
     freq: v.session_every_days as 0 | 7 | 14,
-    habitual: paraSerie(v).habitual,
+    habitual: serie.habitual,
+    minutos: v.session_minutes,
+    avulsa: !!serie.avulsa,
+    agendadas: serie.marcadas ?? [],
     feitas,
     passadas: v.sessions.map(paraPassada).sort((a, b) => b.data.localeCompare(a.data)),
     ultima,

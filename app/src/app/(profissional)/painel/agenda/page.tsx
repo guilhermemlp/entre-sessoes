@@ -87,7 +87,12 @@ async function Periodo({ searchParams }: Pick<PageProps<"/painel/agenda">, "sear
         />
       )}
       <p className="note">
-        “Prevista” vem da repetição de cada paciente e passa a ser a próxima sessão quando você marca a anterior como feita.
+        “Prevista” vem da repetição de cada paciente e passa a ser a próxima sessão quando você marca a anterior como feita. Para ver esta
+        agenda no Google ou no celular, abra{" "}
+        <Link href="/painel/perfil#calendario" className="alink">
+          Perfil
+        </Link>
+        .
       </p>
     </>
   );

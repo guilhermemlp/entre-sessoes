@@ -76,7 +76,7 @@ async function Convite({ params, searchParams }: Pick<PageProps<"/convite/[token
           </p>
           <ul className="lista-consent">
             <li>seus registros diários (sono, como acordou, humor, energia, ansiedade, remédio e as perguntas pedidas);</li>
-            <li>a frase de “algo marcou o dia?”;</li>
+            <li>o que você escrever em “como foi o seu dia?”;</li>
             <li>os assuntos que você guardar para a sessão com {quem};</li>
             <li>os registros que você já fez antes deste convite.</li>
           </ul>
@@ -85,7 +85,7 @@ async function Convite({ params, searchParams }: Pick<PageProps<"/convite/[token
             mensagens de outro profissional.
           </p>
           <p className="hint" style={{ marginTop: 12 }}>
-            Em Perfil, você pode desligar os registros, a frase do dia ou os assuntos, e encerrar o compartilhamento
+            Em Perfil, você pode desligar os registros, o que escreve sobre o dia ou os assuntos, e encerrar o compartilhamento
             quando quiser. Cada vez que {quem} abrir o seu resumo, isso fica registrado.
           </p>
           {erro && <p className="err" style={{ marginTop: 12 }}>Não deu para aceitar o convite. Tente de novo.</p>}

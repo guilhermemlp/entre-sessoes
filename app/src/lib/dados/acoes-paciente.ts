@@ -59,10 +59,10 @@ export async function salvarValor(data: string, perguntaIds: string | string[], 
   return error ? { ok: false, erro: ERRO } : { ok: true };
 }
 
-// "Algo marcou o dia?": uma frase por dia. Vazio apaga.
+// O que a pessoa escreve sobre o dia: um texto por dia. Vazio apaga.
 export async function salvarFrase(data: string, texto: string): Promise<Resultado> {
   const ctx = await contexto(data);
-  const frase = texto.trim().slice(0, 1000);
+  const frase = texto.trim().slice(0, 5000);
   if (!ctx) return { ok: false, erro: ERRO };
   const { data: existente, error: e1 } = await ctx.supabase
     .from("notes")

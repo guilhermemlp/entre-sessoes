@@ -8,7 +8,7 @@ export const TUDO: Ve = { registros: true, frase: true, assuntos: true };
 
 // O que aparece como não compartilhado, em palavras.
 export const desligados = (ve: Ve) =>
-  [!ve.registros && "registros diários", !ve.frase && "frase do dia", !ve.assuntos && "assuntos para a sessão"].filter(Boolean) as string[];
+  [!ve.registros && "registros diários", !ve.frase && "textos sobre o dia", !ve.assuntos && "assuntos para a sessão"].filter(Boolean) as string[];
 
 export function oQueVe(grants: { category: string; revoked_at: string | null }[]): Ve {
   const ligada = (c: string) => grants.some((g) => g.category === c && !g.revoked_at);

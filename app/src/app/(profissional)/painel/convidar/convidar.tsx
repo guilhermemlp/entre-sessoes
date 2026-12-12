@@ -53,13 +53,19 @@ export function Convidar({ biblioteca, convites, hoje }: { biblioteca: Pergunta[
   const [freq, setFreq] = useState(0);
   const [marcadas, setMarcadas] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ erro?: string; token?: string; nome?: string }>({});
+  // Data e horário já ocupados que a pessoa viu: o próximo envio marca mesmo assim.
+  const [visto, setVisto] = useState("");
+  const quando = `${data} ${hora} ${freq}`;
   const [erroConvite, setErroConvite] = useState("");
   const [pendente, iniciar] = useTransition();
 
   const gerar = () =>
     iniciar(async () => {
-      const r = await enviar(() => criarConvite(nome, data, hora, freq, marcadas));
-      if (!r.ok) return setMsg({ erro: r.erro });
+      const r = await enviar(() => criarConvite(nome, data, hora, freq, marcadas, visto === quando));
+      if (!r.ok) {
+        if (r.conflito) setVisto(quando);
+        return setMsg({ erro: r.erro });
+      }
       setMsg({ token: r.token, nome: nome.trim() });
       setNome("");
       setData("");
@@ -135,7 +141,7 @@ export function Convidar({ biblioteca, convites, hoje }: { biblioteca: Pergunta[
         </p>
         <div className="srow">
           <button className="primary sm" onClick={gerar} disabled={pendente}>
-            {pendente ? "Gerando…" : "Gerar convite"}
+            {pendente ? "Gerando…" : data && visto === quando ? "Gerar mesmo assim" : "Gerar convite"}
           </button>
           <span className={`msg${msg.erro ? " err" : ""}`} role="status">
             {msg.erro ?? (msg.token ? `Convite de ${msg.nome} criado. Envie o link:` : "")}

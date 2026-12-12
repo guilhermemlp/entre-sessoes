@@ -27,6 +27,9 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
         hora={f.hora}
         freq={f.freq}
         habitual={f.habitual}
+        minutos={f.minutos}
+        avulsa={f.avulsa}
+        agendadas={f.agendadas}
         passadas={f.passadas}
       />
       <Remover linkId={f.linkId} nome={f.nome} />

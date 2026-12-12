@@ -1,9 +1,9 @@
 import Link from "next/link";
-import type { Compromisso, ItemDaAgenda } from "@/lib/agenda";
+import { faixa, type Compromisso, type ItemDaAgenda } from "@/lib/agenda";
 import { fmt, type DataISO } from "@/lib/datas";
 import { situacaoDaSessao } from "@/lib/pacientes";
 
-const ROTULO = { marcada: "", prevista: "prevista", feita: "feita", faltou: "não compareceu", cancelada: "cancelada" };
+const ROTULO = { marcada: "", futura: "", prevista: "prevista", feita: "feita", faltou: "não compareceu", cancelada: "cancelada" };
 
 type Dias = { data: DataISO; itens: (ItemDaAgenda & { confirmada: boolean })[]; compromissos: Compromisso[] }[];
 
@@ -64,7 +64,10 @@ export function ListaDeDias({ dias, hoje }: { dias: Dias; hoje: DataISO }) {
                 <b className="hora">{i.hora ?? "—"}</b>
                 <div>
                   <b>{i.nome}</b>
-                  <span>{situacaoDaSessao(i.tipo, false, i.confirmada)}</span>
+                  <span>
+                    {situacaoDaSessao(i.tipo, false, i.confirmada)}
+                    {i.hora && ` · ${faixa({ hora: i.hora, minutos: i.minutos })}`}
+                  </span>
                 </div>
                 <Link href={`/painel/pacientes/${i.linkId}/sessoes`} className="alink" aria-label={`Abrir sessões de ${i.nome}`}>
                   Abrir
@@ -76,7 +79,7 @@ export function ListaDeDias({ dias, hoje }: { dias: Dias; hoje: DataISO }) {
                 <b className="hora">{c.hora ?? "—"}</b>
                 <div>
                   <b>{c.titulo}</b>
-                  <span>{c.hora ? "compromisso" : "nota do dia"}</span>
+                  <span>{c.hora ? `compromisso · ${faixa({ hora: c.hora, minutos: c.minutos })}` : "nota do dia"}</span>
                 </div>
                 <Link href={doDia(d.data)} className="alink" aria-label={`Abrir ${c.titulo}`}>
                   Abrir
