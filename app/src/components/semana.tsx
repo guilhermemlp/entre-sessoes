@@ -5,7 +5,7 @@ import { situacaoDaSessao } from "@/lib/pacientes";
 
 const ROTULO = { marcada: "", prevista: "prevista", feita: "feita" };
 
-type Dias = { data: DataISO; itens: ItemDaAgenda[] }[];
+type Dias = { data: DataISO; itens: (ItemDaAgenda & { confirmada: boolean })[] }[];
 
 // A semana completa, de segunda a domingo: usada na Agenda.
 export function GradeSemana({ dias, hoje }: { dias: Dias; hoje: DataISO }) {
@@ -23,6 +23,7 @@ export function GradeSemana({ dias, hoje }: { dias: Dias; hoje: DataISO }) {
               {i.hora && <b>{i.hora}</b>}
               <span>{i.nome}</span>
               {ROTULO[i.tipo] && <small>{ROTULO[i.tipo]}</small>}
+              {i.confirmada && <small>confirmada</small>}
             </Link>
           ))}
         </li>
@@ -50,7 +51,7 @@ export function ListaDeDias({ dias, hoje, pular }: { dias: Dias; hoje: DataISO; 
                   <b className="hora">{i.hora ?? "—"}</b>
                   <div>
                     <b>{i.nome}</b>
-                    <span>{situacaoDaSessao(i.tipo, false)}</span>
+                    <span>{situacaoDaSessao(i.tipo, false, i.confirmada)}</span>
                   </div>
                   <Link href={`/painel/pacientes/${i.linkId}/sessoes`} className="alink" aria-label={`Abrir sessões de ${i.nome}`}>
                     Abrir

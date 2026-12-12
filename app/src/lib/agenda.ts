@@ -88,3 +88,7 @@ export function diasDaAgenda(
   }
   return dias;
 }
+
+// Vale a confirmação feita para exatamente esta data e horário: mudou a sessão, deixa de valer.
+export const confirmada = (v: { next_session_on: string | null; next_session_time: string; confirmed_on: string | null; confirmed_time: string | null }) =>
+  v.confirmed_on !== null && v.confirmed_on === v.next_session_on && v.confirmed_time === v.next_session_time;

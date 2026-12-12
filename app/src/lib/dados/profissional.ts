@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
-import { paraSerie, type Serie } from "@/lib/agenda";
+import { confirmada, paraSerie, type Serie } from "@/lib/agenda";
 import { SEM_SESSAO } from "@/lib/inicio";
 import type { Dia, Extra, Remedio } from "@/lib/resumo";
 import { exigir, semErro } from "./exigir";
@@ -151,6 +151,7 @@ export type Ficha = {
   frasesSoltas: { date: DataISO; text: string }[];
   hoje: DataISO;
   proxima: DataISO | null;
+  confirmada: boolean;
   hora: string;
   freq: 0 | 7 | 14;
   habitual: Serie["habitual"];
@@ -172,7 +173,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
   if (!/^[0-9a-f-]{36}$/.test(linkId)) notFound();
   const achado = await supabase
     .from("care_links")
-    .select("id, patient_id, patient_name, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, consented_at, sessions(held_on), link_questions(variable_definition_id, disabled_at), share_grants(category, revoked_at)")
+    .select("id, patient_id, patient_name, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, confirmed_on, confirmed_time, consented_at, sessions(held_on), link_questions(variable_definition_id, disabled_at), share_grants(category, revoked_at)")
     .eq("id", linkId)
     .eq("professional_id", uid)
     .eq("status", "active")
@@ -244,6 +245,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
     frasesSoltas: [...frase].filter(([date]) => !registros.some((r) => r.date === date)).map(([date, text]) => ({ date, text })),
     hoje,
     proxima: v.next_session_on,
+    confirmada: confirmada(v),
     hora: v.next_session_time.slice(0, 5),
     freq: v.session_every_days as 0 | 7 | 14,
     habitual: paraSerie(v).habitual,

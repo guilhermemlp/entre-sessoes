@@ -57,14 +57,14 @@ isOneToOne: false
                   ]
                 },"care_links": {
                   Row: {
-                    "consent_version": string,"consented_at": string,"created_at": string,"ended_at": string | null,"ended_by": string | null,"id": string,"next_session_on": string | null,"next_session_time": string,"patient_id": string,"patient_name": string,"professional_id": string | null,"professional_name": string | null,"regular_session_on": string | null,"regular_session_time": string | null,"session_every_days": number,"status": Database["public"]['Enums']["link_status"],"updated_at": string
+                    "confirmed_on": string | null,"confirmed_time": string | null,"consent_version": string,"consented_at": string,"created_at": string,"ended_at": string | null,"ended_by": string | null,"id": string,"next_session_on": string | null,"next_session_time": string,"patient_id": string,"patient_name": string,"professional_id": string | null,"professional_name": string | null,"regular_session_on": string | null,"regular_session_time": string | null,"session_every_days": number,"status": Database["public"]['Enums']["link_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "consent_version": string,"consented_at"?: string,"created_at"?: string,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"next_session_on"?: string | null,"next_session_time"?: string,"patient_id": string,"patient_name": string,"professional_id"?: string | null,"professional_name"?: string | null,"regular_session_on"?: string | null,"regular_session_time"?: string | null,"session_every_days"?: number,"status"?: Database["public"]['Enums']["link_status"],"updated_at"?: string
+                    "confirmed_on"?: string | null,"confirmed_time"?: string | null,"consent_version": string,"consented_at"?: string,"created_at"?: string,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"next_session_on"?: string | null,"next_session_time"?: string,"patient_id": string,"patient_name": string,"professional_id"?: string | null,"professional_name"?: string | null,"regular_session_on"?: string | null,"regular_session_time"?: string | null,"session_every_days"?: number,"status"?: Database["public"]['Enums']["link_status"],"updated_at"?: string
                   }
                   Update: {
-                    "consent_version"?: string,"consented_at"?: string,"created_at"?: string,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"next_session_on"?: string | null,"next_session_time"?: string,"patient_id"?: string,"patient_name"?: string,"professional_id"?: string | null,"professional_name"?: string | null,"regular_session_on"?: string | null,"regular_session_time"?: string | null,"session_every_days"?: number,"status"?: Database["public"]['Enums']["link_status"],"updated_at"?: string
+                    "confirmed_on"?: string | null,"confirmed_time"?: string | null,"consent_version"?: string,"consented_at"?: string,"created_at"?: string,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"next_session_on"?: string | null,"next_session_time"?: string,"patient_id"?: string,"patient_name"?: string,"professional_id"?: string | null,"professional_name"?: string | null,"regular_session_on"?: string | null,"regular_session_time"?: string | null,"session_every_days"?: number,"status"?: Database["public"]['Enums']["link_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -452,6 +452,9 @@ isOneToOne: false
                            },
 "can_view":
 { Args: { "p_category": Database["public"]['Enums']["share_category"],"p_patient": string }; Returns: boolean
+                           },
+"confirm_session":
+{ Args: { "p_link": string,"p_on": string,"p_time": string }; Returns: undefined
                            },
 "create_question":
 { Args: { "p_kind": Database["public"]['Enums']["variable_kind"],"p_label": string }; Returns: string

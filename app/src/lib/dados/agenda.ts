@@ -1,7 +1,7 @@
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { depoisDeCancelar, diasDaAgenda, paraSerie, previstas, segunda, type Horario, type Serie } from "@/lib/agenda";
+import { confirmada, depoisDeCancelar, diasDaAgenda, paraSerie, previstas, segunda, type Horario, type Serie } from "@/lib/agenda";
 import { desdeASessao, diaDoTopo, SEM_SESSAO } from "@/lib/inicio";
 import { hojeNoFuso, somar } from "@/lib/datas";
 import { createClient } from "@/lib/supabase/server";
@@ -10,7 +10,7 @@ import { oQueVe } from "@/lib/permissoes";
 import { carregarDiasDeAssuntos, carregarDiasRegistrados, contexto, ultimaSessao } from "./profissional";
 
 const COLUNAS =
-  "id, patient_id, patient_name, status, consented_at, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, sessions(held_on), session_requests(id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at), share_grants(category, revoked_at)";
+  "id, patient_id, patient_name, status, consented_at, next_session_on, next_session_time, session_every_days, regular_session_on, regular_session_time, confirmed_on, confirmed_time, sessions(held_on), session_requests(id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at), share_grants(category, revoked_at)";
 
 const horario = (data: string, hora: string): Horario => ({ data, hora: hora.slice(0, 5) });
 
@@ -28,6 +28,7 @@ export type SessaoDoPaciente = {
   linkId: string;
   profissional: string;
   proxima: Horario | null;
+  confirmada: boolean;
   previstas: Horario[];
   pedido: PedidoDoPaciente | null;
 };
@@ -66,6 +67,7 @@ export async function carregarAgendaPaciente() {
         linkId: v.id,
         profissional: nome(v.id),
         proxima: serie.proxima ? { data: serie.proxima, hora: serie.hora } : null,
+        confirmada: confirmada(v),
         previstas: serie.proxima && serie.proxima >= hoje ? previstas(serie, somar(60, hoje)).slice(0, 3) : [],
         pedido: util
           ? {
@@ -87,6 +89,10 @@ export async function carregarAgendaPaciente() {
 }
 
 // Profissional -----------------------------------------------------------------
+
+const quemConfirmou = (vinculos: ({ id: string } & Parameters<typeof confirmada>[0])[]) => new Set(vinculos.filter(confirmada).map((v) => v.id));
+// Só a sessão marcada pode estar confirmada: a prevista e a feita, não.
+const marcar = <T extends { linkId: string; tipo: string }>(i: T, sim: Set<string>) => ({ ...i, confirmada: i.tipo === "marcada" && sim.has(i.linkId) });
 
 export type Pedido = {
   id: string;
@@ -163,7 +169,8 @@ export async function carregarPeriodo(modo: Modo, pedida: string | undefined) {
     fim,
     hoje,
   );
-  return { hoje, inicio, fim, tamanho, dias };
+  const sim = quemConfirmou(vinculos);
+  return { hoje, inicio, fim, tamanho, dias: dias.map((d) => ({ ...d, itens: d.itens.map((i) => marcar(i, sim)) })) };
 }
 
 // Topo do início: as sessões de hoje (ou do próximo dia com sessão) e o que chegou desde a última.
@@ -191,7 +198,7 @@ export async function carregarDiaDoTopo() {
     data: dia.data,
     itens: dia.itens.map((i) => {
       const { paciente, ultima, assuntosDesde, ve } = doDia.get(i.linkId)!;
-      return { ...i, ve, ...desdeASessao(registros.get(paciente) ?? [], assuntos.get(paciente) ?? [], ultima, hoje, assuntosDesde) };
+      return { ...marcar(i, quemConfirmou(vinculos)), ve, ...desdeASessao(registros.get(paciente) ?? [], assuntos.get(paciente) ?? [], ultima, hoje, assuntosDesde) };
     }),
   };
 }

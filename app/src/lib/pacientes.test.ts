@@ -40,8 +40,9 @@ describe("lista de pacientes", () => {
 });
 
 describe("situação de uma sessão do dia", () => {
-  it("nunca diz confirmada: diz o que o sistema sabe", () => {
-    expect(situacaoDaSessao("marcada", false)).toBe("Sessão marcada");
+  it("só diz confirmada quando o paciente confirmou aquela data e horário", () => {
+    expect(situacaoDaSessao("marcada", false)).toBe("Aguardando confirmação");
+    expect(situacaoDaSessao("marcada", false, true)).toBe("Sessão confirmada");
     expect(situacaoDaSessao("prevista", false)).toBe("Prevista pela repetição");
     expect(situacaoDaSessao("feita", false)).toBe("Sessão feita");
     expect(situacaoDaSessao("marcada", true)).toBe("Pedido de alteração aguardando resposta");

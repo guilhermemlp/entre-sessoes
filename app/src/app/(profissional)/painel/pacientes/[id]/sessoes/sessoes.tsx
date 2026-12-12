@@ -11,6 +11,7 @@ type Props = {
   nome: string;
   hoje: DataISO;
   proxima: DataISO | null;
+  confirmada: boolean;
   hora: string;
   freq: 0 | 7 | 14;
   // Dia e horário de sempre, quando a próxima foi remarcada só desta vez.
@@ -21,7 +22,7 @@ type Props = {
 const FREQ: Record<number, string> = { 7: "toda semana", 14: "a cada 2 semanas", 0: "sem repetição" };
 
 // Protótipo: sessoes().
-export function Sessoes({ linkId, nome, hoje, proxima, hora, freq, habitual, feitas }: Props) {
+export function Sessoes({ linkId, nome, hoje, proxima, confirmada, hora, freq, habitual, feitas }: Props) {
   const router = useRouter();
   const [data, setData] = useState(proxima ?? "");
   const [h, setH] = useState(hora);
@@ -73,6 +74,11 @@ export function Sessoes({ linkId, nome, hoje, proxima, hora, freq, habitual, fei
     <>
       <div className="blk">
         <h4>Próxima sessão</h4>
+        {proxima && proxima >= hoje && (
+          <p className="hint" style={{ marginBottom: 10 }}>
+            {confirmada ? `${nome} confirmou presença.` : `Aguardando a confirmação de ${nome}.`}
+          </p>
+        )}
         <div className="sgrid">
           <label htmlFor="sDate">
             Data

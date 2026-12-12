@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Horario } from "@/lib/agenda";
-import { pedirCancelamento, pedirRemarcacao, retirarPedido } from "@/lib/dados/acoes-agenda";
+import { confirmarPresenca, pedirCancelamento, pedirRemarcacao, retirarPedido } from "@/lib/dados/acoes-agenda";
 import type { SessaoDoPaciente } from "@/lib/dados/agenda";
 import { cap, fmt, rel, somar, type DataISO } from "@/lib/datas";
 
@@ -192,8 +192,15 @@ function Sessao({ s, hoje }: { s: SessaoDoPaciente; hoje: DataISO }) {
         </p>
       )}
 
+      {marcada && !emAberto && s.confirmada && <p className="status done">Presença confirmada.</p>}
+
       {marcada && !emAberto && !aberto && (
         <div className="baixar">
+          {!s.confirmada && (
+            <button className="primary sm" disabled={pendente} onClick={() => rodar(() => confirmarPresenca(s.linkId, s.proxima!.data, s.proxima!.hora), fechar)}>
+              {pendente ? "Confirmando…" : "Confirmar presença"}
+            </button>
+          )}
           <button className="ghost" onClick={() => setAberto("remarcar")}>
             Pedir para remarcar
           </button>

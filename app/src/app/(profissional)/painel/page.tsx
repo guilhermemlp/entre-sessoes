@@ -116,7 +116,7 @@ async function Inicio() {
                   <b className="hora">{i.hora ?? "—"}</b>
                   <div>
                     <b>{i.nome}</b>
-                    <span>{situacaoDaSessao(i.tipo, comPedido.has(i.linkId))}</span>
+                    <span>{situacaoDaSessao(i.tipo, comPedido.has(i.linkId), i.confirmada)}</span>
                     {i.tipo !== "feita" && (
                       <span>
                         {[

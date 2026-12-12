@@ -27,6 +27,16 @@ export async function pedirRemarcacao(linkId: string, data: string, hora: string
   return falha(error.code, { "22023": "Escolha uma data a partir de hoje, até 6 meses, diferente da atual.", "23505": REPETIDO }, ENVIO);
 }
 
+// Presença confirmada para a data e o horário que a pessoa está vendo.
+export async function confirmarPresenca(linkId: string, data: string, hora: string): Promise<Resultado> {
+  const padrao = "Não deu para confirmar. Tente de novo.";
+  if (!UUID.test(linkId) || !DATA.test(data) || !HORA.test(hora)) return { ok: false, erro: padrao };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("confirm_session", { p_link: linkId, p_on: data, p_time: hora });
+  if (!error) return { ok: true };
+  return falha(error.code, { "22023": "Essa sessão mudou. Atualize a página." }, padrao);
+}
+
 export async function pedirCancelamento(linkId: string): Promise<Resultado> {
   if (!UUID.test(linkId)) return { ok: false, erro: ENVIO };
   const supabase = await createClient();

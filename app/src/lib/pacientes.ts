@@ -49,9 +49,10 @@ export function filtrarPacientes(lista: LinhaPaciente[], f: Filtros, hoje: DataI
     .sort(ordem);
 }
 
-// Não existe confirmação de presença: a situação é só o que a agenda registra.
-export function situacaoDaSessao(tipo: ItemDoDia["tipo"], comPedido: boolean) {
+// "Confirmada" só quando o paciente confirmou aquela data e horário.
+export function situacaoDaSessao(tipo: ItemDoDia["tipo"], comPedido: boolean, confirmada = false) {
   if (tipo === "feita") return "Sessão feita";
   if (comPedido) return "Pedido de alteração aguardando resposta";
-  return tipo === "prevista" ? "Prevista pela repetição" : "Sessão marcada";
+  if (tipo === "prevista") return "Prevista pela repetição";
+  return confirmada ? "Sessão confirmada" : "Aguardando confirmação";
 }
