@@ -44,6 +44,17 @@ async function Conteudo() {
           <div className="coluna">
             <Acesso usuario={usuario} />
             <Aparencia />
+            <details className="card mais">
+              <summary>Como funciona</summary>
+              <h4>Registro do dia</h4>
+              <p className="hint">Fica em Hoje. Responda o que quiser; cada toque é salvo.</p>
+              <h4>O que o profissional vê</h4>
+              <p className="hint">Você escolhe, para cada um, registros, frase do dia e assuntos. Notas pessoais são só suas.</p>
+              <h4>Sessões</h4>
+              <p className="hint">Na Agenda você confirma presença, pede para remarcar ou cancelar.</p>
+              <h4>Em uma emergência</h4>
+              <p className="hint">O app não acompanha em tempo real. Ligue 188 (CVV, 24 h) ou 192 (SAMU).</p>
+            </details>
 
             <section className="card" aria-labelledby="t-vinculos">
               <h3 id="t-vinculos">Profissionais e vínculos</h3>

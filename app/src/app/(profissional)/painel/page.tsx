@@ -77,10 +77,12 @@ async function Inicio() {
       {pacientes.length === 0 && (
         <div className="blk">
           <h3>Nenhum paciente ainda</h3>
-          <p className="hint" style={{ marginBottom: 12 }}>
-            Convide um paciente. Ele recebe um link, cria a conta e aceita o compartilhamento. Depois disso, o que ele
-            compartilhar aparece aqui.
-          </p>
+          <p className="hint">Três passos para começar:</p>
+          <ol className="passos">
+            <li>Convide o paciente. Você recebe um link para enviar a ele.</li>
+            <li>Ele cria a conta, aceita o convite e escolhe o que compartilhar com você.</li>
+            <li>Marque a próxima sessão. Antes dela, abra a ficha para ver o resumo do período.</li>
+          </ol>
           <Link href="/painel/convidar" className="primary sm">
             Convidar paciente
           </Link>

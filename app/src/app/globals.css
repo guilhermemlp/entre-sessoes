@@ -11,14 +11,20 @@
 --accent:light-dark(#c48a2e,#e0b45f);--accent-soft:light-dark(#f8f1df,#3d3522);
 --warn:light-dark(#c48a2e,#e0b45f);--warn-ink:light-dark(#8a5f14,#ecc77c);
 --err:light-dark(#a84848,#f2aaaa);--err-soft:light-dark(#fbeded,#452b3a);
---device:#172b4d;--r:16px;--dur:.2s;--ease:cubic-bezier(.2,0,0,1)}
+--device:#172b4d;
+/* Medidas comuns: espaçamento de 4 em 4, quatro tamanhos de texto, raios, elevação, foco e área de toque. */
+--e1:4px;--e2:8px;--e3:12px;--e4:16px;--e5:24px;
+--t-titulo:30px;--t-bloco:18px;--t-texto:17px;--t-apoio:14px;--leitura:68ch;
+--r:16px;--r-campo:12px;--r-pilula:999px;--toque:44px;
+--sombra:0 1px 2px light-dark(#172b4d0f,#00000040);--foco:3px solid color-mix(in srgb,var(--brand) 55%,transparent);
+--dur:.2s;--ease:cubic-bezier(.2,0,0,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:17px/1.6 var(--font-inter),Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 55%,transparent);outline-offset:2px}
+:focus-visible{outline:var(--foco);outline-offset:2px}
 h1,h2,.ptitle,.hello h2,.who h3,.acesso h2{font-weight:600;letter-spacing:-.015em}
 h1,h2,h3,h4,p{margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -600,3 +606,11 @@ td small{color:var(--mute);font-size:12px;display:block}
 .parcial{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:var(--panel);border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:15px}
 .parcial p{margin:0;flex:1 1 220px}
 @media(max-width:480px){.ptabs.ficha{gap:4px}.ptabs.ficha a{padding:0 4px}}
+
+/* Estados dos componentes, iguais nas duas áreas. */
+details.card.mais{padding:8px 20px}details.card.mais summary{border-top:0}details.card.mais[open]{padding-bottom:20px}
+input[readonly],textarea[readonly]{background:var(--panel);color:var(--mute)}
+input[aria-invalid=true],textarea[aria-invalid=true],input:user-invalid,textarea:user-invalid{border-color:var(--err)}
+.hint,.note{max-width:var(--leitura)}
+.passos{margin:var(--e2) 0 var(--e4);padding-left:var(--e5);display:grid;gap:var(--e2)}
+details.card.mais h4{margin:var(--e3) 0 var(--e1);font-size:15px}

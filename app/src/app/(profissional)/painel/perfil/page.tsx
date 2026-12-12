@@ -32,6 +32,15 @@ async function Conteudo() {
     <>
       <Acesso usuario={usuario} />
       <Aparencia />
+      <details className="card mais">
+        <summary>Como funciona</summary>
+        <h4>O que aparece na ficha</h4>
+        <p className="hint">Só o que cada paciente escolhe compartilhar com você. Cada abertura do resumo fica registrada e ele pode consultar.</p>
+        <h4>Sessões</h4>
+        <p className="hint">Marque a data na aba Sessões. O paciente confirma presença ou pede para remarcar; a agenda só muda quando você aceita.</p>
+        <h4>Limite do app</h4>
+        <p className="hint">Organiza registros e mensagens entre sessões. Não diagnostica, não avisa de risco e não é canal de emergência.</p>
+      </details>
       <div className="card">
         <h3>Dados profissionais</h3>
         {registro ? (
