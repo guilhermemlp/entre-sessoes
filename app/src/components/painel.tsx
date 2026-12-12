@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { Avisos } from "./avisos";
 
 // Moldura do painel: navegação global e atalho para os pacientes na lateral; no celular, a navegação fica em cima.
 type Props = { pacientes: { id: string; nome: string }[]; pedidos: number; naoLidas: Record<string, number>; children: ReactNode };
@@ -99,6 +100,7 @@ export function Painel({ pacientes, pedidos, naoLidas, children }: Props) {
         )}
       </aside>
       <main className="main">{children}</main>
+      <Avisos />
     </div>
   );
 }

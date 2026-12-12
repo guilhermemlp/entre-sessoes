@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { excluirConta } from "@/lib/dados/acoes-privacidade";
+import { enviar } from "@/lib/envio";
 
 // Excluir a própria conta, paciente ou profissional. Sem volta: em dois passos, com o efeito (children) dito antes.
 export function Excluir({ children }: { children: ReactNode }) {
@@ -23,7 +24,7 @@ export function Excluir({ children }: { children: ReactNode }) {
       onSubmit={(e) => {
         e.preventDefault();
         iniciar(async () => {
-          const r = await excluirConta(texto);
+          const r = await enviar(() => excluirConta(texto));
           if (!r.ok) setErro(r.erro);
         });
       }}

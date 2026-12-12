@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { encerrarCompartilhamento } from "@/lib/dados/acoes-privacidade";
+import { enviar } from "@/lib/envio";
 
 // Ação sem volta: em dois passos, dizendo o que acontece antes de confirmar.
 
@@ -35,7 +36,7 @@ export function Encerrar({ vinculo, profissional }: { vinculo: string; profissio
           disabled={pendente}
           onClick={() =>
             iniciar(async () => {
-              const r = await encerrarCompartilhamento(vinculo);
+              const r = await enviar(() => encerrarCompartilhamento(vinculo));
               if (!r.ok) return setErro(r.erro);
               router.refresh();
             })

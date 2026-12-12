@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, useTransition } from "react";
+import { avisar } from "@/components/avisos";
 import { cancelarConvite, criarConvite } from "@/lib/dados/acoes-profissional";
+import { enviar } from "@/lib/envio";
 import type { Pergunta } from "@/lib/dados/paciente";
 
 // R3 (doc 13): o protótipo não tem esta tela; usa as mesmas classes dos blocos do painel.
@@ -49,16 +51,26 @@ export function Convidar({ biblioteca, convites, hoje }: { biblioteca: Pergunta[
   const [data, setData] = useState("");
   const [marcadas, setMarcadas] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ erro?: string; token?: string; nome?: string }>({});
+  const [erroConvite, setErroConvite] = useState("");
   const [pendente, iniciar] = useTransition();
 
   const gerar = () =>
     iniciar(async () => {
-      const r = await criarConvite(nome, data, marcadas);
+      const r = await enviar(() => criarConvite(nome, data, marcadas));
       if (!r.ok) return setMsg({ erro: r.erro });
       setMsg({ token: r.token, nome: nome.trim() });
       setNome("");
       setData("");
       setMarcadas([]);
+      router.refresh();
+    });
+
+  const cancelar = (c: Convite) =>
+    iniciar(async () => {
+      const r = await enviar(() => cancelarConvite(c.id));
+      setErroConvite(r.ok ? "" : r.erro);
+      if (!r.ok) return;
+      avisar(`Convite de ${c.patient_name} cancelado. O link não vale mais.`);
       router.refresh();
     });
 
@@ -129,12 +141,8 @@ export function Convidar({ biblioteca, convites, hoje }: { biblioteca: Pergunta[
                   <button
                     className="mini warn"
                     disabled={pendente}
-                    onClick={() =>
-                      iniciar(async () => {
-                        await cancelarConvite(c.id);
-                        router.refresh();
-                      })
-                    }
+                    aria-label={`Cancelar o convite de ${c.patient_name}`}
+                    onClick={() => cancelar(c)}
                   >
                     Cancelar
                   </button>
@@ -145,6 +153,11 @@ export function Convidar({ biblioteca, convites, hoje }: { biblioteca: Pergunta[
           </ul>
         ) : (
           <p className="empty">Nenhum convite esperando resposta.</p>
+        )}
+        {erroConvite && (
+          <p className="err" role="alert">
+            {erroConvite}
+          </p>
         )}
       </div>
     </>

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { avisar } from "@/components/avisos";
 import { removerPaciente } from "@/lib/dados/acoes-profissional";
+import { enviar } from "@/lib/envio";
 
 // Sem volta para o profissional: em dois passos, dizendo o que acontece antes de confirmar.
 export function Remover({ linkId, nome }: { linkId: string; nome: string }) {
@@ -37,7 +39,11 @@ export function Remover({ linkId, nome }: { linkId: string; nome: string }) {
               disabled={pendente}
               onClick={() =>
                 iniciar(async () => {
-                  const r = await removerPaciente(linkId);
+                  // Dando certo, o servidor redireciona para o Painel: o aviso vai antes de seguir.
+                  const r = await enviar(() => removerPaciente(linkId)).catch((e) => {
+                    avisar(`Acompanhamento de ${nome} encerrado.`);
+                    throw e;
+                  });
                   if (!r.ok) setErro(r.erro);
                 })
               }

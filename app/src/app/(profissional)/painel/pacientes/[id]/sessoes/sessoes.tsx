@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { desmarcarSessao, marcarFeita, salvarSessao } from "@/lib/dados/acoes-profissional";
+import { enviar } from "@/lib/envio";
 import { fmt, parse, rel, somar, type DataISO } from "@/lib/datas";
 import { previstas } from "@/lib/agenda";
 
@@ -44,7 +45,7 @@ export function Sessoes({ linkId, nome, hoje, proxima, confirmada, hora, freq, h
 
   const salvar = () =>
     iniciar(async () => {
-      const r = await salvarSessao(linkId, data, h, f);
+      const r = await enviar(() => salvarSessao(linkId, data, h, f));
       if (!r.ok) return setMsg({ texto: r.erro, erro: true });
       setMsg({ texto: `Salvo: ${fmt(data)} às ${h}, ${FREQ[f]}.`, erro: false });
       router.refresh();
@@ -52,7 +53,7 @@ export function Sessoes({ linkId, nome, hoje, proxima, confirmada, hora, freq, h
 
   const desmarcar = () =>
     iniciar(async () => {
-      const r = await desmarcarSessao(linkId);
+      const r = await enviar(() => desmarcarSessao(linkId));
       setConfirmar(null);
       setMsg(r.ok ? { texto: "Sessão desmarcada.", erro: false } : { texto: r.erro, erro: true });
       router.refresh();
@@ -60,7 +61,7 @@ export function Sessoes({ linkId, nome, hoje, proxima, confirmada, hora, freq, h
 
   const feita = () =>
     iniciar(async () => {
-      const r = await marcarFeita(linkId);
+      const r = await enviar(() => marcarFeita(linkId));
       setConfirmar(null);
       if (!r.ok) return setMsg({ texto: r.erro, erro: true });
       setMsg({ texto: `Sessão de ${fmt(r.msg!)} marcada como feita.`, erro: false });

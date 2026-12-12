@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { marcarFeita } from "@/lib/dados/acoes-profissional";
+import { enviar } from "@/lib/envio";
 import { dias, fmt, rel, type DataISO } from "@/lib/datas";
 
 type Props = {
@@ -40,9 +41,9 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, texto, naoLidas, ult
 
   const feita = () =>
     iniciar(async () => {
-      const r = await marcarFeita(linkId);
-      if (!r.ok) setErro(r.erro);
-      else router.refresh();
+      const r = await enviar(() => marcarFeita(linkId));
+      setErro(r.ok ? "" : r.erro);
+      if (r.ok) router.refresh();
     });
 
   const n = proxima ? dias(proxima, hoje) : null;

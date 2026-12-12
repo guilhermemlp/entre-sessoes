@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { avisar } from "@/components/avisos";
 import {
   criarPergunta,
   marcarPergunta,
@@ -9,6 +10,7 @@ import {
   renomearPergunta,
   restaurarPergunta,
 } from "@/lib/dados/acoes-profissional";
+import { enviar } from "@/lib/envio";
 import type { Pergunta } from "@/lib/dados/paciente";
 
 type Props = {
@@ -26,14 +28,18 @@ export function Perguntas({ linkId, nome, biblioteca, marcadas }: Props) {
   const [removendo, setRemovendo] = useState<string | null>(null);
   const [nova, setNova] = useState("");
   const [tipo, setTipo] = useState<"scale5" | "yes_no">("scale5");
+  // Cada falha aparece junto do bloco em que aconteceu.
   const [erro, setErro] = useState("");
+  const [erroNova, setErroNova] = useState("");
   const [pendente, iniciar] = useTransition();
 
-  const rodar = (acao: () => Promise<{ ok: boolean; erro?: string }>, depois?: () => void) =>
+  const rodar = (acao: () => Promise<{ ok: boolean; erro?: string }>, feito: string, depois?: () => void, falhou = setErro) =>
     iniciar(async () => {
-      const r = await acao();
-      if (!r.ok) return setErro(r.erro ?? "");
       setErro("");
+      setErroNova("");
+      const r = await enviar(acao);
+      if (!r.ok) return falhou(r.erro ?? "");
+      avisar(feito);
       depois?.();
       router.refresh();
     });
@@ -66,7 +72,7 @@ export function Perguntas({ linkId, nome, biblioteca, marcadas }: Props) {
             editando === p.id ? (
               <div className="exrow" key={p.id}>
                 <input type="text" value={texto} maxLength={120} aria-label="Novo texto da pergunta" onChange={(e) => setTexto(e.target.value)} autoFocus />
-                <button className="mini" disabled={pendente} onClick={() => rodar(() => renomearPergunta(linkId, p.id, texto), () => setEditando(null))}>
+                <button className="mini" disabled={pendente} onClick={() => rodar(() => renomearPergunta(linkId, p.id, texto), "Texto da pergunta salvo.", () => setEditando(null))}>
                   Salvar
                 </button>
                 <button className="mini" onClick={() => setEditando(null)}>
@@ -78,7 +84,7 @@ export function Perguntas({ linkId, nome, biblioteca, marcadas }: Props) {
                 <span className="ck">
                   Remover “{p.label}” da lista? As respostas já dadas continuam no mapa e no resumo.
                 </span>
-                <button className="mini warn" disabled={pendente} onClick={() => rodar(() => removerPergunta(linkId, p.id), () => setRemovendo(null))}>
+                <button className="mini warn" disabled={pendente} onClick={() => rodar(() => removerPergunta(linkId, p.id), "Pergunta removida da lista.", () => setRemovendo(null))}>
                   Remover
                 </button>
                 <button className="mini" onClick={() => setRemovendo(null)}>
@@ -94,7 +100,7 @@ export function Perguntas({ linkId, nome, biblioteca, marcadas }: Props) {
                     disabled={pendente}
                     onChange={(e) => {
                       const ligada = e.target.checked;
-                      rodar(() => marcarPergunta(linkId, p.id, ligada));
+                      rodar(() => marcarPergunta(linkId, p.id, ligada), ligada ? `${nome} passa a responder “${p.label}”.` : `${nome} deixa de receber “${p.label}”.`);
                     }}
                   />{" "}
                   {p.label} <span className="kind">{kind(p)}</span>
@@ -129,13 +135,18 @@ export function Perguntas({ linkId, nome, biblioteca, marcadas }: Props) {
           </p>
         )}
       </div>
+      {erro && (
+        <p className="err" role="alert">
+          {erro}
+        </p>
+      )}
       {removidas.length ? (
         <p className="removed">
           Removidas:{" "}
           {removidas.map((p) => (
             <span key={p.id}>
               {p.label}{" "}
-              <button className="mini" aria-label={`Restaurar ${p.label}`} disabled={pendente} onClick={() => rodar(() => restaurarPergunta(linkId, p.id))}>
+              <button className="mini" aria-label={`Restaurar ${p.label}`} disabled={pendente} onClick={() => rodar(() => restaurarPergunta(linkId, p.id), "Pergunta de volta à lista.")}>
                 Restaurar
               </button>{" "}
             </span>
@@ -167,13 +178,13 @@ export function Perguntas({ linkId, nome, biblioteca, marcadas }: Props) {
               Sim ou não
             </button>
           </div>
-          <button className="ghost" disabled={pendente} onClick={() => rodar(() => criarPergunta(linkId, nova, tipo), () => setNova(""))}>
+          <button className="ghost" disabled={pendente} onClick={() => rodar(() => criarPergunta(linkId, nova, tipo), "Pergunta criada.", () => setNova(""), setErroNova)}>
             Adicionar pergunta
           </button>
         </div>
-        {erro ? (
-          <p className="msg err" role="status">
-            {erro}
+        {erroNova ? (
+          <p className="msg err" role="alert">
+            {erroNova}
           </p>
         ) : null}
       </div>

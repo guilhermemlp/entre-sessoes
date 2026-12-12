@@ -258,7 +258,7 @@ input[type=time]{font-size:16px;background:var(--campo);border:1px solid var(--l
 .held li:first-child{border-top:0}
 .held span{color:var(--mute);font-size:14px}
 .link{color:var(--brand-text);font-weight:600}
-.link.sm{min-height:0;font-size:14px;margin-left:6px}
+.link.sm{min-height:24px;display:inline-block;font-size:14px;margin-left:6px}
 .back{display:none;background:none;border:0;color:var(--brand-text);font-weight:600;font-size:15px;min-height:44px;padding:0;width:100%;text-align:left}
 @media(max-width:759px){
  .pro{grid-template-columns:minmax(0,1fr)}
@@ -566,7 +566,7 @@ button:disabled{opacity:.55;cursor:default}
 .de-quem{display:grid;padding:0 10px;font-size:18px;overflow-wrap:anywhere}
 .de-quem small{font-size:13px;color:var(--mute)}
 .escolher{display:block;margin-bottom:8px}
-.escolher select{font-size:16px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:44px;max-width:100%}
+.escolher select,.dia-mapa select{font-size:16px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:44px;max-width:100%}
 .grafico{margin:12px 0 0;display:grid;gap:8px}
 .plano{display:grid;grid-template-columns:24px minmax(0,1fr);height:184px;padding:8px 8px 8px 0}
 .eixo-y{position:relative}
@@ -614,3 +614,15 @@ input[aria-invalid=true],textarea[aria-invalid=true],input:user-invalid,textarea
 .hint,.note{max-width:var(--leitura)}
 .passos{margin:var(--e2) 0 var(--e4);padding-left:var(--e5);display:grid;gap:var(--e2)}
 details.card.mais h4{margin:var(--e3) 0 var(--e1);font-size:15px}
+
+/* Confirmação flutuante do painel. Não cobre os botões: passa o toque adiante. */
+.avisos{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);z-index:50;pointer-events:none}
+.avisos p{margin:0;padding:12px 18px;border-radius:12px;background:var(--ink);color:var(--card);box-shadow:0 6px 24px rgb(0 0 0 / .18)}
+
+/* Dia escolhido no mapa. */
+.heat .c{cursor:pointer}
+.heat .c.sel{outline:2px solid var(--ink);outline-offset:1px}
+.dia-mapa{margin-top:14px}
+.dia-mapa .escolher-dia{display:flex;gap:8px;align-items:center}
+.dia-mapa .escolher-dia select{flex:1;min-width:0;max-width:260px}
+.dia-mapa .escolher-dia button{min-width:44px;min-height:44px}

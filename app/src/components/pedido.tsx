@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { avisar } from "@/components/avisos";
+import { enviar } from "@/lib/envio";
 import type { Horario } from "@/lib/agenda";
 import { responderPedido } from "@/lib/dados/acoes-agenda";
 import type { Pedido } from "@/lib/dados/agenda";
@@ -21,8 +23,9 @@ export function CartaoPedido({ p }: { p: Pedido }) {
   const [pendente, iniciar] = useTransition();
   const responder = (aceitar: boolean) =>
     iniciar(async () => {
-      const r = await responderPedido(p.id, aceitar);
+      const r = await enviar(() => responderPedido(p.id, aceitar));
       setErro(r.ok ? "" : r.erro);
+      if (r.ok) avisar(aceitar ? `Pedido de ${p.nome} aceito. A agenda foi atualizada.` : `Pedido de ${p.nome} recusado. A data continua a mesma.`);
       router.refresh();
     });
 
