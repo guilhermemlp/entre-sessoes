@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { EsqueletoBloco } from "@/components/esqueleto";
 import { fmt } from "@/lib/datas";
 import { carregarFicha } from "@/lib/dados/profissional";
 import { resumir, resumoEmTexto } from "@/lib/resumo";
@@ -7,7 +8,7 @@ import { Cabeca } from "./cabeca";
 // Ficha do paciente: cabeçalho, aviso da sessão e abas (protótipo: head, banner, ptabs).
 export default function FichaLayout({ params, children }: LayoutProps<"/painel/pacientes/[id]">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<EsqueletoBloco altura={90} />}>
       <Topo params={params} />
       {children}
     </Suspense>

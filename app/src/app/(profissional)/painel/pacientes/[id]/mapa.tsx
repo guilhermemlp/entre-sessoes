@@ -83,11 +83,11 @@ export function Mapa({ registros, extras, ultima, hoje }: { registros: Dia[]; ex
           sem registro
         </span>
         <span>
-          <i style={{ background: "var(--accent)" }} />
+          <i style={{ background: "var(--warn)" }} />
           dose esquecida ou “sim”
         </span>
         <span>
-          <b style={{ color: "var(--accent)" }}>S</b> última sessão
+          <b style={{ color: "var(--brand-text)" }}>S</b> última sessão
         </span>
         {cols.some((d) => atrasado(by[d])) ? (
           <span>

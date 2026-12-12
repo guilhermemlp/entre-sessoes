@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { EsqueletoPaciente } from "@/components/esqueleto";
 import { Abas, Cabecalho, assuntosPendentes } from "@/components/paciente";
 import { carregarPaciente } from "@/lib/dados/paciente";
 import { Registro } from "./registro";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Entre Sessões — paciente" };
 export default function HojePage() {
   return (
     <div className="pac" aria-label="App do paciente">
-      <Suspense fallback={<section className="ptab" />}>
+      <Suspense fallback={<EsqueletoPaciente />}>
         <Conteudo />
       </Suspense>
     </div>

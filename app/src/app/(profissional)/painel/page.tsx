@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { EsqueletoBloco } from "@/components/esqueleto";
 import { carregarConvites, carregarLista } from "@/lib/dados/profissional";
 
 // R2: no computador, a lista fica na lateral e aqui vai a orientação; no celular, a lista ocupa a tela.
 export default function PainelPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<EsqueletoBloco />}>
       <Inicio />
     </Suspense>
   );

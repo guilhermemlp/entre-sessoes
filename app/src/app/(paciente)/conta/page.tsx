@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { EsqueletoBloco } from "@/components/esqueleto";
 import { BotaoSair } from "@/components/sair";
 import { usuarioAtual } from "@/lib/auth/usuario";
 
@@ -12,7 +13,7 @@ export default function ContaPage() {
     <div className="pac">
       <section className="ptab">
         <h2 className="ptitle">Conta</h2>
-        <Suspense fallback={<div className="card" />}>
+        <Suspense fallback={<EsqueletoBloco />}>
           <Dados />
         </Suspense>
         <div className="card">

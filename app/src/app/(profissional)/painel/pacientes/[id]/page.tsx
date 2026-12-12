@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { EsqueletoFicha } from "@/components/esqueleto";
 import { fmt } from "@/lib/datas";
 import { carregarFicha, registrarLeitura } from "@/lib/dados/profissional";
 import { f1, resumir, sgn } from "@/lib/resumo";
@@ -7,7 +8,7 @@ import { Mapa } from "./mapa";
 // R4: resumo antes da sessão (protótipo: renderSheet, aba resumo).
 export default function ResumoPage({ params }: PageProps<"/painel/pacientes/[id]">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<EsqueletoFicha />}>
       <Resumo params={params} />
     </Suspense>
   );

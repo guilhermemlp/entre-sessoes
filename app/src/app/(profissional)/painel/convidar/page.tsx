@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { EsqueletoBloco } from "@/components/esqueleto";
 import { carregarBiblioteca, carregarConvites, carregarLista } from "@/lib/dados/profissional";
 import { Convidar } from "./convidar";
 
@@ -10,7 +11,7 @@ export default function ConvidarPage() {
       <Link href="/painel" className="back">
         ← Pacientes
       </Link>
-      <Suspense fallback={null}>
+      <Suspense fallback={<EsqueletoBloco />}>
         <Conteudo />
       </Suspense>
     </>

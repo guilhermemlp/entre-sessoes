@@ -1,11 +1,12 @@
 import { Suspense } from "react";
+import { EsqueletoBloco } from "@/components/esqueleto";
 import { carregarFicha } from "@/lib/dados/profissional";
 import { Perguntas } from "./perguntas";
 
 // R6/R8: perguntas extras deste paciente; a lista é do profissional.
 export default function PerguntasPage({ params }: PageProps<"/painel/pacientes/[id]/perguntas">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<EsqueletoBloco />}>
       <Conteudo params={params} />
     </Suspense>
   );

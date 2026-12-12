@@ -1,11 +1,12 @@
 import { Suspense } from "react";
+import { EsqueletoBloco } from "@/components/esqueleto";
 import { carregarFicha } from "@/lib/dados/profissional";
 import { Sessoes } from "./sessoes";
 
 // R7: próxima sessão e sessões feitas.
 export default function SessoesPage({ params }: PageProps<"/painel/pacientes/[id]/sessoes">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<EsqueletoBloco />}>
       <Conteudo params={params} />
     </Suspense>
   );

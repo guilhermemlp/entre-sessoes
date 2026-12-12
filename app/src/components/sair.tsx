@@ -4,7 +4,7 @@ import { sairDaConta } from "@/lib/auth/acoes";
 export function BotaoSair() {
   return (
     <form action={sairDaConta}>
-      <button className="ghost" style={{ width: "100%", color: "var(--accent)" }}>
+      <button className="ghost" style={{ width: "100%" }}>
         Sair da conta
       </button>
       <p className="hint" style={{ marginTop: 6 }}>
