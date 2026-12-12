@@ -3,7 +3,7 @@ import { dm, fmt, somar, type DataISO } from "@/lib/datas";
 import { OFF_NOTE, atrasado, type Dia, type Extra } from "@/lib/resumo";
 
 // Mapa dos últimos 28 dias: porte de heat() do protótipo.
-export function Mapa({ registros, extras, ultima, hoje }: { registros: Dia[]; extras: Extra[]; ultima: DataISO; hoje: DataISO }) {
+export function Mapa({ registros, extras, ultima, hoje }: { registros: Dia[]; extras: Extra[]; ultima: DataISO | null; hoje: DataISO }) {
   const cols = Array.from({ length: 28 }, (_, i) => somar(i - 27, hoje));
   const by = Object.fromEntries(registros.map((x) => [x.date, x])) as Record<DataISO, Dia | undefined>;
   const shade = (v: number, lo: number, hi: number): CSSProperties => ({
@@ -86,9 +86,11 @@ export function Mapa({ registros, extras, ultima, hoje }: { registros: Dia[]; ex
           <i style={{ background: "var(--warn)" }} />
           dose esquecida ou “sim”
         </span>
-        <span>
-          <b style={{ color: "var(--brand-text)" }}>S</b> última sessão
-        </span>
+        {ultima && (
+          <span>
+            <b style={{ color: "var(--brand-text)" }}>S</b> última sessão
+          </span>
+        )}
         {cols.some((d) => atrasado(by[d])) ? (
           <span>
             <span className="dot" />

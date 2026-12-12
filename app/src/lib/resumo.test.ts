@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { somar } from "./datas";
+import { fmt, somar } from "./datas";
 import { SEM_SESSAO } from "./inicio";
 import { atrasado, resumir, resumoEmTexto, sgn, type Dia } from "./resumo";
 
@@ -128,5 +128,17 @@ describe("sgn", () => {
   it("mantém o sinal das mudanças visíveis", () => {
     expect(sgn(-0.2)).toBe("−0,2");
     expect(sgn(1)).toBe("+1,0");
+  });
+});
+
+describe("vínculo ainda sem sessão feita", () => {
+  // ultimaSessao é a véspera do aceite: não houve sessão nesse dia, e o texto não pode dizer que houve.
+  const r = resumir(exemplo(), [], add(-7), HOJE, []);
+  const t = resumoEmTexto("Ana", "sex., 12/12 às 15:00", add(-7), r, undefined, false);
+
+  it("conta desde o início do acompanhamento", () => {
+    expect(t).toContain(`desde o início do acompanhamento, em ${fmt(add(-6))}`);
+    expect(t).not.toContain("desde a sessão");
+    expect(t).not.toContain("2 semanas antes");
   });
 });

@@ -40,5 +40,5 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
       </>
     );
   }
-  return <Explorar registros={f.registros} extras={f.extrasMostradas} hoje={f.hoje} ultima={f.ultima} />;
+  return <Explorar registros={f.registros} extras={f.extrasMostradas} hoje={f.hoje} ultima={f.ultima} houveSessao={f.feitas.length > 0} />;
 }

@@ -118,20 +118,22 @@ export function resumir(
 }
 
 // Texto do "Copiar resumo", igual ao protótipo.
-export function resumoEmTexto(nome: string, quando: string, ultimaSessao: DataISO, r: Resumo, ve: Ve = TUDO) {
+// houveSessao: falso enquanto o vínculo não tem sessão feita; então ultimaSessao é só a véspera do aceite.
+export function resumoEmTexto(nome: string, quando: string, ultimaSessao: DataISO, r: Resumo, ve: Ve = TUDO, houveSessao = true) {
+  const desde = houveSessao ? "desde a sessão" : "desde o início";
   const assuntos = !ve.assuntos
     ? ["Assuntos para a sessão não compartilhados"]
     : ["Quer falar sobre:", ...(r.topics.length ? r.topics.map((t) => "- " + t.text) : ["- nada marcado"])];
   if (!ve.registros) return [`${nome} — sessão ${quando}`, "Registros diários não compartilhados", "", ...assuntos].join("\n");
   const L = [
-    `${nome} — sessão ${quando} — registrou ${r.since.length} de ${nDias(r.span)} desde ${fmt(ultimaSessao)}`,
+    `${nome} — sessão ${quando} — registrou ${r.since.length} de ${nDias(r.span)} desde ${houveSessao ? fmt(ultimaSessao) : `o início do acompanhamento, em ${fmt(somar(1, ultimaSessao))}`}`,
     ...(r.late.length ? [`Preenchidos 2 ou mais dias depois: ${r.late.map((x) => fmt(x.date)).join(", ")}`] : []),
     "",
     ...assuntos,
     "",
-    "Médias (2 semanas antes → desde a sessão):",
+    houveSessao ? "Médias (2 semanas antes → desde a sessão):" : "Médias desde o início do acompanhamento:",
   ];
-  r.rows.forEach((x) => L.push(`- ${x.label}: ${f1(x.a)} → ${f1(x.b)}`));
+  r.rows.forEach((x) => L.push(`- ${x.label}: ${houveSessao ? `${f1(x.a)} → ` : ""}${f1(x.b)}`));
   if (r.tired) L.push(`- Acordou cansado(a) em ${r.tired} de ${nDias(r.since.length)}`);
   L.push(
     "",
@@ -140,7 +142,7 @@ export function resumoEmTexto(nome: string, quando: string, ultimaSessao: DataIS
         ? `esqueceu em ${r.forgot.length} dia(s): ${r.forgot.map((x) => fmt(x.date)).join(", ")}`
         : "nenhuma dose esquecida registrada"),
   );
-  if (r.yn.length) L.push("", "Perguntas de sim ou não (desde a sessão):");
+  if (r.yn.length) L.push("", `Perguntas de sim ou não (${desde}):`);
   r.yn.forEach((y) =>
     L.push(
       `- ${y.label}: ${

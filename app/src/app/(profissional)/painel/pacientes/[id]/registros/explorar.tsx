@@ -19,7 +19,7 @@ import {
 import { atrasado, type Dia, type Extra } from "@/lib/resumo";
 import { Mapa } from "../mapa";
 
-type Props = { registros: Dia[]; extras: Extra[]; hoje: DataISO; ultima: DataISO };
+type Props = { registros: Dia[]; extras: Extra[]; hoje: DataISO; ultima: DataISO; houveSessao: boolean };
 
 const JANELAS: { v: Janela; rotulo: string }[] = [
   { v: "7", rotulo: "7 dias" },
@@ -31,7 +31,7 @@ const REMEDIO = { tomei: "tomou", esqueci: "esqueceu", nao: "não usa" };
 const respostas = (n: number) => (n === 1 ? "1 resposta" : `${n} respostas`);
 
 // Consultar as respostas ao longo do tempo: período, comparação com o anterior e o dia a dia.
-export function Explorar({ registros, extras, hoje, ultima }: Props) {
+export function Explorar({ registros, extras, hoje, ultima, houveSessao }: Props) {
   const lista = indicadores(extras);
   const [janela, setJanela] = useState<Janela>("28");
   const [k, setK] = useState(lista[0].k);
@@ -53,7 +53,7 @@ export function Explorar({ registros, extras, hoje, ultima }: Props) {
       <div className="filtro" role="group" aria-label="Período">
         {JANELAS.map((j) => (
           <button key={j.v} type="button" aria-pressed={janela === j.v} onClick={() => setJanela(j.v)}>
-            {j.rotulo}
+            {j.v === "sessao" && !houveSessao ? "Desde o início" : j.rotulo}
           </button>
         ))}
       </div>
@@ -133,7 +133,7 @@ export function Explorar({ registros, extras, hoje, ultima }: Props) {
 
       <section className="blk" aria-labelledby="t-mapa">
         <h3 id="t-mapa">Mapa dos últimos 28 dias</h3>
-        <Mapa registros={registros} extras={extras} ultima={ultima} hoje={hoje} />
+        <Mapa registros={registros} extras={extras} ultima={houveSessao ? ultima : null} hoje={hoje} />
         <p className="note">Para ler um dia por extenso, use a lista abaixo.</p>
       </section>
 
