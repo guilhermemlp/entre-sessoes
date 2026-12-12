@@ -2,7 +2,7 @@ import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { depoisDeCancelar, paraSerie, previstas, segunda, type Horario, type Serie } from "@/lib/agenda";
-import { desdeASessao, diaDoTopo, type ItemDoDia } from "@/lib/inicio";
+import { desdeASessao, diaDoTopo, SEM_SESSAO, type ItemDoDia } from "@/lib/inicio";
 import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
 import { createClient } from "@/lib/supabase/server";
 import { exigir } from "./exigir";
@@ -182,17 +182,19 @@ export async function carregarDiaDoTopo() {
       .filter((v) => dia.itens.some((i) => i.linkId === v.id))
       .map((v) => {
         const aceite = hojeNoFuso(timezone, new Date(v.consented_at));
-        return [v.id, { paciente: v.patient_id, ultima: ultimaSessao(v.sessions.map((s) => s.held_on), aceite) }];
+        const ultima = ultimaSessao(v.sessions.map((s) => s.held_on), aceite);
+        return [v.id, { paciente: v.patient_id, ultima, assuntosDesde: v.sessions.length ? ultima : SEM_SESSAO }];
       }),
   );
   const ids = [...new Set([...doDia.values()].map((d) => d.paciente))];
   const desde = [...doDia.values()].map((d) => d.ultima).sort()[0];
-  const [registros, assuntos] = await Promise.all([carregarDiasRegistrados(ids, desde), carregarDiasDeAssuntos(ids, desde)]);
+  const assuntosDesde = [...doDia.values()].map((d) => d.assuntosDesde).sort()[0];
+  const [registros, assuntos] = await Promise.all([carregarDiasRegistrados(ids, desde), carregarDiasDeAssuntos(ids, assuntosDesde)]);
   return {
     data: dia.data,
     itens: dia.itens.map((i) => {
-      const { paciente, ultima } = doDia.get(i.linkId)!;
-      return { ...i, ...desdeASessao(registros.get(paciente) ?? [], assuntos.get(paciente) ?? [], ultima, hoje) };
+      const { paciente, ultima, assuntosDesde } = doDia.get(i.linkId)!;
+      return { ...i, ...desdeASessao(registros.get(paciente) ?? [], assuntos.get(paciente) ?? [], ultima, hoje, assuntosDesde) };
     }),
   };
 }

@@ -36,12 +36,15 @@ export function diaDoTopo(vinculos: Vinculo[], hoje: DataISO): { data: DataISO; 
   return { data, itens };
 }
 
+// Antes da primeira sessão, todo assunto ainda está por conversar, até os anotados antes do convite.
+export const SEM_SESSAO: DataISO = "2000-01-01";
+
 // Mesma conta do resumo (resumir): o que veio depois do dia da última sessão.
-export function desdeASessao(registros: DataISO[], assuntos: DataISO[], ultima: DataISO, hoje: DataISO) {
+export function desdeASessao(registros: DataISO[], assuntos: DataISO[], ultima: DataISO, hoje: DataISO, assuntosDesde = ultima) {
   return {
     registros: registros.filter((d) => d > ultima).length,
     dias: Math.max(1, -dias(ultima, hoje)),
-    assuntos: assuntos.filter((d) => d > ultima).length,
+    assuntos: assuntos.filter((d) => d > assuntosDesde).length,
   };
 }
 

@@ -1,40 +1,33 @@
 import Link from "next/link";
 import { AtualizarAoVoltar } from "@/components/atualizar";
 import type { DadosPaciente } from "@/lib/dados/paciente";
-import { cap, dataLonga, fmt, rel } from "@/lib/datas";
+import { proximaSessao, separarAnotacoes } from "@/lib/assuntos";
+import { cap, dataLonga, fmt } from "@/lib/datas";
 
-// Peças do app do paciente, iguais às de prototipo/index.html: .hello, .sess e as abas .tabs.
-
-// Assuntos "para a sessão" desde a última sessão (o que o profissional vai ver).
-export function assuntosPendentes(d: DadosPaciente) {
-  const desde = d.sessao?.ultima ?? "";
-  return d.notas.filter((n) => !n.priv && n.date > desde).length;
-}
+// Peças do app do paciente: o topo de Hoje e as abas.
 
 export function Cabecalho({ dados }: { dados: DadosPaciente }) {
-  const { hora, nome, hoje, sessao } = dados;
-  const saudacao = (hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite") + (nome ? `, ${nome}` : "");
-  const nt = assuntosPendentes(dados);
+  const { hoje, vinculos } = dados;
+  const proxima = proximaSessao(vinculos, hoje);
   return (
     <>
       <div className="hello">
-        <div>
-          <p className="d">{dataLonga(hoje)}</p>
-          <h2>{saudacao}</h2>
-        </div>
-        <Link href="/conta" className="av" aria-label="Perfil">
-          {(nome ?? "?")[0].toUpperCase()}
-        </Link>
+        <p className="d">{cap(dataLonga(hoje))}</p>
+        <h2>Como você está hoje?</h2>
+        <p className="hint">Um registro breve, no seu ritmo.</p>
       </div>
-      <Link href="/sessao" className="sess" style={{ textDecoration: "none" }}>
+      <Link href="/agenda" className="proxima">
         <span>
           <span className="k">Próxima sessão</span>
-          <b>{sessao?.data ? fmt(sessao.data) : "Sem data marcada"}</b>
-          <span className="k">
-            {sessao?.data ? `${cap(rel(sessao.data, hoje))} às ${sessao.hora}` : sessao ? "Seu profissional vai marcar" : "Sem profissional vinculado"}
-          </span>
+          {proxima ? (
+            <b>
+              {proxima.profissional} · {fmt(proxima.data)} às {proxima.hora}
+            </b>
+          ) : (
+            <b>{vinculos.some((v) => v.ativo) ? "Sem data marcada" : "Sem profissional vinculado"}</b>
+          )}
         </span>
-        <span className="t">{nt ? `${nt} ${nt === 1 ? "assunto" : "assuntos"} para levar` : "Anotar assunto"}</span>
+        <span className="t">Ver agenda</span>
       </Link>
     </>
   );
@@ -42,6 +35,7 @@ export function Cabecalho({ dados }: { dados: DadosPaciente }) {
 
 export function Abas({ atual, dados }: { atual: "reg" | "notas" | "agenda" | "mensagens" | "perfil"; dados: DadosPaciente }) {
   const { naoLidas } = dados;
+  const assuntos = separarAnotacoes(dados.notas, dados.vinculos).pendentes.length;
   return (
     <nav className="tabs" aria-label="Seções do app">
       <AtualizarAoVoltar />
@@ -53,14 +47,20 @@ export function Abas({ atual, dados }: { atual: "reg" | "notas" | "agenda" | "me
           <path d="M4 20h4L19 9l-4-4L4 16z" />
           <path d="M13 7l4 4" />
         </svg>
-        Registro
+        Hoje
       </Link>
       <Link href="/sessao" aria-current={atual === "notas" ? "page" : undefined}>
         <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 4h14v12l-4 4H5z" />
           <path d="M9 9h6M9 13h4" />
         </svg>
-        Para a sessão<span className="badge">{assuntosPendentes(dados) || ""}</span>
+        Preparar sessão
+        {assuntos > 0 && (
+          <span className="badge">
+            {assuntos}
+            <span className="sr"> {assuntos === 1 ? "assunto anotado" : "assuntos anotados"}</span>
+          </span>
+        )}
       </Link>
       <Link href="/agenda" aria-current={atual === "agenda" ? "page" : undefined}>
         <svg className="i" viewBox="0 0 24 24" aria-hidden="true">

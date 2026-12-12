@@ -18,7 +18,7 @@ async function Resumo({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const f = await carregarFicha(id);
   await registrarLeitura(f.linkId);
-  const r = resumir(f.registros, f.assuntos, f.ultima, f.hoje, f.extrasMostradas);
+  const r = resumir(f.registros, f.assuntos, f.ultima, f.hoje, f.extrasMostradas, f.assuntosDesde);
   const sono = r.rows.find((x) => x.k === "sono")!;
   const kpis = [
     {

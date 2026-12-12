@@ -4,7 +4,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
 import { paraSerie, type Serie } from "@/lib/agenda";
-import { motivosParaOlhar, type Motivo } from "@/lib/inicio";
+import { motivosParaOlhar, SEM_SESSAO, type Motivo } from "@/lib/inicio";
 import type { Dia, Extra, Remedio } from "@/lib/resumo";
 import { exigir, semErro } from "./exigir";
 import { SELECT_PERGUNTA, paraPergunta, type LinhaPergunta, type Pergunta } from "./paciente";
@@ -157,6 +157,7 @@ export type Ficha = {
   habitual: Serie["habitual"];
   feitas: DataISO[];
   ultima: DataISO;
+  assuntosDesde: DataISO;
   registros: Dia[];
   assuntos: { date: DataISO; text: string }[];
   biblioteca: (Pergunta & { arquivada: boolean })[];
@@ -198,7 +199,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
       .select("kind, record_date, body, created_at")
       .eq("user_id", v.patient_id)
       .in("kind", ["session", "day"])
-      .gte("record_date", inicio),
+      .gte("record_date", feitas.length ? inicio : SEM_SESSAO),
   ]);
 
   const dias = exigir(r2);
@@ -245,6 +246,7 @@ export const carregarFicha = cache(async (linkId: string): Promise<Ficha> => {
     habitual: paraSerie(v).habitual,
     feitas,
     ultima,
+    assuntosDesde: feitas.length ? ultima : SEM_SESSAO,
     registros,
     assuntos: notas
       .filter((n) => n.kind === "session")

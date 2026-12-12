@@ -6,9 +6,9 @@ import { Abas, Cabecalho } from "@/components/paciente";
 import { carregarPaciente } from "@/lib/dados/paciente";
 import { Registro } from "./registro";
 
-export const metadata: Metadata = { title: "Entre Sessões — paciente" };
+export const metadata: Metadata = { title: "Hoje · Entre Sessões" };
 
-// P5, aba "Registro" do app do paciente (prototipo/index.html).
+// O registro do dia.
 export default function HojePage() {
   return (
     <div className="pac" aria-label="App do paciente">

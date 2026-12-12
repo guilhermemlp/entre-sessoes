@@ -66,12 +66,14 @@ export type Resumo = {
 };
 
 // ultimaSessao: data da última sessão feita (ou a véspera do início do vínculo, se ainda não houve).
+// assuntosDesde: SEM_SESSAO quando ainda não houve sessão.
 export function resumir(
   registros: Dia[],
   assuntos: Anotacao[],
   ultimaSessao: DataISO,
   hoje: DataISO,
   extras: Extra[],
+  assuntosDesde: DataISO = ultimaSessao,
 ): Resumo {
   const since = registros.filter((x) => x.date > ultimaSessao);
   const from = somar(-14, ultimaSessao);
@@ -109,7 +111,7 @@ export function resumir(
     tired: since.filter((x) => x.acordou === 1).length,
     late: since.filter(atrasado),
     events: since.filter((x) => x.evento).map((x) => ({ date: x.date, text: x.evento as string })),
-    topics: assuntos.filter((n) => n.date > ultimaSessao),
+    topics: assuntos.filter((n) => n.date > assuntosDesde),
   };
 }
 

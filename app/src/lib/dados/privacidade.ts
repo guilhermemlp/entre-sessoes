@@ -70,7 +70,7 @@ export async function exportarDados(uid: string, formato: "json" | "csv"): Promi
         .range(a, b),
     ),
     todas((a, b) =>
-      supabase.from("notes").select("id, kind, record_date, body, created_at").eq("user_id", uid).order("created_at").order("id").range(a, b),
+      supabase.from("notes").select("id, kind, record_date, body, created_at, care_link_id").eq("user_id", uid).order("created_at").order("id").range(a, b),
     ),
     todas((a, b) => supabase.from("variable_definitions").select(SELECT_PERGUNTA).order("is_core", { ascending: false }).order("sort_order").order("id").range(a, b)),
   ]);

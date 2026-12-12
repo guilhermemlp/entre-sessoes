@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { somar } from "./datas";
+import { SEM_SESSAO } from "./inicio";
 import { atrasado, resumir, resumoEmTexto, sgn, type Dia } from "./resumo";
 
 // Os dados de exemplo da Ana, copiados de seed() em prototipo/index.html.
@@ -100,6 +101,14 @@ describe("plural no texto copiado", () => {
     expect(texto).toContain("Acordou cansado(a) em 1 de 1 dia");
     expect(texto).toContain("não no único dia respondido");
     expect(texto).not.toContain("1 dias");
+  });
+});
+
+describe("assuntos antes da primeira sessão", () => {
+  it("aparecem mesmo quando foram anotados antes do convite", () => {
+    const antigo = [{ date: add(-20), text: "Antes do convite" }];
+    expect(resumir([], antigo, add(-1), HOJE, []).topics).toEqual([]);
+    expect(resumir([], antigo, add(-1), HOJE, [], SEM_SESSAO).topics).toEqual(antigo);
   });
 });
 

@@ -16,7 +16,7 @@ const PASSOS_PROFISSIONAL = [
 
 const PRIVACIDADE = [
   ["Você vê antes de aceitar", "O convite mostra o que o profissional vai ver e o que não vai."],
-  ["“Só para mim” é só para você", "Anotações marcadas assim nunca aparecem para o profissional."],
+  ["Notas pessoais são só suas", "O que você escreve nelas nunca aparece para o profissional."],
   ["Cada abertura fica registrada", "Quando o profissional abre o seu resumo, o acesso é anotado."],
   ["Sem vigilância", "O app não diagnostica, não dispara alertas e não acompanha em tempo real."],
 ];

@@ -71,7 +71,7 @@ async function Conteudo() {
 
             <div className="card">
               <h3>Seus dados</h3>
-              <p className="hint">O arquivo completo inclui suas mensagens e todas as anotações, até as “só para mim”. Guarde em um lugar só seu.</p>
+              <p className="hint">O arquivo completo inclui suas mensagens e todas as anotações, até as notas pessoais. Guarde em um lugar só seu.</p>
               <div className="baixar">
                 <a className="ghost" href="/conta/exportar?formato=csv" download>
                   Baixar planilha dos dias
@@ -122,7 +122,8 @@ function Compartilhado({ v }: { v: Vinculo }) {
           ? `Abriu seu resumo ${v.leituras} ${v.leituras === 1 ? "vez" : "vezes"}, a última em ${fmt(v.ultimaLeitura)}.`
           : "Ainda não abriu seu resumo."}
       </p>
-      <p className="hint">Vê seus registros diários, a frase do dia e as anotações “para a sessão”. Não vê as “só para mim”.</p>
+      <p className="hint">Vê seus registros diários, a frase do dia e os assuntos que você guardar para a sessão com {v.profissional}. Não vê suas notas
+        pessoais, nem os assuntos e as mensagens de outro profissional.</p>
       <Encerrar vinculo={v.id} profissional={v.profissional} />
     </div>
   );

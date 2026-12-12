@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Serie } from "./agenda";
-import { desdeASessao, diaDoTopo, motivosParaOlhar, type Vinculo } from "./inicio";
+import { desdeASessao, diaDoTopo, motivosParaOlhar, SEM_SESSAO, type Vinculo } from "./inicio";
 
 // 14/12/2026 é segunda.
 const HOJE = "2026-12-14";
@@ -63,5 +63,11 @@ describe("para olhar", () => {
     expect(textos({ ultimoRegistro: null, aceite: "2026-12-10" } as never)).toEqual([]);
     expect(textos({ ultimoRegistro: null, aceite: "2026-12-04" } as never)).toEqual(["sem registros há 10 dias"]);
     expect(textos({ ultimoRegistro: null })).toEqual(["sem registros há 4 semanas ou mais"]);
+  });
+});
+
+describe("desdeASessao sem nenhuma sessão feita", () => {
+  it("conta os assuntos anotados antes do aceite", () => {
+    expect(desdeASessao([], ["2026-11-01"], "2026-12-07", HOJE, SEM_SESSAO).assuntos).toBe(1);
   });
 });

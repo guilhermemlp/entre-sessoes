@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { salvarFrase, salvarValor } from "@/lib/dados/acoes-paciente";
 import type { DadosPaciente, DiaRegistrado, Pergunta } from "@/lib/dados/paciente";
 import { cap, dias, fmt, somar, DIAS_PARA_TRAS, type DataISO } from "@/lib/datas";
+import { juntarNomes } from "@/lib/assuntos";
 import { criarSalvamento, type Situacao } from "@/lib/salvamento";
 
-// Tela "Registro" de prototipo/index.html (section data-tab="reg"), com salvamento a cada toque.
+// O registro do dia, com salvamento a cada toque. O que é opcional fica recolhido.
 
 const ehPersonalizada = (p: Pergunta) => /^c[0-9a-f]{32}$/.test(p.key);
 
@@ -19,6 +20,7 @@ function palavra(p: Pergunta, v: number | undefined) {
 
 export function Registro({ dados }: { dados: DadosPaciente }) {
   const { hoje, nucleo, extras } = dados;
+  const quemVe = juntarNomes(dados.vinculos.filter((v) => v.ativo).map((v) => v.profissional));
   const [dia, setDia] = useState<DataISO>(hoje);
   const [outro, setOutro] = useState(false);
   const [registros, setRegistros] = useState<Record<DataISO, DiaRegistrado>>(dados.registros);
@@ -77,6 +79,8 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const sono = valor(nucleo.sono);
+  const perguntasExtras = extras.flatMap((e) => e.perguntas);
+  const respondidas = perguntasExtras.filter((p) => valor(p) != null).length;
   const faltam = Array.from({ length: 14 }, (_, i) => somar(-2 - i, hoje)).filter((d) => !registros[d]);
 
   const escala = (p: Pergunta) => (
@@ -125,7 +129,7 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
       <div className="colunas tres">
         <div className="coluna">
           <div className="card">
-            <h3>Como foi o dia?</h3>
+            <h3>Que dia você quer registrar?</h3>
             <div className="pill" role="group" aria-label="Dia do registro" style={{ marginTop: 10 }}>
               <button type="button" aria-pressed={!outro && dia === hoje} onClick={() => irPara(hoje, false)}>
                 Hoje
@@ -178,12 +182,12 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
                   ? `Você já registrou ${nome}. Pode ajustar se quiser.`
                   : outro
                     ? `Registrando ${nome}. Responda como você lembra daquele dia.`
-                    : "Leva uns 25 segundos. Se esquecer, dá para registrar outro dia."}
+                    : "Leva uns 25 segundos. Pule o que quiser."}
             </p>
           </div>
 
           <div className="card">
-            <h3>Sua noite</h3>
+            <h3>1. Sono</h3>
             <div className="q">
               <span>Horas de sono</span>
             </div>
@@ -212,12 +216,15 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
         </div>
         <div className="coluna">
           <div className="card">
-            <h3>Como você está</h3>
+            <h3>2. Como estou</h3>
             {[nucleo.humor, nucleo.energia, nucleo.ansiedade].map(escala)}
           </div>
 
-          <div className="card">
-            <h3>Remédio</h3>
+          <details className="card dobra">
+            <summary>
+              <h3>3. Remédio</h3>
+              <span>{palavra(nucleo.remedio, valor(nucleo.remedio)) || "Opcional"}</span>
+            </summary>
             <div className="seg" style={{ ["--n" as string]: 3, marginTop: 10 }} role="group" aria-label="Remédio">
               {(nucleo.remedio.anchors ?? []).map((txt, i) => (
                 <button key={txt} type="button" aria-pressed={valor(nucleo.remedio) === i + 1} onClick={() => tocar(nucleo.remedio, i + 1)}>
@@ -225,19 +232,30 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
                 </button>
               ))}
             </div>
-          </div>
+          </details>
         </div>
         <div className="coluna">
-          {extras.length > 0 && (
-            <div className="card">
-              <h3>Pedido pelo seu profissional</h3>
-              {extras.map((p) => (p.tipo === "yes_no" ? simNao(p) : escala(p)))}
-            </div>
+          {perguntasExtras.length > 0 && (
+            <details className="card dobra">
+              <summary>
+                <h3>4. Perguntas extras</h3>
+                <span>
+                  {respondidas} de {perguntasExtras.length}
+                  <span className="sr"> respondidas</span>
+                </span>
+              </summary>
+              {extras.map((e) => (
+                <section key={e.vinculo} aria-label={`Pedidas por ${e.profissional}`}>
+                  <p className="hint quem-pediu">Pedidas por {e.profissional}</p>
+                  {e.perguntas.map((p) => (p.tipo === "yes_no" ? simNao(p) : escala(p)))}
+                </section>
+              ))}
+            </details>
           )}
 
           <div className="card">
             <h3>
-              <label htmlFor="evento">Algo marcou o dia?</label>
+              <label htmlFor="evento">{perguntasExtras.length > 0 ? 5 : 4}. Algo marcou o dia?</label>
             </h3>
             <p className="hint" style={{ marginBottom: 10 }}>
               Opcional. Uma frase basta.
@@ -258,6 +276,17 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
             />
           </div>
 
+          <p className="quem-ve">
+            {quemVe ? (
+              <>
+                <span className="tag">Compartilhado</span> Quem vê este registro: <b>{quemVe}</b>.
+              </>
+            ) : (
+              <>
+                <span className="tag priv">Só você</span> Ninguém mais vê este registro por enquanto.
+              </>
+            )}
+          </p>
           <p className="help">
             Precisa de ajuda agora? Ligue <b>188</b> (CVV, 24 h) ou <b>192</b> (SAMU). Este app não acompanha em tempo real.
           </p>

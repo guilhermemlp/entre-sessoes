@@ -54,17 +54,17 @@ export function Passos({ profissional, lembrete }: { profissional: string | null
           <p>
             {profissional ? (
               <>
-                <b>{profissional} vê</b> seus registros, a frase do dia e as anotações “para a sessão”.
+                <b>{profissional} vê</b> seus registros, a frase do dia e os assuntos que você guardar para a sessão.
               </>
             ) : (
               <>
                 <b>Por enquanto, só você vê o que registra.</b> Se aceitar o convite de um profissional, ele passa a ver seus
-                registros, a frase do dia e as anotações “para a sessão”.
+                registros, a frase do dia e os assuntos que você guardar para a sessão.
               </>
             )}
           </p>
           <p>
-            <b>Só você vê</b> as anotações “só para mim”.
+            <b>Só você vê</b> as suas notas pessoais, em Preparar sessão.
           </p>
           <p className="hint">Em Perfil, você vê quem tem acesso e pode encerrar o compartilhamento quando quiser.</p>
         </div>

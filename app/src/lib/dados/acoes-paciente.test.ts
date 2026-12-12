@@ -5,7 +5,7 @@ import { bancoDeTeste, falhar } from "./banco-de-teste";
 let banco: ReturnType<typeof bancoDeTeste>;
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => banco.cliente }));
 
-const { salvarFrase, guardarAnotacao } = await import("./acoes-paciente");
+const { salvarFrase, guardarAnotacao, editarAnotacao } = await import("./acoes-paciente");
 
 const hoje = hojeNoFuso("America/Sao_Paulo");
 const perfil = { corpo: { timezone: "America/Sao_Paulo" } };
@@ -50,9 +50,60 @@ describe("salvarFrase", () => {
   });
 });
 
-describe("guardarAnotacao", () => {
+describe("anotações", () => {
+  const CAMILA = "e0000000-0000-0000-0000-00000000000e";
+  const NOTA = "f0000000-0000-0000-0000-00000000000f";
+  const comVinculos = (vinculos: string[], quebra = "") =>
+    bancoDeTeste(({ metodo, caminho }) => {
+      if (caminho === quebra) return falhar;
+      if (caminho === "profiles") return perfil;
+      if (caminho === "care_links") return { corpo: vinculos.map((id) => ({ id })) };
+      if (caminho === "notes" && metodo === "PATCH") return { corpo: [{ id: NOTA }] };
+    });
+  const gravado = () => banco.pedidos.find((p) => p.caminho === "notes")?.corpo;
+
   it("não guarda com a data errada quando o fuso não carrega", async () => {
-    banco = com((_, c) => c === "profiles");
-    expect((await guardarAnotacao("Trabalho", false)).ok).toBe(false);
+    banco = comVinculos([CAMILA], "profiles");
+    expect((await guardarAnotacao("Trabalho", { privada: false, vinculo: CAMILA })).ok).toBe(false);
+  });
+
+  it("guarda o assunto para a sessão do profissional escolhido", async () => {
+    banco = comVinculos([CAMILA]);
+    expect(await guardarAnotacao(" Trabalho ", { privada: false, vinculo: CAMILA })).toEqual({ ok: true });
+    expect(gravado()).toMatchObject({ kind: "session", care_link_id: CAMILA, body: "Trabalho" });
+  });
+
+  it("não compartilha sem destinatário quando há profissional", async () => {
+    banco = comVinculos([CAMILA]);
+    expect((await guardarAnotacao("Trabalho", { privada: false, vinculo: null })).ok).toBe(false);
+    expect(gravado()).toBe(undefined);
+  });
+
+  it("não compartilha com um vínculo que não está ativo", async () => {
+    banco = comVinculos([]);
+    expect((await guardarAnotacao("Trabalho", { privada: false, vinculo: CAMILA })).ok).toBe(false);
+  });
+
+  it("sem profissional, guarda o assunto sem destinatário", async () => {
+    banco = comVinculos([]);
+    expect(await guardarAnotacao("Trabalho", { privada: false, vinculo: null })).toEqual({ ok: true });
+    expect(gravado()).toMatchObject({ kind: "session", care_link_id: null });
+  });
+
+  it("a nota pessoal nunca leva destinatário", async () => {
+    banco = comVinculos([CAMILA]);
+    expect(await guardarAnotacao("Só meu", { privada: true })).toEqual({ ok: true });
+    expect(gravado()).toMatchObject({ kind: "private", care_link_id: null });
+  });
+
+  it("editar muda o texto sem mudar quem vê", async () => {
+    banco = comVinculos([CAMILA]);
+    expect(await editarAnotacao(NOTA, "Outro texto")).toEqual({ ok: true });
+    expect(gravado()).toEqual({ body: "Outro texto" });
+  });
+
+  it("editar uma anotação que não existe mais avisa", async () => {
+    banco = bancoDeTeste(() => ({ corpo: [] }));
+    expect((await editarAnotacao(NOTA, "Outro texto")).ok).toBe(false);
   });
 });

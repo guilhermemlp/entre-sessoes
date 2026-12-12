@@ -44,12 +44,31 @@ const NAO_CARREGOU = /não carreg|falhou/;
 describe("telas do paciente", () => {
   it("abrem normalmente para quem ainda não tem nada", async () => {
     banco = com("patient", () => false);
-    expect(await carregarPaciente()).toMatchObject({ nome: "Ana", sessao: null, notas: [], registros: {}, naoLidas: 0 });
+    expect(await carregarPaciente()).toMatchObject({ nome: "Ana", vinculos: [], extras: [], notas: [], registros: {}, naoLidas: 0 });
   });
 
   it.each(["profiles", "care_links", "variable_definitions", "daily_records", "notes"])("avisam quando %s não carrega", async (tabela) => {
     banco = com("patient", (c) => c === tabela);
     await expect(carregarPaciente()).rejects.toThrow(NAO_CARREGOU);
+  });
+
+  it("trazem as perguntas e a sessão de todos os profissionais, com o nome de cada um", async () => {
+    const extra = (id: string, owner: string) => ({
+      id, key: id, kind: "yes_no", is_core: false, sort_order: 1, archived_at: null, owner_id: owner,
+      scale_versions: { label: id, short_label: null, low_label: null, high_label: null, anchors: null },
+    });
+    const link = (id: string, data: string, pergunta: string) => ({
+      ...vinculo, id, next_session_on: data, link_questions: [{ variable_definition_id: pergunta, disabled_at: null }],
+    });
+    banco = bancoDeTeste(({ caminho }) => {
+      if (caminho === "profiles") return { corpo: { display_name: "Ana", timezone: "America/Sao_Paulo", onboarded_at: "2026-12-01" } };
+      if (caminho === "care_links") return { corpo: [link("c", "2026-12-14", "q1"), link("r", "2026-12-20", "q2")] };
+      if (caminho === "rpc/my_care_links") return { corpo: [{ id: "c", professional_name: "Dra. Camila" }, { id: "r", professional_name: "Dr. Rafael" }] };
+      if (caminho === "variable_definitions") return { corpo: [extra("q1", "pc"), extra("q2", "pr")] };
+    });
+    const d = await carregarPaciente();
+    expect(d.vinculos.map((v) => [v.profissional, v.data])).toEqual([["Dra. Camila", "2026-12-14"], ["Dr. Rafael", "2026-12-20"]]);
+    expect(d.extras.map((e) => [e.profissional, e.perguntas.map((p) => p.id)])).toEqual([["Dra. Camila", ["q1"]], ["Dr. Rafael", ["q2"]]]);
   });
 
   it("continuam abrindo quando só o número de não lidas falha", async () => {

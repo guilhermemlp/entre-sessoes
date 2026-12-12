@@ -77,11 +77,11 @@ async function Convite({ params, searchParams }: Pick<PageProps<"/convite/[token
           <ul className="lista-consent">
             <li>seus registros diários (sono, como acordou, humor, energia, ansiedade, remédio e as perguntas pedidas);</li>
             <li>a frase de “algo marcou o dia?”;</li>
-            <li>as anotações marcadas “para a sessão”;</li>
-            <li>os registros que você já fez antes deste convite.</li>
+            <li>os assuntos que você guardar para a sessão com {quem};</li>
+            <li>os registros que você já fez antes deste convite, e os assuntos que ainda não eram para nenhum profissional.</li>
           </ul>
           <p style={{ marginTop: 12 }}>
-            <b>Não vai ver:</b> as anotações marcadas “só para mim”.
+            <b>Não vai ver:</b> suas notas pessoais, nem os assuntos e as mensagens de outro profissional.
           </p>
           <p className="hint" style={{ marginTop: 12 }}>
             Cada vez que {quem} abrir o seu resumo, isso fica registrado. Você pode encerrar o compartilhamento quando

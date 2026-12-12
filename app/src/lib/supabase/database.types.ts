@@ -239,17 +239,23 @@ isOneToOne: false
                   ]
                 },"notes": {
                   Row: {
-                    "body": string,"created_at": string,"id": string,"kind": Database["public"]['Enums']["note_kind"],"record_date": string,"updated_at": string,"user_id": string
+                    "body": string,"care_link_id": string | null,"created_at": string,"id": string,"kind": Database["public"]['Enums']["note_kind"],"record_date": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["note_kind"],"record_date": string,"updated_at"?: string,"user_id": string
+                    "body": string,"care_link_id"?: string | null,"created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["note_kind"],"record_date": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "body"?: string,"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["note_kind"],"record_date"?: string,"updated_at"?: string,"user_id"?: string
+                    "body"?: string,"care_link_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["note_kind"],"record_date"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "notes_care_link_id_fkey"
+      columns: ["care_link_id"]
+isOneToOne: false
+      referencedRelation: "care_links"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "notes_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false

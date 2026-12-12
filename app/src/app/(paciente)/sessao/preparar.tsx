@@ -1,0 +1,228 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { juntarNomes, separarAnotacoes, type Anotacao, type VinculoDoPaciente } from "@/lib/assuntos";
+import { apagarAnotacao, editarAnotacao, guardarAnotacao, type Destino } from "@/lib/dados/acoes-paciente";
+import { cap, fmt } from "@/lib/datas";
+
+// Sem internet a chamada nem responde: avisa e mantém o que a pessoa escreveu.
+const semResposta = () => ({ ok: false as const, erro: "Não salvou. Confira a conexão e tente de novo." });
+
+type Props = { notas: Anotacao[]; vinculos: VinculoDoPaciente[] };
+
+// Duas áreas que nunca se misturam: o que vai para a sessão de um profissional e o que é só da pessoa.
+export function Preparar({ notas, vinculos }: Props) {
+  const { pendentes, anteriores, privadas } = separarAnotacoes(notas, vinculos);
+  const ativos = vinculos.filter((v) => v.ativo);
+  const [para, setPara] = useState<string | null>(null);
+  const unico = ativos.length === 1 ? ativos[0] : null;
+  const escolhido = unico ?? ativos.find((v) => v.id === para) ?? null;
+
+  const quemVe = (n: Anotacao) => {
+    if (!n.vinculo) return ativos.length ? `com ${juntarNomes(ativos.map((v) => v.profissional))}` : "";
+    const v = vinculos.find((x) => x.id === n.vinculo);
+    return v ? `com ${v.profissional}${v.ativo ? "" : " (encerrado)"}` : "";
+  };
+  const detalhe = (n: Anotacao) => [quemVe(n), fmt(n.date)].filter(Boolean).join(" · ");
+
+  return (
+    <div className="colunas">
+      <section className="card" aria-labelledby="t-assuntos">
+        <h3 id="t-assuntos">Assuntos para conversar</h3>
+        <p>
+          <span className="tag">
+            {unico ? `Compartilhado com ${unico.profissional}` : ativos.length ? "Compartilhado com quem você escolher" : "Para compartilhar"}
+          </span>
+        </p>
+        {ativos.length === 0 && (
+          <p className="hint">Você ainda não tem profissional vinculado. Os assuntos ficam guardados para o primeiro que você vincular.</p>
+        )}
+        <Lista notas={pendentes} detalhe={detalhe} vazio="Nenhum assunto anotado para a próxima sessão." />
+        <Escrever
+          rotulo="Novo assunto"
+          exemplo="Ex.: quero falar sobre o trabalho"
+          botao="Guardar assunto"
+          destino={ativos.length && !escolhido ? null : { privada: false, vinculo: escolhido?.id ?? null }}
+          faltaDestino="Escolha para qual sessão é este assunto."
+          guardado={escolhido ? `Guardado. ${escolhido.profissional} já pode ver.` : "Guardado."}
+          aoGuardar={() => setPara(null)}
+        >
+          {ativos.length > 1 && (
+            <div className="escolha" role="group" aria-label="Para a sessão com">
+              <p className="hint">Para a sessão com:</p>
+              {ativos.map((v) => (
+                <button key={v.id} type="button" aria-pressed={para === v.id} onClick={() => setPara(v.id)}>
+                  <b>{v.profissional}</b>
+                  <span>{v.data ? `${fmt(v.data)} às ${v.hora}` : "sem data marcada"}</span>
+                </button>
+              ))}
+              <p className="hint">{escolhido ? `Só ${escolhido.profissional} vai ver.` : "Só quem você escolher vai ver."}</p>
+            </div>
+          )}
+        </Escrever>
+        {anteriores.length > 0 && (
+          <details className="mais">
+            <summary>Assuntos de sessões anteriores ({anteriores.length})</summary>
+            <Lista notas={anteriores} detalhe={detalhe} vazio="" />
+          </details>
+        )}
+      </section>
+
+      <section className="card privado" aria-labelledby="t-notas">
+        <h3 id="t-notas">Notas pessoais</h3>
+        <p>
+          <span className="tag priv">Só você</span>
+        </p>
+        <p className="hint">Nenhum profissional vê o que está aqui.</p>
+        <Lista notas={privadas} detalhe={(n) => fmt(n.date)} vazio="Nenhuma nota ainda." />
+        <Escrever
+          rotulo="Nova nota"
+          exemplo="Escreva o que quiser organizar"
+          botao="Guardar nota"
+          destino={{ privada: true }}
+          guardado="Guardado. Só você vê."
+        />
+      </section>
+    </div>
+  );
+}
+
+function Escrever(p: {
+  rotulo: string;
+  exemplo: string;
+  botao: string;
+  destino: Destino | null;
+  faltaDestino?: string;
+  guardado: string;
+  aoGuardar?: () => void;
+  children?: ReactNode;
+}) {
+  const router = useRouter();
+  const id = useId();
+  const campo = useRef<HTMLTextAreaElement>(null);
+  const [texto, setTexto] = useState("");
+  const [aviso, setAviso] = useState<{ erro: boolean; texto: string } | null>(null);
+  const [salvando, iniciar] = useTransition();
+
+  const guardar = () => {
+    if (!texto.trim()) return campo.current?.focus();
+    const { destino, guardado } = p;
+    if (!destino) return setAviso({ erro: true, texto: p.faltaDestino ?? "" });
+    iniciar(async () => {
+      const r = await guardarAnotacao(texto, destino).catch(semResposta);
+      if (!r.ok) return setAviso({ erro: true, texto: r.erro });
+      setAviso({ erro: false, texto: guardado });
+      setTexto("");
+      p.aoGuardar?.();
+      router.refresh();
+    });
+  };
+
+  return (
+    <form
+      className="escrever"
+      onSubmit={(e) => {
+        e.preventDefault();
+        guardar();
+      }}
+    >
+      <label htmlFor={id}>{p.rotulo}</label>
+      <textarea
+        id={id}
+        ref={campo}
+        maxLength={1000}
+        placeholder={p.exemplo}
+        value={texto}
+        readOnly={salvando}
+        onChange={(e) => {
+          setTexto(e.target.value);
+          setAviso(null);
+        }}
+      />
+      {p.children}
+      <button className="primary" disabled={salvando}>
+        {salvando ? "Guardando…" : p.botao}
+      </button>
+      <p role="status" className={aviso?.erro ? "err" : "status done"}>
+        {aviso?.texto}
+      </p>
+    </form>
+  );
+}
+
+function Lista({ notas, detalhe, vazio }: { notas: Anotacao[]; detalhe: (n: Anotacao) => string; vazio: string }) {
+  if (!notas.length) return <p className="empty">{vazio}</p>;
+  return (
+    <ul className="notes">
+      {notas.map((n) => (
+        <Item key={n.id} nota={n} detalhe={cap(detalhe(n))} />
+      ))}
+    </ul>
+  );
+}
+
+function Item({ nota, detalhe }: { nota: Anotacao; detalhe: string }) {
+  const router = useRouter();
+  const [modo, setModo] = useState<"ler" | "editar" | "apagar">("ler");
+  const [texto, setTexto] = useState(nota.text);
+  const [erro, setErro] = useState("");
+  const [pendente, iniciar] = useTransition();
+
+  const abrir = (m: typeof modo) => {
+    setTexto(nota.text);
+    setErro("");
+    setModo(m);
+  };
+  const rodar = (acao: () => ReturnType<typeof apagarAnotacao>) =>
+    iniciar(async () => {
+      const r = await acao().catch(semResposta);
+      if (!r.ok) return setErro(r.erro);
+      setModo("ler");
+      router.refresh();
+    });
+
+  return (
+    <li>
+      {modo === "editar" ? (
+        <textarea aria-label="Editar texto" autoFocus maxLength={1000} value={texto} onChange={(e) => setTexto(e.target.value)} />
+      ) : (
+        <p className="texto">{nota.text}</p>
+      )}
+      <small>{detalhe}</small>
+      {modo === "apagar" && <p className="hint">Apagar esta anotação? Não dá para desfazer.</p>}
+      <div className="acts">
+        {modo === "ler" ? (
+          <>
+            <button type="button" className="alink" aria-label={`Editar: ${nota.text}`} onClick={() => abrir("editar")}>
+              Editar
+            </button>
+            <button type="button" className="alink" aria-label={`Apagar: ${nota.text}`} onClick={() => abrir("apagar")}>
+              Apagar
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="mini" disabled={pendente} onClick={() => abrir("ler")}>
+              {modo === "editar" ? "Cancelar" : "Manter"}
+            </button>
+            {modo === "editar" ? (
+              <button type="button" className="primary sm" disabled={pendente} onClick={() => rodar(() => editarAnotacao(nota.id, texto))}>
+                {pendente ? "Salvando…" : "Salvar"}
+              </button>
+            ) : (
+              <button type="button" className="mini warn" disabled={pendente} onClick={() => rodar(() => apagarAnotacao(nota.id))}>
+                {pendente ? "Apagando…" : "Apagar"}
+              </button>
+            )}
+          </>
+        )}
+      </div>
+      {erro && (
+        <p className="err" role="alert">
+          {erro}
+        </p>
+      )}
+    </li>
+  );
+}

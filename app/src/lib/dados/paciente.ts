@@ -2,7 +2,8 @@ import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hojeNoFuso, somar, DIAS_PARA_TRAS, type DataISO } from "@/lib/datas";
-import { exigir, semErro } from "./exigir";
+import type { Anotacao, VinculoDoPaciente } from "@/lib/assuntos";
+import { exigir } from "./exigir";
 
 // Tudo o que o app do paciente mostra, lido com a sessão dele (RLS).
 
@@ -19,19 +20,19 @@ export type Pergunta = {
 
 export type DiaRegistrado = { v: Record<string, number>; frase: string; em: DataISO };
 
-export type Nota = { id: string; date: DataISO; text: string; priv: boolean };
-
 export type DadosPaciente = {
   nome: string | null;
   // Primeiro acesso: ainda não viu as boas-vindas.
   novo: boolean;
   hoje: DataISO;
   hora: number;
-  sessao: { data: DataISO | null; hora: string; ultima: DataISO | null } | null;
+  // Ativos e encerrados, do mais antigo para o mais novo.
+  vinculos: VinculoDoPaciente[];
   nucleo: Record<"sono" | "acordou" | "humor" | "energia" | "ansiedade" | "remedio", Pergunta>;
-  extras: Pergunta[];
+  // Perguntas extras de cada profissional ativo que pediu alguma.
+  extras: { vinculo: string; profissional: string; perguntas: Pergunta[] }[];
   registros: Record<DataISO, DiaRegistrado>;
-  notas: Nota[];
+  notas: Anotacao[];
   // Mensagens recebidas e ainda não lidas, em todas as conversas.
   naoLidas: number;
 };
@@ -75,15 +76,12 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
   const hora = Number(new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "numeric", hourCycle: "h23" }).format(agora));
   const inicio = somar(-DIAS_PARA_TRAS, hoje);
 
-  const [r1, r2, r3, r4, r5, { data: novas }] = await Promise.all([
+  const [r1, r2, r3, r4, r5, r6, { data: novas }] = await Promise.all([
     supabase
       .from("care_links")
-      .select("id, next_session_on, next_session_time, sessions(held_on), link_questions(variable_definition_id, disabled_at)")
+      .select("id, status, next_session_on, next_session_time, sessions(held_on), link_questions(variable_definition_id, disabled_at)")
       .eq("patient_id", uid)
-      .eq("status", "active")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+      .order("created_at"),
     supabase.from("variable_definitions").select(SELECT_PERGUNTA).order("sort_order"),
     supabase
       .from("daily_records")
@@ -93,28 +91,41 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
     supabase.from("notes").select("record_date, body").eq("user_id", uid).eq("kind", "day").gte("record_date", inicio),
     supabase
       .from("notes")
-      .select("id, record_date, body, kind, created_at")
+      .select("id, record_date, body, kind, created_at, care_link_id")
       .eq("user_id", uid)
       .in("kind", ["session", "private"])
       .order("record_date", { ascending: false })
       .order("created_at", { ascending: false }),
+    supabase.rpc("my_care_links"),
     supabase.rpc("my_unread_messages"),
   ]);
 
   // O número de não lidas (novas) é secundário: sem ele, a tela abre do mesmo jeito.
-  const vinculo = semErro(r1);
+  const links = exigir(r1);
   const perguntas = exigir(r2);
   const dias = exigir(r3);
   const frases = exigir(r4);
   const notas = exigir(r5);
+  const nomes = new Map(exigir(r6).map((l) => [l.id, l.professional_name]));
 
   const linhas = perguntas as unknown as LinhaPergunta[];
   const nucleo = Object.fromEntries(
     linhas.filter((v) => v.is_core).map((v) => [v.key, paraPergunta(v)]),
   ) as DadosPaciente["nucleo"];
-  // Extras: as que o profissional marcou para esta pessoa e que não foram removidas da lista dele.
-  const ativas = new Set((vinculo?.link_questions ?? []).filter((q) => !q.disabled_at).map((q) => q.variable_definition_id));
-  const extras = linhas.filter((v) => !v.is_core && !v.archived_at && ativas.has(v.id)).map(paraPergunta);
+  const vinculos: VinculoDoPaciente[] = links.map((l) => ({
+    id: l.id,
+    profissional: nomes.get(l.id) ?? "Seu profissional",
+    ativo: l.status === "active",
+    data: l.next_session_on,
+    hora: l.next_session_time.slice(0, 5),
+    ultima: l.sessions.map((s) => s.held_on).sort().at(-1) ?? null,
+  }));
+  // Extras: as que cada profissional marcou para esta pessoa e que não foram removidas da lista dele.
+  const extras = vinculos.flatMap((v, i) => {
+    const ligadas = new Set(links[i].link_questions.filter((q) => !q.disabled_at).map((q) => q.variable_definition_id));
+    const perguntas = linhas.filter((p) => !p.is_core && !p.archived_at && ligadas.has(p.id)).map(paraPergunta);
+    return v.ativo && perguntas.length ? [{ vinculo: v.id, profissional: v.profissional, perguntas }] : [];
+  });
 
   const emLocal = (ts: string) => hojeNoFuso(timezone, new Date(ts));
   const registros: Record<DataISO, DiaRegistrado> = {};
@@ -130,18 +141,16 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
     registros[f.record_date].frase = f.body;
   }
 
-  const ultima = (vinculo?.sessions ?? []).map((s) => s.held_on).sort().at(-1) ?? null;
-
   return {
     nome: perfil.display_name,
     novo: !perfil.onboarded_at,
     hoje,
     hora,
-    sessao: vinculo ? { data: vinculo.next_session_on, hora: vinculo.next_session_time.slice(0, 5), ultima } : null,
+    vinculos,
     nucleo,
     extras,
     registros,
-    notas: notas.map((n) => ({ id: n.id, date: n.record_date, text: n.body, priv: n.kind === "private" })),
+    notas: notas.map((n) => ({ id: n.id, date: n.record_date, text: n.body, priv: n.kind === "private", vinculo: n.care_link_id })),
     naoLidas: (novas ?? []).reduce((t, c) => t + c.unread, 0),
   };
 }

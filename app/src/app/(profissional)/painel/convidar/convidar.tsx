@@ -112,7 +112,7 @@ export function Convidar({ biblioteca, convites, hoje }: { biblioteca: Pergunta[
         {msg.token && msg.nome && <Compartilhar token={msg.token} nome={msg.nome} />}
         <p className="note">
           O link vale por 14 dias e serve uma vez. O paciente cria a conta, vê exatamente o que você vai ver e aceita. As
-          anotações que ele marcar “só para mim” nunca chegam a você.
+          notas pessoais dele e os assuntos que ele guardar para outro profissional nunca chegam a você.
         </p>
       </div>
 

@@ -85,8 +85,10 @@ export async function salvarFrase(data: string, texto: string): Promise<Resultad
   return error ? { ok: false, erro: ERRO } : { ok: true };
 }
 
-// "Para a sessão": anotação para o profissional ou "só para mim" (separada no banco).
-export async function guardarAnotacao(texto: string, soParaMim: boolean): Promise<Resultado> {
+// Privada, ou assunto para a sessão de um profissional. Sem profissional ativo, o assunto espera o primeiro (accept_invite).
+export type Destino = { privada: true } | { privada: false; vinculo: string | null };
+
+export async function guardarAnotacao(texto: string, destino: Destino): Promise<Resultado> {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   const uid = auth?.claims.sub;
@@ -94,13 +96,34 @@ export async function guardarAnotacao(texto: string, soParaMim: boolean): Promis
   if (!uid || !corpo) return { ok: false, erro: "Escreva a anotação." };
   const { data: perfil } = await supabase.from("profiles").select("timezone").eq("id", uid).single();
   if (!perfil) return { ok: false, erro: ERRO };
+
+  const vinculo = destino.privada ? null : destino.vinculo;
+  if (!destino.privada) {
+    const { data: ativos, error } = await supabase.from("care_links").select("id").eq("patient_id", uid).eq("status", "active");
+    if (error) return { ok: false, erro: ERRO };
+    // Nunca compartilha sem a pessoa saber com quem.
+    if (vinculo ? !ativos.some((v) => v.id === vinculo) : ativos.length > 0) {
+      return { ok: false, erro: "Escolha para qual sessão é este assunto." };
+    }
+  }
   const { error } = await supabase.from("notes").insert({
     user_id: uid,
-    kind: soParaMim ? "private" : "session",
+    kind: destino.privada ? "private" : "session",
+    care_link_id: vinculo,
     record_date: hojeNoFuso(perfil.timezone ?? "America/Sao_Paulo"),
     body: corpo,
   });
   return error ? { ok: false, erro: ERRO } : { ok: true };
+}
+
+// Muda só o texto: quem vê continua o mesmo.
+export async function editarAnotacao(id: string, texto: string): Promise<Resultado> {
+  const corpo = texto.trim().slice(0, 1000);
+  if (!corpo) return { ok: false, erro: "Escreva a anotação." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("notes").update({ body: corpo }).eq("id", id).in("kind", ["session", "private"]).select("id");
+  if (error) return { ok: false, erro: ERRO };
+  return data.length ? { ok: true } : { ok: false, erro: "Esta anotação não existe mais. Atualize a página." };
 }
 
 export async function apagarAnotacao(id: string): Promise<Resultado> {
