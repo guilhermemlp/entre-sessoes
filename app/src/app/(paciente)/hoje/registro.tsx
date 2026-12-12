@@ -6,6 +6,7 @@ import type { DadosPaciente, DiaRegistrado, Pergunta } from "@/lib/dados/pacient
 import { cap, dias, fmt, somar, DIAS_PARA_TRAS, type DataISO } from "@/lib/datas";
 import { juntarNomes } from "@/lib/assuntos";
 import { juntarPerguntas, type PerguntaJunta } from "@/lib/perguntas";
+import { rascunhos, type Resposta } from "@/lib/rascunho";
 import { criarSalvamento, type Situacao } from "@/lib/salvamento";
 
 // O registro do dia, com salvamento a cada toque. O que é opcional fica recolhido.
@@ -20,7 +21,7 @@ function palavra(p: Pergunta, v: number | undefined) {
 }
 
 export function Registro({ dados }: { dados: DadosPaciente }) {
-  const { hoje, nucleo, extras } = dados;
+  const { dono, hoje, nucleo, extras } = dados;
   const nomesQueVeem = (item: "registros" | "frase") =>
     juntarNomes(dados.vinculos.filter((v) => v.ativo && v.ve[item]).map((v) => v.profissional));
   const quemVe = nomesQueVeem("registros");
@@ -36,6 +37,60 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
     ),
   );
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const recuperado = useRef(false);
+
+  // Cada envio passa por aqui: só sai do rascunho o que o banco confirmou.
+  const enviarValor = (r: Resposta) => {
+    rascunhos(dono).esperar(r);
+    void salvamento.salvar(`${r.dia}:${r.ids.join()}`, async () => {
+      const resultado = await salvarValor(r.dia, r.ids, r.v);
+      if (resultado.ok) rascunhos(dono).chegou(r);
+      return resultado;
+    });
+  };
+  const enviarFrase = (data: DataISO, texto: string) =>
+    void salvamento.salvar(`${data}:frase`, async () => {
+      const resultado = await salvarFrase(data, texto);
+      if (resultado.ok) rascunhos(dono).confirmar(`frase:${data}`, texto);
+      return resultado;
+    });
+
+  // Ao voltar, reenvia o que tinha ficado sem confirmação.
+  useEffect(() => {
+    if (recuperado.current) return;
+    recuperado.current = true;
+    queueMicrotask(() => {
+      const guarda = rascunhos(dono);
+      for (const r of guarda.respostas()) {
+        if (dias(r.dia, hoje) < -DIAS_PARA_TRAS) continue;
+        setRegistros((todos) => {
+          const d = todos[r.dia] ?? { v: {}, frase: "", em: hoje };
+          return { ...todos, [r.dia]: { ...d, v: { ...d.v, ...Object.fromEntries(r.ids.map((id) => [id, r.v])) } } };
+        });
+        enviarValor(r);
+      }
+      for (let i = 0; i <= DIAS_PARA_TRAS; i++) {
+        const data = somar(-i, hoje);
+        const texto = guarda.ler(`frase:${data}`);
+        if (!texto) continue;
+        setRegistros((todos) => ({ ...todos, [data]: { ...(todos[data] ?? { v: {}, em: hoje }), frase: texto.trim() } }));
+        if (data === hoje) setFrase(texto);
+        enviarFrase(data, texto);
+      }
+    });
+    // Roda uma vez, ao abrir a tela.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Fechar a aba perderia o que ainda não chegou.
+  useEffect(() => {
+    const avisar = (e: BeforeUnloadEvent) => {
+      if (salvamento.pendente()) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", avisar);
+    return () => window.removeEventListener("beforeunload", avisar);
+  }, [salvamento]);
 
   const atual = registros[dia];
   const valor = (p: Pergunta) => atual?.v[p.id];
@@ -61,14 +116,14 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
   // ids: a pergunta e as iguais a ela, pedidas por outro profissional.
   function tocar(p: Pergunta, v: number, ids = [p.id]) {
     marcarLocal((d) => ({ ...d, v: { ...d.v, ...Object.fromEntries(ids.map((id) => [id, v])) } }));
-    void salvamento.salvar(`${dia}:${ids.join()}`, () => salvarValor(dia, ids, v));
+    enviarValor({ dia, ids, v });
   }
 
   function gravarFrase(texto: string, data = dia) {
     clearTimeout(timer.current);
     if ((registros[data]?.frase ?? "") === texto.trim()) return;
     setRegistros((r) => ({ ...r, [data]: { ...(r[data] ?? { v: {}, frase: "", em: hoje }), frase: texto.trim() } }));
-    void salvamento.salvar(`${data}:frase`, () => salvarFrase(data, texto));
+    enviarFrase(data, texto);
   }
 
   // Ao trocar de dia, grava a frase pendente do dia anterior e carrega a do novo.
@@ -289,6 +344,7 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
               onChange={(e) => {
                 const t = e.target.value;
                 setFrase(t);
+                rascunhos(dono).guardar(`frase:${dia}`, t);
                 clearTimeout(timer.current);
                 timer.current = setTimeout(() => gravarFrase(t), 1200);
               }}

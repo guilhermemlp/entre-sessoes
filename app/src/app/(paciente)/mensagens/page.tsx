@@ -56,7 +56,7 @@ async function Conteudo({ searchParams }: { searchParams: Busca }) {
         {atual && aberta ? (
           <div>
             {conversas.length === 1 && <p className="hint conversa-com">Com {atual.profissional}</p>}
-            <Conversa key={atual.linkId} inicial={aberta} com={atual.profissional} lado="paciente" />
+            <Conversa key={atual.linkId} dono={dados.dono} inicial={aberta} com={atual.profissional} lado="paciente" />
           </div>
         ) : conversas.length > 0 ? (
           <>

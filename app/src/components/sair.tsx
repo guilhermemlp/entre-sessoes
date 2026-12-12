@@ -1,10 +1,13 @@
+"use client";
+
 import { sairDaConta } from "@/lib/auth/acoes";
 import type { Usuario } from "@/lib/auth/usuario";
+import { limparRascunhos } from "@/lib/rascunho";
 
 // Único jeito de encerrar o login (D-020). Vale só para este aparelho.
 function BotaoSair() {
   return (
-    <form action={sairDaConta}>
+    <form action={sairDaConta} onSubmit={() => limparRascunhos()}>
       <button className="ghost" style={{ width: "100%" }}>
         Sair da conta
       </button>

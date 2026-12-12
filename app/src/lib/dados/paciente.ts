@@ -22,6 +22,8 @@ export type Pergunta = {
 export type DiaRegistrado = { v: Record<string, number>; frase: string; em: DataISO };
 
 export type DadosPaciente = {
+  // Id da própria pessoa: separa os rascunhos guardados no aparelho.
+  dono: string;
   nome: string | null;
   // Primeiro acesso: ainda não viu as boas-vindas.
   novo: boolean;
@@ -145,6 +147,7 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
   }
 
   return {
+    dono: uid,
     nome: perfil.display_name,
     novo: !perfil.onboarded_at,
     hoje,

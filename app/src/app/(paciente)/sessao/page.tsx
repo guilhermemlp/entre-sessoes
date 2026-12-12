@@ -31,7 +31,7 @@ async function Conteudo() {
           <h2 className="ptitle">Preparar sessão</h2>
           <p className="hint">Escolha o que deseja levar para a conversa.</p>
         </div>
-        <Preparar notas={dados.notas} vinculos={dados.vinculos} />
+        <Preparar dono={dados.dono} notas={dados.notas} vinculos={dados.vinculos} />
         {ativos.length > 0 && (
           <section className="associada">
             <h3>{ativos.length === 1 ? "Sessão associada" : "Sessões associadas"}</h3>

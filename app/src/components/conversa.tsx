@@ -6,15 +6,17 @@ import { enviarMensagem, marcarLidas } from "@/lib/dados/acoes-mensagens";
 import type { ConversaAberta, Trecho } from "@/lib/dados/mensagens";
 import { hojeNoFuso } from "@/lib/datas";
 import { juntar, porDia, MAXIMO } from "@/lib/mensagens";
+import { rascunhos } from "@/lib/rascunho";
+import { useRascunho } from "./usar-rascunho";
 
 // Conversa entre paciente e profissional, igual dos dois lados. Não mostra "online", "digitando" nem "visto",
 // e nada do que foi enviado se apaga ou edita.
 
 const INTERVALO = 10_000;
 
-type Props = { inicial: ConversaAberta; com: string; lado: "paciente" | "profissional" };
+type Props = { dono: string; inicial: ConversaAberta; com: string; lado: "paciente" | "profissional" };
 
-export function Conversa({ inicial, com, lado }: Props) {
+export function Conversa({ dono, inicial, com, lado }: Props) {
   const { linkId, timezone } = inicial;
   const router = useRouter();
   const [mensagens, setMensagens] = useState(inicial.mensagens);
@@ -25,7 +27,8 @@ export function Conversa({ inicial, com, lado }: Props) {
   const [abaixo, setAbaixo] = useState(false);
   const [erroAntes, setErroAntes] = useState("");
   const [buscandoAntes, setBuscandoAntes] = useState(false);
-  const [texto, setTexto] = useState("");
+  const rascunho = `mensagem:${lado}:${linkId}`;
+  const { texto, mudar, enviado } = useRascunho(dono, rascunho);
   const [erro, setErro] = useState("");
   const [enviando, iniciar] = useTransition();
 
@@ -34,7 +37,6 @@ export function Conversa({ inicial, com, lado }: Props) {
   // Até onde a busca já foi. Só a busca avança: uma mensagem enviada daqui pode passar à frente de outra que ainda não chegou.
   const cursor = useRef(inicial.mensagens.at(-1)?.id ?? 0);
   const buscando = useRef(false);
-  const chave = useRef<string | null>(null);
   const noFim = useRef(true);
   const irAoFim = useRef(false);
   const alturaAntes = useRef<number | null>(null);
@@ -146,8 +148,10 @@ export function Conversa({ inicial, com, lado }: Props) {
       return;
     }
     // A mesma chave para o mesmo texto: se o envio chegou e só a resposta se perdeu, repetir não duplica.
-    chave.current ??= crypto.randomUUID();
-    const daVez = chave.current;
+    // A chave fica junto do rascunho, para valer mesmo depois de sair da tela.
+    const guarda = rascunhos(dono);
+    const daVez = guarda.ler(`chave:${rascunho}`) || crypto.randomUUID();
+    guarda.guardar(`chave:${rascunho}`, daVez);
     iniciar(async () => {
       const r = await enviarMensagem(linkId, daVez, texto).catch(() => ({
         ok: false as const,
@@ -159,10 +163,10 @@ export function Conversa({ inicial, com, lado }: Props) {
         if (r.encerrada) router.refresh();
         return;
       }
-      chave.current = null;
+      guarda.guardar(`chave:${rascunho}`, "");
       irAoFim.current = true;
       setErro("");
-      setTexto("");
+      enviado(texto);
       setMensagens((m) => juntar(m, [r.mensagem]));
       void buscar();
       campo.current?.focus();
@@ -256,8 +260,8 @@ export function Conversa({ inicial, com, lado }: Props) {
             value={texto}
             readOnly={enviando}
             onChange={(e) => {
-              chave.current = null;
-              setTexto(e.target.value);
+              rascunhos(dono).guardar(`chave:${rascunho}`, "");
+              mudar(e.target.value);
             }}
           />
           <button className={lado === "paciente" ? "primary sm largo" : "primary sm"} disabled={enviando}>

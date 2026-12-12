@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { useRascunho } from "@/components/usar-rascunho";
 import { separarAnotacoes, type Anotacao, type VinculoDoPaciente } from "@/lib/assuntos";
 import { apagarAnotacao, compartilharAnotacao, editarAnotacao, guardarAnotacao, type Destino } from "@/lib/dados/acoes-paciente";
 import { cap, fmt } from "@/lib/datas";
@@ -9,10 +10,10 @@ import { cap, fmt } from "@/lib/datas";
 // Sem internet a chamada nem responde: avisa e mantém o que a pessoa escreveu.
 const semResposta = () => ({ ok: false as const, erro: "Não salvou. Confira a conexão e tente de novo." });
 
-type Props = { notas: Anotacao[]; vinculos: VinculoDoPaciente[] };
+type Props = { dono: string; notas: Anotacao[]; vinculos: VinculoDoPaciente[] };
 
 // Duas áreas que nunca se misturam: o que vai para a sessão de um profissional e o que é só da pessoa.
-export function Preparar({ notas, vinculos }: Props) {
+export function Preparar({ dono, notas, vinculos }: Props) {
   const { semDestino, pendentes, anteriores, privadas } = separarAnotacoes(notas, vinculos);
   const ativos = vinculos.filter((v) => v.ativo);
   // Só recebe assunto quem a pessoa deixou ver os assuntos.
@@ -63,6 +64,8 @@ export function Preparar({ notas, vinculos }: Props) {
           vazio="Nenhum assunto anotado para a próxima sessão."
         />
         <Escrever
+          dono={dono}
+          campo="assunto"
           rotulo="Novo assunto"
           exemplo="Ex.: quero falar sobre o trabalho"
           botao="Guardar assunto"
@@ -100,6 +103,8 @@ export function Preparar({ notas, vinculos }: Props) {
         <p className="hint">Nenhum profissional vê o que está aqui.</p>
         <Lista notas={privadas} detalhe={(n) => fmt(n.date)} vazio="Nenhuma nota ainda." />
         <Escrever
+          dono={dono}
+          campo="nota"
           rotulo="Nova nota"
           exemplo="Escreva o que quiser organizar"
           botao="Guardar nota"
@@ -112,6 +117,9 @@ export function Preparar({ notas, vinculos }: Props) {
 }
 
 function Escrever(p: {
+  dono: string;
+  // Nome do rascunho.
+  campo: string;
   rotulo: string;
   exemplo: string;
   botao: string;
@@ -124,7 +132,7 @@ function Escrever(p: {
   const router = useRouter();
   const id = useId();
   const campo = useRef<HTMLTextAreaElement>(null);
-  const [texto, setTexto] = useState("");
+  const { texto, mudar, enviado } = useRascunho(p.dono, p.campo);
   const [aviso, setAviso] = useState<{ erro: boolean; texto: string } | null>(null);
   const [salvando, iniciar] = useTransition();
 
@@ -136,7 +144,7 @@ function Escrever(p: {
       const r = await guardarAnotacao(texto, destino).catch(semResposta);
       if (!r.ok) return setAviso({ erro: true, texto: r.erro });
       setAviso({ erro: false, texto: guardado });
-      setTexto("");
+      enviado(texto);
       p.aoGuardar?.();
       router.refresh();
     });
@@ -159,7 +167,7 @@ function Escrever(p: {
         value={texto}
         readOnly={salvando}
         onChange={(e) => {
-          setTexto(e.target.value);
+          mudar(e.target.value);
           setAviso(null);
         }}
       />
