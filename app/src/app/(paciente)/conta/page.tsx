@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EsqueletoPaciente } from "@/components/esqueleto";
 import { Lembrete } from "@/components/lembrete";
-import { Abas, assuntosPendentes } from "@/components/paciente";
+import { Abas } from "@/components/paciente";
 import { Acesso } from "@/components/sair";
 import { usuarioAtual } from "@/lib/auth/usuario";
 import { carregarLembrete } from "@/lib/dados/lembrete";
@@ -68,7 +68,7 @@ async function Conteudo() {
 
             <div className="card">
               <h3>Seus dados</h3>
-              <p className="hint">O arquivo completo inclui todas as suas anotações, até as “só para mim”. Guarde em um lugar só seu.</p>
+              <p className="hint">O arquivo completo inclui suas mensagens e todas as anotações, até as “só para mim”. Guarde em um lugar só seu.</p>
               <div className="baixar">
                 <a className="ghost" href="/conta/exportar?formato=csv" download>
                   Baixar planilha dos dias
@@ -84,7 +84,7 @@ async function Conteudo() {
             <div className="card">
               <h3>Excluir conta</h3>
               <p className="hint" style={{ marginBottom: 14 }}>
-                Apaga a conta e tudo o que você registrou.
+                Apaga a conta, tudo o que você registrou e suas conversas.
               </p>
               <Excluir />
             </div>
@@ -95,7 +95,7 @@ async function Conteudo() {
           Precisa de ajuda agora? Ligue <b>188</b> (CVV, 24 h) ou <b>192</b> (SAMU).
         </p>
       </section>
-      <Abas atual="perfil" pendentes={assuntosPendentes(dados)} />
+      <Abas atual="perfil" dados={dados} />
     </>
   );
 }

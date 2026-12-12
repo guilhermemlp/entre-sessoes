@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EsqueletoPaciente } from "@/components/esqueleto";
-import { Abas, assuntosPendentes } from "@/components/paciente";
+import { Abas } from "@/components/paciente";
 import { carregarPaciente } from "@/lib/dados/paciente";
 import { Notas } from "./notas";
 
@@ -29,7 +29,7 @@ async function Conteudo() {
           Precisa de ajuda agora? Ligue <b>188</b> (CVV, 24 h) ou <b>192</b> (SAMU).
         </p>
       </section>
-      <Abas atual="notas" pendentes={assuntosPendentes(dados)} />
+      <Abas atual="notas" dados={dados} />
     </>
   );
 }

@@ -23,7 +23,8 @@ export function Encerrar({ vinculo, profissional }: { vinculo: string; profissio
     <div className="confirma">
       <p>
         <b>{profissional} deixa de ver seus registros agora.</b> Você continua com tudo o que registrou. O que{" "}
-        {profissional} já leu ou copiou não volta. Para compartilhar de novo, será preciso um novo convite.
+        {profissional} já leu ou copiou não volta. A conversa também termina: ninguém envia mais mensagens, e só você continua
+        podendo ler. Para compartilhar de novo, será preciso um novo convite.
       </p>
       <div className="acts">
         <button className="ghost" disabled={pendente} onClick={() => setAberto(false)}>
@@ -73,7 +74,8 @@ export function Excluir() {
       }}
     >
       <p>
-        <b>Isso apaga sua conta, registros e anotações, e não tem volta.</b> Se quiser guardar uma cópia, baixe seus dados
+        <b>Isso apaga sua conta, registros, anotações e mensagens, e não tem volta.</b> As conversas somem também para o
+        profissional. Se quiser guardar uma cópia, baixe seus dados
         antes.
       </p>
       <label className="campo">

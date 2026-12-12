@@ -79,7 +79,7 @@ export async function exportarDados(uid: string, formato: "json" | "csv"): Promi
     return planilha(lista, datas.map((data) => ({ data, valores: porDia.get(data) ?? {}, frase: frase.get(data) ?? "" })));
   }
 
-  const [{ data: perfil, error: e1 }, { data: vinculos, error: e2 }, correcoes, acessos, sessoes, pedidos] = await Promise.all([
+  const [{ data: perfil, error: e1 }, { data: vinculos, error: e2 }, correcoes, acessos, sessoes, pedidos, mensagens] = await Promise.all([
     supabase.from("profiles").select("display_name, timezone, reminder_time, created_at").eq("id", uid).single(),
     supabase.rpc("my_care_links"),
     todas((a, b) => supabase.from("record_revisions").select("previous_value, changed_at").eq("user_id", uid).order("id").range(a, b)),
@@ -91,6 +91,15 @@ export async function exportarDados(uid: string, formato: "json" | "csv"): Promi
         .from("session_requests")
         .select("care_link_id, kind, status, session_on, session_time, proposed_on, proposed_time, created_at, resolved_at")
         .order("created_at")
+        .order("id")
+        .range(a, b),
+    ),
+    // Só as conversas em que a pessoa é o paciente, ativas e encerradas.
+    todas((a, b) =>
+      supabase
+        .from("messages")
+        .select("care_link_id, from_patient, body, created_at, care_links!inner(patient_id)")
+        .eq("care_links.patient_id", uid)
         .order("id")
         .range(a, b),
     ),
@@ -109,6 +118,12 @@ export async function exportarDados(uid: string, formato: "json" | "csv"): Promi
       acessos,
       sessoes_feitas: sessoes,
       pedidos_de_mudanca: pedidos,
+      mensagens: mensagens.map((m) => ({
+        care_link_id: m.care_link_id,
+        enviada_por: m.from_patient ? "voce" : "profissional",
+        texto: m.body,
+        created_at: m.created_at,
+      })),
     },
     null,
     2,

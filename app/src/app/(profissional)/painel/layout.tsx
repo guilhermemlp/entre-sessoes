@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { EsqueletoFicha } from "@/components/esqueleto";
 import { Painel } from "@/components/painel";
 import { carregarPedidos } from "@/lib/dados/agenda";
+import { contarNaoLidas } from "@/lib/dados/mensagens";
 import { carregarLista } from "@/lib/dados/profissional";
 
 export const metadata: Metadata = { title: "Entre Sessões — profissional" };
@@ -17,9 +18,9 @@ export default function PainelLayout({ children }: LayoutProps<"/painel">) {
 }
 
 async function Moldura({ children }: { children: React.ReactNode }) {
-  const [{ pacientes, hoje }, pedidos] = await Promise.all([carregarLista(), carregarPedidos()]);
+  const [{ pacientes, hoje }, pedidos, naoLidas] = await Promise.all([carregarLista(), carregarPedidos(), contarNaoLidas()]);
   return (
-    <Painel pacientes={pacientes} hoje={hoje} pedidos={pedidos.length}>
+    <Painel pacientes={pacientes} hoje={hoje} pedidos={pedidos.length} naoLidas={naoLidas}>
       {children}
     </Painel>
   );

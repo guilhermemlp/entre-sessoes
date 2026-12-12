@@ -14,11 +14,12 @@ type Props = {
   hora: string;
   extras: number;
   texto: string;
+  naoLidas: number;
   children?: ReactNode;
 };
 
 // Protótipo: head(), banner() e .ptabs.
-export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, children }: Props) {
+export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, naoLidas, children }: Props) {
   const base = `/painel/pacientes/${linkId}`;
   const caminho = usePathname();
   const router = useRouter();
@@ -77,6 +78,7 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, child
     { href: base, label: "Resumo" },
     { href: `${base}/perguntas`, label: "Perguntas extras", count: extras },
     { href: `${base}/sessoes`, label: "Sessões" },
+    { href: `${base}/mensagens`, label: "Mensagens", novas: naoLidas },
   ];
 
   return (
@@ -112,6 +114,12 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, child
           <Link key={a.href} href={a.href} aria-current={caminho === a.href ? "page" : undefined}>
             {a.label}
             {a.count != null ? <span className="count">{a.count}</span> : null}
+            {a.novas ? (
+              <span className="count novas">
+                {a.novas}
+                <span className="sr"> não {a.novas === 1 ? "lida" : "lidas"}</span>
+              </span>
+            ) : null}
           </Link>
         ))}
       </nav>

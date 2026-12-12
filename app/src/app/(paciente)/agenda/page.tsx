@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EsqueletoPaciente } from "@/components/esqueleto";
-import { Abas, assuntosPendentes } from "@/components/paciente";
+import { Abas } from "@/components/paciente";
 import { carregarAgendaPaciente } from "@/lib/dados/agenda";
 import { carregarPaciente } from "@/lib/dados/paciente";
 import { Agenda } from "./agenda";
@@ -26,7 +26,7 @@ async function Conteudo() {
         <h2 className="ptitle">Agenda</h2>
         <Agenda {...agenda} />
       </section>
-      <Abas atual="agenda" pendentes={assuntosPendentes(dados)} />
+      <Abas atual="agenda" dados={dados} />
     </>
   );
 }

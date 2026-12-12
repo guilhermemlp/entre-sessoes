@@ -31,6 +31,8 @@ export type DadosPaciente = {
   extras: Pergunta[];
   registros: Record<DataISO, DiaRegistrado>;
   notas: Nota[];
+  // Mensagens recebidas e ainda não lidas, em todas as conversas.
+  naoLidas: number;
 };
 
 export const SELECT_PERGUNTA =
@@ -72,7 +74,7 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
   const hora = Number(new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "numeric", hourCycle: "h23" }).format(agora));
   const inicio = somar(-DIAS_PARA_TRAS, hoje);
 
-  const [{ data: vinculo }, { data: perguntas }, { data: dias }, { data: frases }, { data: notas }] = await Promise.all([
+  const [{ data: vinculo }, { data: perguntas }, { data: dias }, { data: frases }, { data: notas }, { data: novas }] = await Promise.all([
     supabase
       .from("care_links")
       .select("id, next_session_on, next_session_time, sessions(held_on), link_questions(variable_definition_id, disabled_at)")
@@ -95,6 +97,7 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
       .in("kind", ["session", "private"])
       .order("record_date", { ascending: false })
       .order("created_at", { ascending: false }),
+    supabase.rpc("my_unread_messages"),
   ]);
 
   const linhas = (perguntas ?? []) as unknown as LinhaPergunta[];
@@ -131,5 +134,6 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
     extras,
     registros,
     notas: (notas ?? []).map((n) => ({ id: n.id, date: n.record_date, text: n.body, priv: n.kind === "private" })),
+    naoLidas: (novas ?? []).reduce((t, c) => t + c.unread, 0),
   };
 }

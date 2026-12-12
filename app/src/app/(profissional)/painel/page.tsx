@@ -5,6 +5,7 @@ import { EsqueletoBloco } from "@/components/esqueleto";
 import { CartaoPedido } from "@/components/pedido";
 import { FaixaSemana } from "@/components/semana";
 import { carregarDiaDoTopo, carregarPedidos, carregarSemana } from "@/lib/dados/agenda";
+import { contarNaoLidas } from "@/lib/dados/mensagens";
 import { carregarConvites, carregarEncerrados, carregarLista } from "@/lib/dados/profissional";
 import { cap, fmt, rel } from "@/lib/datas";
 
@@ -23,14 +24,16 @@ export default function PainelPage() {
 }
 
 async function Inicio() {
-  const [{ pacientes, nome, hoje }, convites, encerrados, pedidos, semana, dia] = await Promise.all([
+  const [{ pacientes, nome, hoje }, convites, encerrados, pedidos, semana, dia, naoLidas] = await Promise.all([
     carregarLista(),
     carregarConvites(),
     carregarEncerrados(),
     carregarPedidos(),
     carregarSemana(undefined),
     carregarDiaDoTopo(),
+    contarNaoLidas(),
   ]);
+  const comMensagem = pacientes.filter((p) => naoLidas[p.id] > 0);
   const olhar = pacientes.filter((p) => p.olhar.length > 0);
   return (
     <div className="vazio-painel">
@@ -55,6 +58,23 @@ async function Inicio() {
           {pedidos.map((p) => (
             <CartaoPedido key={p.id} p={p} />
           ))}
+        </section>
+      )}
+      {comMensagem.length > 0 && (
+        <section className="blk larga">
+          <h4>Mensagens não lidas</h4>
+          <ul className="linhas curtas">
+            {comMensagem.map((p) => (
+              <li key={p.id}>
+                <Link href={`/painel/pacientes/${p.id}/mensagens`}>
+                  <b>{p.nome}</b>
+                  <span className="fatos">
+                    {naoLidas[p.id]} {naoLidas[p.id] === 1 ? "mensagem" : "mensagens"}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       {pacientes.length > 0 && (
@@ -132,7 +152,7 @@ async function Inicio() {
       {encerrados.length > 0 && (
         <div className="blk">
           <h4>Compartilhamentos encerrados</h4>
-          <p className="hint">O paciente encerrou o compartilhamento, e os registros dele não aparecem mais aqui.</p>
+          <p className="hint">O paciente encerrou o compartilhamento, e os registros e as mensagens dele não aparecem mais aqui.</p>
           <ul className="encerrados">
             {encerrados.map((v) => (
               <li key={v.id}>

@@ -32,6 +32,7 @@ O Entre Sessões guarda isso no dia em que acontece. O paciente chega com os ass
 - Guardar anotações "para a sessão" ou "só para mim".
 - Criar um lembrete diário na própria agenda, no horário que escolher.
 - Ver as próximas sessões e pedir para remarcar ou cancelar. O horário só muda quando o profissional aceita.
+- Trocar mensagens de texto com o profissional.
 - Ver quem acessa seus registros, encerrar o compartilhamento, baixar os dados (planilha ou JSON) e excluir a conta.
 
 **Profissional**
@@ -40,6 +41,7 @@ O Entre Sessões guarda isso no dia em que acontece. O paciente chega com os ass
 - Ler o resumo de cada paciente: os últimos 28 dias, a comparação com as 2 semanas antes da última sessão e os assuntos que ele quer tratar.
 - Escolher e criar perguntas extras para cada paciente.
 - Organizar a agenda, com sessões avulsas ou que se repetem.
+- Trocar mensagens com cada paciente, pela ficha dele.
 
 Funciona no celular e no computador, com tema claro e escuro.
 
@@ -63,10 +65,21 @@ As boas-vindas aparecem uma única vez, no primeiro acesso do paciente, com ou s
 - **O primeiro aviso** é no mesmo dia, se o horário ainda não passou. Senão, é no dia seguinte.
 - **Para mudar ou parar**, é preciso apagar o evento na própria agenda. O app não consegue alterar um evento que já foi adicionado.
 
+## Mensagens
+
+Cada compartilhamento tem uma conversa, só de texto. O paciente abre pelo menu, e o profissional, pela ficha do paciente. Um número mostra as não lidas.
+
+- **Não é um canal de emergência.** Um aviso fixo diz que a resposta pode demorar e mostra o 188 e o 192.
+- **Sem cobrança por resposta.** O app não mostra "online", "digitando" nem "visto".
+- **O que foi enviado fica.** Não dá para editar nem apagar, para os dois verem sempre a mesma conversa.
+- **Quando o compartilhamento termina**, ninguém envia mais nada. O paciente continua lendo, e o profissional perde o acesso. Um novo convite começa outra conversa.
+- **As mensagens novas aparecem** em até 10 segundos com a conversa aberta, ou ao voltar para o app. Ainda não há aviso no celular.
+
 ## Privacidade
 
 - **O paciente decide.** Nada é compartilhado antes do aceite, e ele pode encerrar o compartilhamento quando quiser, com efeito imediato. O aceite inclui os registros que ele já tinha feito antes do convite.
 - **"Só para mim" é só do paciente.** Essas anotações nunca aparecem para o profissional. A regra é aplicada no banco de dados, não só na tela.
+- **As mensagens são só dos dois.** Nenhum outro usuário do app consegue abrir a conversa, e essa regra também é aplicada no banco. Elas não têm criptografia de ponta a ponta.
 - **As leituras ficam registradas.** O paciente vê quantas vezes o profissional abriu o resumo e quando foi a última.
 
 ## O que o app não é
@@ -78,7 +91,7 @@ O Entre Sessões não diagnostica, não dispara alertas e não acompanha ningué
 ## O que falta
 
 - Notificações enviadas pelo próprio app, depois que ele for publicado. Hoje o lembrete usa a agenda do paciente.
-- Mensagens entre paciente e profissional.
+- Confirmar com um profissional ou com o conselho, antes do uso com pacientes reais, se o profissional pode perder o acesso à conversa quando o compartilhamento termina, por causa das regras de guarda de registros.
 - Conferência do registro no conselho (CRP ou CRM). Hoje o número é informado no cadastro, mas não é verificado.
 - Exclusão de conta pelo próprio profissional.
 

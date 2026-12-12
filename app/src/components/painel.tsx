@@ -8,9 +8,9 @@ import { rel, type DataISO } from "@/lib/datas";
 
 // Moldura do painel (prototipo/index.html, .pro): lateral com busca e lista, conteúdo ao lado.
 // No celular, o início traz a lista de pacientes embaixo, e as outras telas ocupam tudo (data-screen).
-type Props = { pacientes: PacienteNaLista[]; hoje: DataISO; pedidos: number; children: ReactNode };
+type Props = { pacientes: PacienteNaLista[]; hoje: DataISO; pedidos: number; naoLidas: Record<string, number>; children: ReactNode };
 
-export function Painel({ pacientes, hoje, pedidos, children }: Props) {
+export function Painel({ pacientes, hoje, pedidos, naoLidas, children }: Props) {
   const caminho = usePathname();
   const [busca, setBusca] = useState("");
   const inicio = caminho === "/painel";
@@ -41,6 +41,12 @@ export function Painel({ pacientes, hoje, pedidos, children }: Props) {
                 </span>
                 <b>
                   {p.nome}
+                  {naoLidas[p.id] > 0 && (
+                    <span className="count novas">
+                      {naoLidas[p.id]}
+                      <span className="sr"> {naoLidas[p.id] === 1 ? "mensagem não lida" : "mensagens não lidas"}</span>
+                    </span>
+                  )}
                   <span>{p.proxima ? rel(p.proxima, hoje) : "sem data"}</span>
                 </b>
                 <span className={`adh${p.n < 14 ? " low" : ""}`}>

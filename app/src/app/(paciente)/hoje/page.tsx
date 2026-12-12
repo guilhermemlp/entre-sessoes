@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EsqueletoPaciente } from "@/components/esqueleto";
-import { Abas, Cabecalho, assuntosPendentes } from "@/components/paciente";
+import { Abas, Cabecalho } from "@/components/paciente";
 import { carregarPaciente } from "@/lib/dados/paciente";
 import { Registro } from "./registro";
 
@@ -28,7 +28,7 @@ async function Conteudo() {
         <Cabecalho dados={dados} />
         <Registro dados={dados} />
       </section>
-      <Abas atual="reg" pendentes={assuntosPendentes(dados)} />
+      <Abas atual="reg" dados={dados} />
     </>
   );
 }

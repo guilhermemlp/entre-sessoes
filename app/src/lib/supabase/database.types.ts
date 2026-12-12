@@ -153,6 +153,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"message_reads": {
+                  Row: {
+                    "care_link_id": string,"last_read_id": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "care_link_id": string,"last_read_id": number,"user_id": string
+                  }
+                  Update: {
+                    "care_link_id"?: string,"last_read_id"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "message_reads_care_link_id_fkey"
+      columns: ["care_link_id"]
+isOneToOne: false
+      referencedRelation: "care_links"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "message_reads_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"messages": {
+                  Row: {
+                    "body": string,"care_link_id": string,"client_id": string,"created_at": string,"from_patient": boolean,"id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"care_link_id": string,"client_id": string,"created_at"?: string,"from_patient": boolean,"id"?: never
+                  }
+                  Update: {
+                    "body"?: string,"care_link_id"?: string,"client_id"?: string,"created_at"?: string,"from_patient"?: boolean,"id"?: never
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "messages_care_link_id_fkey"
+      columns: ["care_link_id"]
+isOneToOne: false
+      referencedRelation: "care_links"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"metric_entries": {
                   Row: {
                     "created_at": string,"daily_record_id": string,"scale_version_id": string,"updated_at": string,"user_id": string,"value_numeric": number,"variable_definition_id": string
@@ -392,6 +438,9 @@ isOneToOne: false
 "become_professional":
 { Args: { "p_council": string,"p_number": string,"p_state": string }; Returns: undefined
                            },
+"can_read_messages":
+{ Args: { "p_link": string }; Returns: boolean
+                           },
 "can_see_variable":
 { Args: { "p_var": string }; Returns: boolean
                            },
@@ -424,6 +473,9 @@ isOneToOne: false
 "log_summary_read":
 { Args: { "p_link": string }; Returns: undefined
                            },
+"mark_messages_read":
+{ Args: { "p_link": string,"p_upto": number }; Returns: undefined
+                           },
 "my_care_links":
 { Args: Record<PropertyKey, never>; Returns: {
               "consented_at": string,"council": string,"ended_at": string,"id": string,"last_read_at": string,"professional_name": string,"reads": number,"status": Database["public"]['Enums']["link_status"]
@@ -431,6 +483,11 @@ isOneToOne: false
                            },
 "my_today":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"my_unread_messages":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "care_link_id": string,"unread": number
+            }[]
                            },
 "owns_link":
 { Args: { "p_link": string }; Returns: boolean
@@ -444,6 +501,21 @@ isOneToOne: false
 "seed_default_questions":
 { Args: { "p_owner": string }; Returns: undefined
                            },
+"send_message":
+{ Args: { "p_body": string,"p_client_id": string,"p_link": string }; Returns: {
+              "body": string,
+"care_link_id": string,
+"client_id": string,
+"created_at": string,
+"from_patient": boolean,
+"id": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "messages"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "withdraw_session_request":
 { Args: { "p_request": string }; Returns: undefined
                            }

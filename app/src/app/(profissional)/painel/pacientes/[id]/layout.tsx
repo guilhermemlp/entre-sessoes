@@ -3,6 +3,7 @@ import { EsqueletoBloco } from "@/components/esqueleto";
 import { fmt } from "@/lib/datas";
 import { CartaoPedido } from "@/components/pedido";
 import { carregarPedidos } from "@/lib/dados/agenda";
+import { contarNaoLidas } from "@/lib/dados/mensagens";
 import { carregarFicha } from "@/lib/dados/profissional";
 import { resumir, resumoEmTexto } from "@/lib/resumo";
 import { Cabeca } from "./cabeca";
@@ -19,7 +20,7 @@ export default function FichaLayout({ params, children }: LayoutProps<"/painel/p
 
 async function Topo({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [f, pedidos] = await Promise.all([carregarFicha(id), carregarPedidos()]);
+  const [f, pedidos, naoLidas] = await Promise.all([carregarFicha(id), carregarPedidos(), contarNaoLidas()]);
   const quando = f.proxima ? `${fmt(f.proxima)} às ${f.hora}` : "sem data marcada";
   const texto = resumoEmTexto(f.nome, quando, f.ultima, resumir(f.registros, f.assuntos, f.ultima, f.hoje, f.extrasMostradas));
   return (
@@ -31,6 +32,7 @@ async function Topo({ params }: { params: Promise<{ id: string }> }) {
       hora={f.hora}
       extras={f.marcadas.filter((m) => f.biblioteca.some((p) => p.id === m && !p.arquivada)).length}
       texto={texto}
+      naoLidas={naoLidas[f.linkId] ?? 0}
     >
       {pedidos
         .filter((p) => p.linkId === f.linkId)
