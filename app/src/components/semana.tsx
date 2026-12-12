@@ -29,7 +29,7 @@ export function GradeSemana({ dias, hoje }: { dias: Dias; hoje: DataISO }) {
   return (
     <ol className="semana">
       {dias.map((d) => (
-        <li key={d.data} className={d.data === hoje ? "hoje" : undefined}>
+        <li key={d.data} className={[d.data === hoje && "hoje", d.itens.length === 0 && "livre"].filter(Boolean).join(" ") || undefined}>
           <h4>
             {fmt(d.data)}
             {d.data === hoje && <small>hoje</small>}

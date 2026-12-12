@@ -114,7 +114,8 @@ label.ck input{width:20px;height:20px;accent-color:var(--brand);flex:none}
 .who h3{font-size:30px;line-height:1.15}
 .meta{color:var(--mute);font-size:15px;margin-top:2px}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
-.ptabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:20px 0 20px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.ptabs a>.so-largo{white-space:pre}
+.ptabs{position:relative;display:flex;gap:4px;border-bottom:1px solid var(--line);margin:20px 0 20px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .ptabs button{border:0;background:none;padding:0 14px;min-height:44px;font-weight:600;font-size:15px;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .ptabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--brand)}
 .count{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:999px;background:var(--panel);font-size:12px;margin-left:4px;padding:0 6px}
@@ -136,9 +137,14 @@ label.ck input{width:20px;height:20px;accent-color:var(--brand);flex:none}
 .events{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .events li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px}
 .events li span{color:var(--mute);font-size:14px}
+@media(max-width:480px){.events{gap:14px}.events li{grid-template-columns:minmax(0,1fr);gap:0}}
 .wide{overflow-x:auto}
 .heat{display:grid;grid-template-columns:104px repeat(28,minmax(0,1fr));gap:3px;align-items:center;font-size:13px;min-width:420px}
-.heat .lbl{color:var(--mute);font-weight:600;padding-right:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Nome longo quebra em até duas linhas. O nome fica parado enquanto os dias rolam. */
+.heat .lbl{color:var(--mute);font-weight:600;padding-right:6px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.mapa .heat>:first-child,.mapa .lbl{position:sticky;left:0;z-index:1;background:var(--card);align-self:stretch;align-content:center}
+/* Quando não cabe, a rolagem começa nos dias mais recentes, à direita. */
+.mapa{direction:rtl}.mapa .heat{direction:ltr}
 .heat .lbl.off{font-style:italic;font-weight:500}
 .heat .c{height:22px;border-radius:4px;background:var(--panel);position:relative}
 .heat .c.miss{background:none;border:1px dashed var(--line)}
@@ -147,6 +153,8 @@ label.ck input{width:20px;height:20px;accent-color:var(--brand);flex:none}
 .heat .c.none{background:none}
 .heat .c.late::after{content:'';position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:var(--ink)}
 .heat .ax{font-size:12px;color:var(--mute);text-align:center;height:18px;line-height:18px;white-space:nowrap;overflow:visible}
+/* A última data encosta na borda, sem ser cortada. */
+.heat .ax:nth-child(29){display:flex;justify-content:flex-end}
 .heat .ax.s{color:var(--brand-text);font-weight:700}
 .heat .sess{padding:0;border-radius:4px;box-shadow:inset 2px 0 0 var(--brand)}
 .legend{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--mute);font-size:13px;margin-top:12px}
@@ -162,7 +170,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .exrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 12px;border-top:1px solid var(--line)}
 .exrow:first-child{border-top:0}
 .exrow .ck{flex:1 1 220px}
-.exrow .kind{color:var(--mute);font-size:13px}
+.exrow .kind{flex:none;color:var(--mute);font-size:13px}
 .exrow input[type=text]{flex:1 1 220px;width:auto}
 .mini{min-height:44px;padding:0 12px;font-weight:600;font-size:14px;background:none;border:1px solid var(--line);border-radius:10px}
 .mini.warn{color:var(--err);border-color:var(--err)}
@@ -195,7 +203,7 @@ input[type=time]{font-size:16px;background:var(--card);border:1px solid var(--li
  .back{display:block}
  .main{padding:12px 16px 28px}
  .acts{width:100%}.acts>*{flex:1 1 auto}
- .heat{grid-template-columns:78px repeat(28,minmax(0,1fr));gap:2px}
+ .heat{grid-template-columns:94px repeat(28,minmax(0,1fr));gap:2px}
  table{font-size:14px}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -254,6 +262,10 @@ body:has(.pac){background:var(--panel)}
 .linhas .fatos{color:var(--mute);font-size:15px}
 .linhas .ver{color:var(--brand-text);font-weight:600;font-size:15px}
 .linhas.curtas a{grid-template-columns:minmax(0,1fr)}
+.mais summary{display:flex;align-items:center;min-height:44px;cursor:pointer;color:var(--brand-text);font-weight:600;font-size:15px;list-style:none;border-top:1px solid var(--line)}
+.mais summary::-webkit-details-marker{display:none}
+.mais[open] .abre,.mais:not([open]) .fecha{display:none}
+.mais[open] .linhas{border-top:1px solid var(--line)}
 @media(min-width:760px) and (max-width:1179px){
  .linhas:not(.curtas) a{grid-template-columns:56px minmax(0,1fr) auto}
  .linhas:not(.curtas) .fatos{grid-column:2;grid-row:2}
@@ -290,13 +302,17 @@ body:has(.pac){background:var(--panel)}
 .plist a[aria-current=page]{background:var(--soft)}
 .plist a .av{width:36px;height:36px;font-size:15px;grid-row:span 2}
 .plist a b{overflow-wrap:anywhere;font-size:15px;display:flex;justify-content:space-between;gap:6px}
-.plist a b span{flex:none;white-space:nowrap;font-weight:600;font-size:13px;color:var(--mute)}
-.ptabs a{padding:0 14px;min-height:44px;display:inline-flex;align-items:center;font-weight:600;font-size:15px;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap;text-decoration:none}
+/* Nome muito longo: duas linhas na lista, inteiro na ficha. */
+.plist a b .nome{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:0 1 auto;white-space:normal;font:inherit;color:inherit}
+.plist a b span:not(.nome){flex:none;white-space:nowrap;font-weight:600;font-size:13px;color:var(--mute)}
+.ptabs a{flex:none;padding:0 14px;min-height:44px;display:inline-flex;align-items:center;font-weight:600;font-size:15px;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap;text-decoration:none}
 .ptabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--brand)}
 a.back{display:none;color:var(--brand-text);font-weight:600;font-size:15px;min-height:44px;align-items:center;text-decoration:none}
 a.primary,a.ghost{display:inline-grid;place-items:center;text-decoration:none;color:inherit}
 a.primary{color:var(--brand-ink)}
 @media(max-width:759px){a.back{display:flex}}
+/* No celular as abas rolam para o lado; mais juntas, a última aparece e mostra que há mais. */
+@media(max-width:480px){.ptabs{gap:0}.ptabs a{padding:0 8px;font-size:14px}.ptabs .so-largo{display:none}}
 input::placeholder,textarea::placeholder{color:var(--faint)}
 .sk-ficha{display:grid;gap:18px;padding-top:8px}
 .sk-ficha .kpis{margin:0}
@@ -367,7 +383,16 @@ button:disabled{opacity:.55;cursor:default}
 .compromisso small{color:var(--mute);font-size:13px}
 .compromisso.prevista{background:none;border:1px dashed var(--mute)}
 .compromisso.feita{background:var(--panel);color:var(--mute)}
-@media(max-width:1180px){.semana{grid-template-columns:minmax(0,1fr)}.semana li{min-height:0}.compromisso{display:flex;gap:10px;align-items:center}.compromisso small{margin-left:auto}}
+/* Sete colunas também em notebook pequeno e tablet deitado, só que mais juntas. */
+@media(min-width:1024px) and (max-width:1279px){.semana{gap:6px}.semana li{padding:10px 8px}.semana h4{flex-wrap:wrap;font-size:13px}.compromisso{padding:8px 6px;font-size:14px;hyphens:auto}}
+/* Abaixo disso, uma lista: o dia livre ocupa uma linha só. */
+@media(max-width:1023px){
+ .semana{grid-template-columns:minmax(0,1fr);gap:8px}.semana li{min-height:0}
+ .semana .livre{flex-direction:row;align-items:baseline;justify-content:space-between;background:none;padding:8px 12px}
+ .compromisso{display:flex;gap:10px;align-items:center}.compromisso b,.compromisso small{flex:none}.compromisso small{margin-left:auto}
+}
+
+@media(min-width:1080px){.heat{grid-template-columns:fit-content(190px) repeat(28,minmax(0,1fr))}}
 
 /* ---------- App do paciente no computador: site, não celular esticado ---------- */
 .colunas,.coluna{display:contents}

@@ -76,7 +76,7 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, naoLi
 
   const abas = [
     { href: base, label: "Resumo" },
-    { href: `${base}/perguntas`, label: "Perguntas extras", count: extras },
+    { href: `${base}/perguntas`, label: "Perguntas", resto: " extras", count: extras },
     { href: `${base}/sessoes`, label: "Sessões" },
     { href: `${base}/mensagens`, label: "Mensagens", novas: naoLidas },
   ];
@@ -113,7 +113,8 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, naoLi
         {abas.map((a) => (
           <Link key={a.href} href={a.href} aria-current={caminho === a.href ? "page" : undefined}>
             {a.label}
-            {a.count != null ? <span className="count">{a.count}</span> : null}
+            {a.resto && <span className="so-largo">{a.resto}</span>}
+            {a.count != null ? <span className="count so-largo">{a.count}</span> : null}
             {a.novas ? (
               <span className="count novas">
                 {a.novas}

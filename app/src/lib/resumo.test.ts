@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { somar } from "./datas";
-import { atrasado, resumir, resumoEmTexto, type Dia } from "./resumo";
+import { atrasado, resumir, resumoEmTexto, sgn, type Dia } from "./resumo";
 
 // Os dados de exemplo da Ana, copiados de seed() em prototipo/index.html.
 const HOJE = "2026-12-11";
@@ -87,5 +87,30 @@ describe("atrasado", () => {
   it("marca registro feito 2 ou mais dias depois", () => {
     expect(atrasado({ date: add(-3), x: {}, em: add(-1) })).toBe(true);
     expect(atrasado({ date: add(-1), x: {}, em: HOJE })).toBe(false);
+  });
+});
+
+describe("plural no texto copiado", () => {
+  it("um dia só, desde a sessão de ontem", () => {
+    const ontem = add(-1);
+    const dia: Dia = { date: HOJE, acordou: 1, x: { panico: 0 }, em: HOJE };
+    const r = resumir([dia], [], ontem, HOJE, [{ id: "panico", label: "Pânico", tipo: "yn" }]);
+    const texto = resumoEmTexto("Ana", "hoje", ontem, r);
+    expect(texto).toContain("registrou 1 de 1 dia desde");
+    expect(texto).toContain("Acordou cansado(a) em 1 de 1 dia");
+    expect(texto).toContain("não no único dia respondido");
+    expect(texto).not.toContain("1 dias");
+  });
+});
+
+describe("sgn", () => {
+  it("não põe sinal quando a mudança arredonda para zero", () => {
+    expect(sgn(-0.04)).toBe("0,0");
+    expect(sgn(0.04)).toBe("0,0");
+    expect(sgn(0)).toBe("0,0");
+  });
+  it("mantém o sinal das mudanças visíveis", () => {
+    expect(sgn(-0.2)).toBe("−0,2");
+    expect(sgn(1)).toBe("+1,0");
   });
 });

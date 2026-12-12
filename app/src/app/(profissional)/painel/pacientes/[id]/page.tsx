@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { EsqueletoFicha } from "@/components/esqueleto";
-import { fmt } from "@/lib/datas";
+import { fmt, nDias } from "@/lib/datas";
 import { carregarFicha, registrarLeitura } from "@/lib/dados/profissional";
 import { f1, resumir, sgn } from "@/lib/resumo";
 import { Mapa } from "./mapa";
@@ -26,7 +26,7 @@ async function Resumo({ params }: { params: Promise<{ id: string }> }) {
       v: (
         <>
           {r.since.length}
-          <small> de {r.span} dias</small>
+          <small> de {nDias(r.span)}</small>
         </>
       ),
       s: r.late.length
@@ -52,7 +52,7 @@ async function Resumo({ params }: { params: Promise<{ id: string }> }) {
       v: (
         <>
           {r.tired}
-          <small> de {r.since.length} dias</small>
+          <small> de {nDias(r.since.length)}</small>
         </>
       ),
       s: "Desde a última sessão",
@@ -136,7 +136,7 @@ async function Resumo({ params }: { params: Promise<{ id: string }> }) {
                           sim em <b>{y.n.length}</b> {y.n.length === 1 ? "dia" : "dias"} ({y.n.map(fmt).join(", ")})
                         </>
                       ) : (
-                        `não em nenhum dos ${y.asked} dias respondidos`
+                        y.asked === 1 ? "não no único dia respondido" : `não em nenhum dos ${y.asked} dias respondidos`
                       )
                     ) : (
                       "ainda sem respostas"

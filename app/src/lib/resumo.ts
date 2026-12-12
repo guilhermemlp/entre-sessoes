@@ -1,7 +1,7 @@
 // Resumo para o profissional, portado de prototipo/index.html (summary, plain).
 // Só descreve os registros; não interpreta (doc 00, seção 7). Ausência nunca vira zero (D-010).
 
-import { dias, fmt, somar, type DataISO } from "./datas";
+import { dias, fmt, nDias, somar, type DataISO } from "./datas";
 
 export type Remedio = "tomei" | "esqueci" | "nao";
 
@@ -43,7 +43,11 @@ export const atrasado = (x: Dia | undefined) => !!(x && x.em && dias(x.em, x.dat
 
 const media = (a: number[]) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : null);
 export const f1 = (v: number | null) => (v == null ? "—" : v.toFixed(1).replace(".", ","));
-export const sgn = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "") + f1(Math.abs(v));
+// O sinal segue o número mostrado: uma diferença que arredonda para 0,0 não tem sinal.
+export const sgn = (v: number) => {
+  const n = f1(Math.abs(v));
+  return (n === "0,0" ? "" : v > 0 ? "+" : "−") + n;
+};
 
 type Chave = "sono" | "acordou" | "humor" | "energia" | "ansiedade";
 
@@ -112,7 +116,7 @@ export function resumir(
 // Texto do "Copiar resumo", igual ao protótipo.
 export function resumoEmTexto(nome: string, quando: string, ultimaSessao: DataISO, r: Resumo) {
   const L = [
-    `${nome} — sessão ${quando} — registrou ${r.since.length} de ${r.span} dias desde ${fmt(ultimaSessao)}`,
+    `${nome} — sessão ${quando} — registrou ${r.since.length} de ${nDias(r.span)} desde ${fmt(ultimaSessao)}`,
     ...(r.late.length ? [`Preenchidos 2 ou mais dias depois: ${r.late.map((x) => fmt(x.date)).join(", ")}`] : []),
     "",
     "Quer falar sobre:",
@@ -121,7 +125,7 @@ export function resumoEmTexto(nome: string, quando: string, ultimaSessao: DataIS
     "Médias (2 semanas antes → desde a sessão):",
   ];
   r.rows.forEach((x) => L.push(`- ${x.label}: ${f1(x.a)} → ${f1(x.b)}`));
-  if (r.tired) L.push(`- Acordou cansado(a) em ${r.tired} de ${r.since.length} dias`);
+  if (r.tired) L.push(`- Acordou cansado(a) em ${r.tired} de ${nDias(r.since.length)}`);
   L.push(
     "",
     "Remédio: " +
@@ -137,7 +141,9 @@ export function resumoEmTexto(nome: string, quando: string, ultimaSessao: DataIS
           ? "ainda sem respostas"
           : y.n.length
             ? `sim em ${y.n.length} dia(s): ${y.n.map(fmt).join(", ")}`
-            : `não em nenhum dos ${y.asked} dias respondidos`
+            : y.asked === 1
+              ? "não no único dia respondido"
+              : `não em nenhum dos ${y.asked} dias respondidos`
       }`,
     ),
   );

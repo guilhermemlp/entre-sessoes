@@ -40,7 +40,9 @@ export function Painel({ pacientes, hoje, pedidos, naoLidas, children }: Props) 
                   {p.nome[0]?.toUpperCase()}
                 </span>
                 <b>
-                  {p.nome}
+                  <span className="nome" title={p.nome}>
+                    {p.nome}
+                  </span>
                   <span>{p.proxima ? rel(p.proxima, hoje) : "sem data"}</span>
                 </b>
                 <span className={`adh${p.n < 14 ? " low" : ""}`}>

@@ -30,9 +30,11 @@ export const fmt = (s: DataISO) =>
 
 export const dm = (s: DataISO) => parse(s).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 
+export const nDias = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`;
+
 export const rel = (s: DataISO, hoje: DataISO) => {
   const n = dias(s, hoje);
-  return n === 0 ? "hoje" : n === 1 ? "amanhã" : n > 1 ? `em ${n} dias` : `há ${-n} dias`;
+  return n === 0 ? "hoje" : n === 1 ? "amanhã" : n === -1 ? "ontem" : n > 1 ? `em ${nDias(n)}` : `há ${nDias(-n)}`;
 };
 
 export const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);

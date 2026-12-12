@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AtualizarAoVoltar } from "@/components/atualizar";
 import { EsqueletoBloco } from "@/components/esqueleto";
+import { ListaCurta } from "@/components/lista-curta";
 import { CartaoPedido } from "@/components/pedido";
 import { FaixaSemana } from "@/components/semana";
 import { carregarDiaDoTopo, carregarPedidos, carregarSemana } from "@/lib/dados/agenda";
@@ -63,7 +64,7 @@ async function Inicio() {
       {comMensagem.length > 0 && (
         <section className="blk larga">
           <h4>Mensagens não lidas</h4>
-          <ul className="linhas curtas">
+          <ListaCurta maximo={3}>
             {comMensagem.map((p) => (
               <li key={p.id}>
                 <Link href={`/painel/pacientes/${p.id}/mensagens`}>
@@ -74,7 +75,7 @@ async function Inicio() {
                 </Link>
               </li>
             ))}
-          </ul>
+          </ListaCurta>
         </section>
       )}
       {pacientes.length > 0 && (
@@ -122,7 +123,7 @@ async function Inicio() {
               <h4>
                 Para olhar<small>{olhar.length}</small>
               </h4>
-              <ul className="linhas curtas">
+              <ListaCurta maximo={5}>
                 {olhar.map((p) => (
                   <li key={p.id}>
                     <Link href={`/painel/pacientes/${p.id}${p.olhar[0].tipo === "sessao" ? "/sessoes" : ""}`}>
@@ -131,7 +132,7 @@ async function Inicio() {
                     </Link>
                   </li>
                 ))}
-              </ul>
+              </ListaCurta>
             </section>
           )}
         </>

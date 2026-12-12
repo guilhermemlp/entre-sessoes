@@ -57,7 +57,7 @@ export function Mapa({ registros, extras, ultima, hoje }: { registros: Dia[]; ex
 
   return (
     <>
-      <div className="wide">
+      <div className="wide mapa">
         <div className="heat" role="img" aria-label="Mapa dos últimos 28 dias por indicador">
           {axis}
           {row("Sono", num((x) => x.sono, 3, 9, " h"))}
