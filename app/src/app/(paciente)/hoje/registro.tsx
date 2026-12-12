@@ -152,7 +152,6 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const sono = valor(nucleo.sono);
-  const essenciaisRespondidos = [sono, valor(nucleo.acordou), valor(nucleo.humor), valor(nucleo.energia), valor(nucleo.ansiedade)].filter((v) => v != null).length;
   const perguntasExtras = juntarPerguntas(extras);
   const respondido = (j: PerguntaJunta) => j.ids.map((id) => atual?.v[id]).find((v) => v != null);
   const respondidas = perguntasExtras.filter((j) => respondido(j) != null).length;
