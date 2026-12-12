@@ -309,7 +309,7 @@ export function Registro({ dados, semInternet = false }: { dados: DadosPaciente;
               </div>
               <div className="seg chips tons" style={{ ["--n" as string]: 3 }} role="group" aria-label="Como acordou">
                 {(nucleo.acordou.anchors ?? []).map((txt, i) => {
-                  const emojis = ["😣", "😐", "😊"];
+                  const emojis = ["😣", "😕", "😐", "🙂", "😊"];
                   return (
                     <button
                       key={txt}
