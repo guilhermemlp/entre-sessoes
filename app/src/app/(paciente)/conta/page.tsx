@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Aparencia } from "@/components/aparencia";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EsqueletoPaciente } from "@/components/esqueleto";
@@ -42,6 +43,7 @@ async function Conteudo() {
         <div className="colunas">
           <div className="coluna">
             <Acesso usuario={usuario} />
+            <Aparencia />
 
             <section className="card" aria-labelledby="t-vinculos">
               <h3 id="t-vinculos">Profissionais e vínculos</h3>

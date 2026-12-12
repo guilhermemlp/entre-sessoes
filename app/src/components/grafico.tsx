@@ -2,15 +2,15 @@
 
 import { useState } from "react";
 import { dias, dm, fmt, type DataISO } from "@/lib/datas";
-import { resposta, trechos, type Indicador, type Periodo, type Ponto } from "@/lib/registros";
+import { marcas, resposta, type Indicador, type Periodo, type Ponto } from "@/lib/registros";
 
-// Uma série ao longo do tempo. Dias sem resposta ficam vazios: a linha não os atravessa.
+// Uma série ao longo do tempo, como no desenho do plano: linha contínua, com um ponto só nos dias respondidos.
 // Posições em %, para os pontos e textos não encolherem no celular.
 export function Grafico({ ind, pontos, periodo }: { ind: Indicador; pontos: Ponto[]; periodo: Periodo }) {
   const [marcado, setMarcado] = useState<DataISO | null>(null);
   const x = (d: DataISO) => `${periodo.dias > 1 ? (dias(d, periodo.de) / (periodo.dias - 1)) * 100 : 50}%`;
   const y = (v: number) => `${100 - ((v - ind.min) / (ind.max - ind.min)) * 100}%`;
-  const meio = (ind.min + ind.max) / 2;
+  const grade = marcas(ind);
   const escolhido = pontos.find((p) => p.date === marcado);
   const valores = pontos.map((p) => p.v);
 
@@ -19,19 +19,19 @@ export function Grafico({ ind, pontos, periodo }: { ind: Indicador; pontos: Pont
     <figure className="grafico">
       <div className="plano">
         <div className="eixo-y" aria-hidden="true">
-          {[ind.max, meio, ind.min].map((v) => (
+          {grade.map((v) => (
             <span key={v} style={{ top: y(v) }}>
               {v}
             </span>
           ))}
         </div>
         <svg role="group" aria-label={`${ind.rotulo}, escala de ${ind.min} a ${ind.max}. Cada ponto é uma resposta.`}>
-          {[ind.max, meio, ind.min].map((v) => (
+          {grade.map((v) => (
             <line key={v} className="grade" x1="0" x2="100%" y1={y(v)} y2={y(v)} />
           ))}
-          {trechos(pontos).map((t) =>
-            t.slice(1).map((p, i) => <line key={p.date} className="traco" x1={x(t[i].date)} y1={y(t[i].v)} x2={x(p.date)} y2={y(p.v)} />),
-          )}
+          {pontos.slice(1).map((p, i) => (
+            <line key={p.date} className="traco" x1={x(pontos[i].date)} y1={y(pontos[i].v)} x2={x(p.date)} y2={y(p.v)} />
+          ))}
           {pontos.map((p) => (
             <g
               key={p.date}
@@ -62,7 +62,8 @@ export function Grafico({ ind, pontos, periodo }: { ind: Indicador; pontos: Pont
       </p>
       <figcaption className="hint">
         {pontos.length === 1 ? "1 resposta" : `${pontos.length} respostas`} entre {dm(periodo.de)} e {dm(periodo.ate)}; a menor foi{" "}
-        {Math.min(...valores)} e a maior {Math.max(...valores)}, na escala de {ind.min} a {ind.max}.
+        {Math.min(...valores)} e a maior {Math.max(...valores)}, na escala de {ind.min} a {ind.max}. Os pontos são os dias com resposta; a linha
+        apenas os liga.
       </figcaption>
       <details className="mais">
         <summary>Ver os valores em tabela</summary>

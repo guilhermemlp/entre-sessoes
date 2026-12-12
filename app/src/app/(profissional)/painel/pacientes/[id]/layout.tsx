@@ -32,7 +32,6 @@ async function Topo({ params }: { params: Promise<{ id: string }> }) {
       hoje={f.hoje}
       proxima={f.proxima}
       hora={f.hora}
-      extras={f.marcadas.filter((m) => f.biblioteca.some((p) => p.id === m && !p.arquivada)).length}
       texto={texto}
       naoLidas={naoLidas[f.linkId] ?? 0}
       ultimoRegistro={f.ve.registros ? (f.registros.at(-1)?.date ?? "") : null}

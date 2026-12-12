@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anterior, atividadeRecente, estatistica, periodo, poucas, trechos, redacoes } from "./registros";
+import { anterior, atividadeRecente, estatistica, periodo, poucas, marcas, redacoes } from "./registros";
 import type { Dia } from "./resumo";
 
 const HOJE = "2026-12-28";
@@ -35,9 +35,6 @@ describe("estatística", () => {
   it("menos de 5 respostas é amostra pequena", () => {
     expect([poucas(0), poucas(4), poucas(5)]).toEqual([true, true, false]);
   });
-  it("a linha só liga dias seguidos", () => {
-    expect(trechos(estatistica(registros, (x) => x.humor, p).pontos).map((t) => t.length)).toEqual([2, 1]);
-  });
 });
 
 describe("atividade recente", () => {
@@ -69,5 +66,15 @@ describe("texto da pergunta ao longo do período", () => {
   it("ignora o que está fora do período", () => {
     const r = [dia("2026-11-01", "Irritação"), dia("2026-12-04", "Irritabilidade")];
     expect(redacoes(r, "p1", { de: "2026-12-01", ate: "2026-12-07", dias: 7 })).toHaveLength(1);
+  });
+});
+
+describe("grade do gráfico", () => {
+  it("marca cada ponto da escala de 1 a 5 e de 1 a 3, como no desenho", () => {
+    expect(marcas({ min: 1, max: 5 })).toEqual([1, 2, 3, 4, 5]);
+    expect(marcas({ min: 1, max: 3 })).toEqual([1, 2, 3]);
+  });
+  it("em horas de sono, pula para não encher o gráfico", () => {
+    expect(marcas({ min: 0, max: 14 })).toEqual([0, 2, 4, 6, 8, 10, 12, 14]);
   });
 });

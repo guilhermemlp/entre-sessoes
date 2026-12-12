@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Aparencia } from "@/components/aparencia";
 import { EsqueletoBloco } from "@/components/esqueleto";
 import { Excluir } from "@/components/excluir";
 import { Acesso } from "@/components/sair";
@@ -30,6 +31,7 @@ async function Conteudo() {
   return (
     <>
       <Acesso usuario={usuario} />
+      <Aparencia />
       <div className="card">
         <h3>Dados profissionais</h3>
         {registro ? (

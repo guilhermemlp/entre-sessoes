@@ -12,7 +12,6 @@ type Props = {
   hoje: DataISO;
   proxima: DataISO | null;
   hora: string;
-  extras: number;
   texto: string;
   naoLidas: number;
   // Nulo: registros não compartilhados. Vazio: nenhum nos últimos 180 dias.
@@ -21,7 +20,7 @@ type Props = {
 };
 
 // Protótipo: head(), banner() e .ptabs.
-export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, naoLidas, ultimoRegistro, children }: Props) {
+export function Cabeca({ linkId, nome, hoje, proxima, hora, texto, naoLidas, ultimoRegistro, children }: Props) {
   const base = `/painel/pacientes/${linkId}`;
   const caminho = usePathname();
   const router = useRouter();
@@ -80,7 +79,7 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, naoLi
     { href: base, label: "Resumo" },
     { href: `${base}/registros`, label: "Registros" },
     { href: `${base}/sessoes`, label: "Sessões" },
-    { href: `${base}/perguntas`, label: "Perguntas", resto: " extras", count: extras },
+    { href: `${base}/perguntas`, label: "Perguntas" },
     { href: `${base}/mensagens`, label: "Mensagens", novas: naoLidas },
   ];
 
@@ -121,12 +120,10 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, naoLi
       </div>
       {banner}
       {children}
-      <nav className="ptabs" aria-label="Seções da ficha">
+      <nav className="ptabs ficha" aria-label="Seções da ficha">
         {abas.map((a) => (
           <Link key={a.href} href={a.href} aria-current={caminho === a.href ? "page" : undefined}>
             {a.label}
-            {a.resto && <span className="so-largo">{a.resto}</span>}
-            {a.count != null ? <span className="count so-largo">{a.count}</span> : null}
             {a.novas ? (
               <span className="count novas">
                 {a.novas}

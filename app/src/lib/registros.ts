@@ -29,15 +29,10 @@ export function estatistica(registros: Dia[], valor: (d: Dia) => number | undefi
   return { n: pontos.length, media, pontos };
 }
 
-// Dias sem resposta interrompem a linha: ela não inventa o que houve no meio.
-export function trechos(pontos: Ponto[]) {
-  const partes: Ponto[][] = [];
-  for (const p of pontos) {
-    const ultima = partes.at(-1);
-    if (ultima && somar(1, ultima.at(-1)!.date) === p.date) ultima.push(p);
-    else partes.push([p]);
-  }
-  return partes;
+// Linhas de grade: todos os pontos das escalas curtas; nas longas (horas de sono), de dois em dois.
+export function marcas({ min, max }: { min: number; max: number }) {
+  const passo = max - min > 8 ? 2 : 1;
+  return Array.from({ length: Math.floor((max - min) / passo) + 1 }, (_, i) => min + i * passo);
 }
 
 export function atividadeRecente(f: { registros: Dia[]; assuntos: Anotacao[]; feitas: DataISO[] }, maximo: number) {
