@@ -109,6 +109,9 @@ async function Conteudo() {
             <section className="card" aria-labelledby="t-dados">
               <h3 id="t-dados">Exportar dados</h3>
               <p className="hint">O arquivo completo inclui suas mensagens e todas as anotações, até as notas pessoais. Guarde em um lugar só seu.</p>
+              <p className="hint">
+                Para o app abrir sem internet, os registros da tela Hoje ficam copiados neste aparelho. Sair da conta apaga a cópia.
+              </p>
               <div className="baixar">
                 <a className="ghost" href="/conta/exportar?formato=csv" download>
                   Baixar planilha dos dias

@@ -29,6 +29,7 @@ export type DadosPaciente = {
   novo: boolean;
   hoje: DataISO;
   hora: number;
+  fuso: string;
   // Ativos e encerrados, do mais antigo para o mais novo.
   vinculos: VinculoDoPaciente[];
   nucleo: Record<"sono" | "acordou" | "humor" | "energia" | "ansiedade" | "remedio", Pergunta>;
@@ -152,6 +153,7 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
     novo: !perfil.onboarded_at,
     hoje,
     hora,
+    fuso: timezone,
     vinculos,
     nucleo,
     extras,

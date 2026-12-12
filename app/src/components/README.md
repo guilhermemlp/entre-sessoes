@@ -33,6 +33,7 @@ Rótulo sempre visível (`label`), nunca só o `placeholder`. Somente leitura (`
 | Vazio | `.empty`, dizendo por quê e o próximo passo. |
 | Falha de consulta | `NaoCarregou`, com "Tentar de novo". Nunca mostrar como vazio. |
 | Falha de envio | Toda ação do navegador passa por `enviar()` (`lib/envio.ts`): sem conexão vira mensagem e o que foi digitado fica. |
+| Sem internet | `public/sw.js` abre `/sem-internet` com a cópia do aparelho (`lib/copia.ts`): só o registro do paciente. Sair da conta apaga. |
 | Sucesso | Texto no próprio bloco (`.status.done`); se o bloco sai da tela, `avisar()` (`avisos.tsx`, painel). |
 
 ## Gráficos

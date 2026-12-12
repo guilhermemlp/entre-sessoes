@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { AbrirSemInternet } from "@/components/abrir-sem-internet";
 import { SCRIPT_DO_TEMA } from "@/lib/tema";
 import "./globals.css";
 
@@ -30,7 +31,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_DO_TEMA }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <AbrirSemInternet />
+      </body>
     </html>
   );
 }

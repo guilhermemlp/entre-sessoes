@@ -1,16 +1,16 @@
-// O que a pessoa escreveu ou tocou e ainda não foi confirmado pelo banco. Fica só nesta aba do aparelho
-// (sessionStorage): some ao fechar a aba ou sair da conta. É texto de saúde, então não vai para o localStorage.
+// O que a pessoa escreveu ou tocou e ainda não foi confirmado pelo banco. Fica neste aparelho (localStorage),
+// para não se perder se o app fechar sem internet; some ao ser confirmado ou ao sair da conta.
 
-const PREFIXO = "es:rascunho:";
+export const PREFIXO = "es:rascunho:";
 const RESPOSTAS = "respostas";
 
-type Guarda = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
+export type Guarda = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
 export type Resposta = { dia: string; ids: string[]; v: number };
 
-// Função, porque o próprio acesso a window.sessionStorage pode falhar.
-const daAba = (): Guarda => window.sessionStorage;
+// Função, porque o próprio acesso a window.localStorage pode falhar.
+export const doAparelho = (): Guarda => window.localStorage;
 
-export function rascunhos(dono: string, guarda: () => Guarda = daAba) {
+export function rascunhos(dono: string, guarda: () => Guarda = doAparelho) {
   const chave = (nome: string) => `${PREFIXO}${dono}:${nome}`;
 
   const ler = (nome: string) => {
@@ -55,7 +55,7 @@ export function rascunhos(dono: string, guarda: () => Guarda = daAba) {
   };
 }
 
-export function limparRascunhos(guarda: () => Guarda = daAba) {
+export function limparRascunhos(guarda: () => Guarda = doAparelho) {
   try {
     const g = guarda();
     const nossas = Array.from({ length: g.length }, (_, i) => g.key(i)).filter((k) => k?.startsWith(PREFIXO));

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EsquecerCopia } from "@/components/abrir-sem-internet";
 
 // Página inicial pública (proposta de design, seção "Landing Page"): confiança antes de funcionalidades.
 // Regra: só afirmar o que o app faz hoje. Sem depoimentos enquanto não houver reais e autorizados.
@@ -55,6 +56,7 @@ function Escala({ nome, valor, marcado }: { nome: string; valor: string; marcado
 export default function Home() {
   return (
     <div className="land">
+      <EsquecerCopia />
       <header className="land-top">
         <span className="brand">
           <i aria-hidden="true" />

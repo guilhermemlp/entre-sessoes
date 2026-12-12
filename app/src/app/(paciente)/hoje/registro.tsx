@@ -7,6 +7,7 @@ import { cap, dias, fmt, somar, DIAS_PARA_TRAS, type DataISO } from "@/lib/datas
 import { juntarNomes } from "@/lib/assuntos";
 import { juntarPerguntas, type PerguntaJunta } from "@/lib/perguntas";
 import { rascunhos, type Resposta } from "@/lib/rascunho";
+import { guardarCopia } from "@/lib/copia";
 import { criarSalvamento, type Situacao } from "@/lib/salvamento";
 
 // O registro do dia, com salvamento a cada toque. O que é opcional fica recolhido.
@@ -20,7 +21,7 @@ function palavra(p: Pergunta, v: number | undefined) {
   return v === 1 ? cap(p.lo ?? "") : v === 5 ? cap(p.hi ?? "") : `${v} de 5`;
 }
 
-export function Registro({ dados }: { dados: DadosPaciente }) {
+export function Registro({ dados, semInternet = false }: { dados: DadosPaciente; semInternet?: boolean }) {
   const { dono, hoje, nucleo, extras } = dados;
   const nomesQueVeem = (item: "registros" | "frase") =>
     juntarNomes(dados.vinculos.filter((v) => v.ativo && v.ve[item]).map((v) => v.profissional));
@@ -83,14 +84,24 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Fechar a aba perderia o que ainda não chegou.
+  // O que a tela mostra fica no aparelho, para abrir sem internet.
+  useEffect(() => guardarCopia({ ...dados, registros }), [dados, registros]);
+
+  // A conexão voltou: envia o que falhou sem esperar o toque.
+  useEffect(() => {
+    const reenviar = () => void salvamento.tentarDeNovo();
+    window.addEventListener("online", reenviar);
+    return () => window.removeEventListener("online", reenviar);
+  }, [salvamento]);
+
+  // Fechar a aba perderia o que ainda não chegou. Sem internet fica guardado, e a tela vai sozinha para o app.
   useEffect(() => {
     const avisar = (e: BeforeUnloadEvent) => {
-      if (salvamento.pendente()) e.preventDefault();
+      if (!semInternet && salvamento.pendente()) e.preventDefault();
     };
     window.addEventListener("beforeunload", avisar);
     return () => window.removeEventListener("beforeunload", avisar);
-  }, [salvamento]);
+  }, [salvamento, semInternet]);
 
   const atual = registros[dia];
   const valor = (p: Pergunta) => atual?.v[p.id];
@@ -98,9 +109,11 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
   const nome = dia === hoje ? "hoje" : dia === somar(-1, hoje) ? "ontem" : "em " + fmt(dia);
 
   const falhou = situacao?.tipo === "falhou";
+  const desligado = semInternet || (falhou && !navigator.onLine);
   // A chave de cada resposta começa pelo dia a que ela se refere.
   const mensagem = () => {
-    if (!situacao) return "Cada toque é salvo na hora.";
+    if (!situacao) return semInternet ? "Sem internet: o que você tocar fica guardado neste aparelho." : "Cada toque é salvo na hora.";
+    if (situacao.tipo === "falhou" && desligado) return "Guardado neste aparelho. Vai ser enviado quando a conexão voltar.";
     if (situacao.tipo === "salvando") return "Salvando…";
     if (situacao.tipo === "falhou")
       return situacao.quantas === 1
@@ -245,7 +258,9 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
             )}
             <p className={`status${tem && !falhou ? " done" : ""}`}>
               {falhou
-                ? "Ainda há respostas que não foram salvas."
+                ? desligado
+                  ? "Há respostas guardadas só neste aparelho, por enquanto."
+                  : "Ainda há respostas que não foram salvas."
                 : tem
                   ? `Você já registrou ${nome}. Pode ajustar se quiser.`
                   : outro
@@ -369,7 +384,8 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
         </div>
       </div>
 
-      <div className="savebar">
+      {/* Sem internet não há menu embaixo. */}
+      <div className="savebar" style={semInternet ? { bottom: 0 } : undefined}>
         <p
           className={`status${situacao?.tipo === "salvo" ? " done" : falhou ? " err" : ""}`}
           role="status"
@@ -377,7 +393,7 @@ export function Registro({ dados }: { dados: DadosPaciente }) {
         >
           {mensagem()}
         </p>
-        {falhou && (
+        {falhou && !semInternet && (
           <button type="button" className="ghost" onClick={() => void salvamento.tentarDeNovo()}>
             Tentar de novo
           </button>

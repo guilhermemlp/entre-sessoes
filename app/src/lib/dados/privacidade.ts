@@ -115,6 +115,8 @@ export async function exportarDados(uid: string, formato: "json" | "csv"): Promi
 
   return JSON.stringify(
     {
+      // Identifica o desenho do arquivo para quem for importar em outro programa.
+      formato: "entre-sessoes/1",
       exportado_em: new Date().toISOString(),
       perfil,
       compartilhamentos: vinculos,

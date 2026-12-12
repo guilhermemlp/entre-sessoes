@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { EsquecerCopia } from "@/components/abrir-sem-internet";
 import { CartaoDeAcesso } from "@/components/form";
 import { FormularioEntrar } from "./formulario";
 
@@ -12,6 +13,7 @@ export default function EntrarPage() {
       <Suspense>
         <FormularioEntrar />
       </Suspense>
+      <EsquecerCopia />
     </CartaoDeAcesso>
   );
 }
