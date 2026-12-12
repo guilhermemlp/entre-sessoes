@@ -83,8 +83,8 @@ export function Cabeca({ linkId, nome, hoje, proxima, hora, extras, texto, naoLi
 
   return (
     <>
-      <Link href="/painel" className="back">
-        ← Início
+      <Link href="/painel/pacientes" className="back">
+        ← Pacientes
       </Link>
       <div className="shead">
         <div className="who">

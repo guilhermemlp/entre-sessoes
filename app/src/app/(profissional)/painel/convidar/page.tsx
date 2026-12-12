@@ -8,8 +8,8 @@ import { Convidar } from "./convidar";
 export default function ConvidarPage() {
   return (
     <>
-      <Link href="/painel" className="back">
-        ← Início
+      <Link href="/painel/pacientes" className="back">
+        ← Pacientes
       </Link>
       <Suspense fallback={<EsqueletoBloco />}>
         <Conteudo />

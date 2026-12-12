@@ -101,6 +101,7 @@ export type Pedido = {
   // Outros pacientes já no horário proposto.
   conflito: string[];
   vencido: boolean;
+  criado: string;
 };
 
 const carregarVinculos = cache(async () => {
@@ -139,6 +140,7 @@ export const carregarPedidos = cache(async (): Promise<Pedido[]> => {
         seguinte: depoisDeCancelar(serie, hoje),
         conflito: para ? vinculos.filter((o) => o.id !== v.id && ocupa(paraSerie(o), para)).map((o) => o.patient_name) : [],
         vencido: !!para && para.data < hoje,
+        criado: r.created_at,
       };
     });
 });

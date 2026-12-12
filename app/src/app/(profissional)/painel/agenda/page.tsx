@@ -13,9 +13,6 @@ export const metadata: Metadata = { title: "Agenda · Entre Sessões" };
 export default function AgendaPage({ searchParams }: PageProps<"/painel/agenda">) {
   return (
     <>
-      <Link href="/painel" className="back">
-        ← Início
-      </Link>
       <AtualizarAoVoltar />
       <Suspense fallback={<EsqueletoBloco altura={360} />}>
         <Semana searchParams={searchParams} />

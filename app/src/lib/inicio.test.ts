@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Serie } from "./agenda";
-import { desdeASessao, diaDoTopo, motivosParaOlhar, SEM_SESSAO, type Vinculo } from "./inicio";
+import { desdeASessao, diaDoTopo, type Vinculo } from "./inicio";
 
 // 14/12/2026 é segunda.
 const HOJE = "2026-12-14";
@@ -43,35 +43,3 @@ describe("desde a última sessão", () => {
   });
 });
 
-describe("para olhar", () => {
-  const base = { proxima: "2026-12-18", ultimoRegistro: HOJE, aceite: "2026-10-01", hoje: HOJE };
-  const textos = (x: Partial<typeof base> | { proxima: null } | { ultimoRegistro: null }) =>
-    motivosParaOlhar({ ...base, ...x }).map((m) => m.texto);
-
-  it("não lista quem tem sessão e registros recentes", () => {
-    expect(textos({})).toEqual([]);
-    expect(textos({ ultimoRegistro: "2026-12-08" })).toEqual([]);
-  });
-
-  it("não fala em falta de registros de quem não compartilha os registros", () => {
-    expect(motivosParaOlhar({ ...base, ultimoRegistro: null, compartilhaRegistros: false })).toEqual([]);
-  });
-
-  it("lista quem está sem sessão, com sessão passada em aberto ou sem registrar", () => {
-    expect(textos({ proxima: null })).toEqual(["sem sessão marcada"]);
-    expect(textos({ proxima: "2026-12-11" })[0]).toMatch(/^sessão de .*11\/12 em aberto$/);
-    expect(textos({ ultimoRegistro: "2026-12-07" })).toEqual(["sem registros há 7 dias"]);
-  });
-
-  it("quem nunca registrou conta a partir do aceite; além da janela lida, não inventa o número", () => {
-    expect(textos({ ultimoRegistro: null, aceite: "2026-12-10" } as never)).toEqual([]);
-    expect(textos({ ultimoRegistro: null, aceite: "2026-12-04" } as never)).toEqual(["sem registros há 10 dias"]);
-    expect(textos({ ultimoRegistro: null })).toEqual(["sem registros há 4 semanas ou mais"]);
-  });
-});
-
-describe("desdeASessao sem nenhuma sessão feita", () => {
-  it("conta os assuntos anotados antes do aceite", () => {
-    expect(desdeASessao([], ["2026-11-01"], "2026-12-07", HOJE, SEM_SESSAO).assuntos).toBe(1);
-  });
-});

@@ -1,13 +1,10 @@
 import { previstas, type Serie } from "./agenda";
-import { DIAS_PARA_TRAS, dias, fmt, somar, type DataISO } from "./datas";
+import { dias, somar, type DataISO } from "./datas";
 
 // Contas do início do painel. Só fatos sobre agenda e registros: nenhuma leitura clínica.
 
 export type Vinculo = { linkId: string; nome: string; serie: Serie; feitas: DataISO[] };
 export type ItemDoDia = { linkId: string; nome: string; hora: string | null; tipo: "marcada" | "prevista" | "feita" };
-
-// Dias sem registrar a partir dos quais o paciente entra em "Para olhar".
-const SILENCIO = 7;
 
 // Primeira sessão de hoje em diante. Uma sessão passada em aberto não conta: vale a próxima da repetição.
 function aSeguir({ serie: s }: Vinculo, hoje: DataISO) {
@@ -46,26 +43,4 @@ export function desdeASessao(registros: DataISO[], assuntos: DataISO[], ultima: 
     dias: Math.max(1, -dias(ultima, hoje)),
     assuntos: assuntos.filter((d) => d > assuntosDesde).length,
   };
-}
-
-export type Motivo = { tipo: "sessao" | "registros"; texto: string };
-
-// ultimoRegistro: o mais recente na janela de 28 dias (nulo: nenhum nela).
-export function motivosParaOlhar(p: {
-  proxima: DataISO | null;
-  ultimoRegistro: DataISO | null;
-  aceite: DataISO;
-  hoje: DataISO;
-  // Falso quando o paciente desligou os registros: não é falta de registro.
-  compartilhaRegistros?: boolean;
-}): Motivo[] {
-  const motivos: Motivo[] = [];
-  if (!p.proxima) motivos.push({ tipo: "sessao", texto: "sem sessão marcada" });
-  else if (p.proxima < p.hoje) motivos.push({ tipo: "sessao", texto: `sessão de ${fmt(p.proxima)} em aberto` });
-
-  const n = -dias(p.ultimoRegistro ?? p.aceite, p.hoje);
-  if (n >= SILENCIO && p.compartilhaRegistros !== false) {
-    motivos.push({ tipo: "registros", texto: `sem registros há ${n > DIAS_PARA_TRAS ? "4 semanas ou mais" : `${n} dias`}` });
-  }
-  return motivos;
 }

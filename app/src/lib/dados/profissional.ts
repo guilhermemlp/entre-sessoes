@@ -4,7 +4,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { hojeNoFuso, somar, type DataISO } from "@/lib/datas";
 import { paraSerie, type Serie } from "@/lib/agenda";
-import { motivosParaOlhar, SEM_SESSAO, type Motivo } from "@/lib/inicio";
+import { SEM_SESSAO } from "@/lib/inicio";
 import type { Dia, Extra, Remedio } from "@/lib/resumo";
 import { exigir, semErro } from "./exigir";
 import { oQueVe, type Ve } from "@/lib/permissoes";
@@ -12,7 +12,7 @@ import { SELECT_PERGUNTA, paraPergunta, type LinhaPergunta, type Pergunta } from
 
 // Dados do painel do profissional, lidos com a sessão dele: a RLS só entrega o que o paciente compartilhou.
 
-export type PacienteNaLista = { id: string; nome: string; proxima: DataISO | null; hora: string; n: number; olhar: Motivo[]; ve: Ve };
+export type PacienteNaLista = { id: string; nome: string; proxima: DataISO | null; hora: string; ultimoRegistro: DataISO | null; ve: Ve };
 
 // O banco entrega no máximo 1.000 linhas por vez (supabase/config.jsonc): lê página por página.
 const PAGINA = 1000;
@@ -79,14 +79,14 @@ export async function carregarDiasDeAssuntos(pacientes: string[], desde: DataISO
 // Última sessão feita. Sem nenhuma ainda, o período começa no dia do aceite do convite.
 export const ultimaSessao = (feitas: DataISO[], aceite: DataISO) => [...feitas].sort().at(-1) ?? somar(-1, aceite);
 
-// R2: lista ordenada pela próxima sessão, com adesão nos últimos 28 dias.
+// Vínculos ativos, pela próxima sessão, com o último registro dos últimos 28 dias.
 export const carregarLista = cache(async () => {
-  const { supabase, uid, nome, hoje, timezone } = await contexto();
+  const { supabase, uid, nome, hoje } = await contexto();
   const desde = somar(-27, hoje);
   const vinculos = exigir(
     await supabase
       .from("care_links")
-      .select("id, patient_id, patient_name, next_session_on, next_session_time, consented_at, share_grants(category, revoked_at)")
+      .select("id, patient_id, patient_name, next_session_on, next_session_time, share_grants(category, revoked_at)")
       .eq("professional_id", uid)
       .eq("status", "active"),
   );
@@ -100,15 +100,8 @@ export const carregarLista = cache(async () => {
       nome: v.patient_name,
       proxima: v.next_session_on,
       hora: v.next_session_time.slice(0, 5),
-      n: registrados.get(v.patient_id)?.length ?? 0,
+      ultimoRegistro: registrados.get(v.patient_id)?.at(-1) ?? null,
       ve: oQueVe(v.share_grants),
-      olhar: motivosParaOlhar({
-        compartilhaRegistros: oQueVe(v.share_grants).registros,
-        proxima: v.next_session_on,
-        ultimoRegistro: registrados.get(v.patient_id)?.at(-1) ?? null,
-        aceite: hojeNoFuso(timezone, new Date(v.consented_at)),
-        hoje,
-      }),
     }))
     .sort((a, b) => (a.proxima ?? "9999").localeCompare(b.proxima ?? "9999"));
   return { nome, hoje, pacientes };

@@ -18,9 +18,9 @@ export default function PainelLayout({ children }: LayoutProps<"/painel">) {
 }
 
 async function Moldura({ children }: { children: React.ReactNode }) {
-  const [{ pacientes, hoje }, pedidos, naoLidas] = await Promise.all([carregarLista(), carregarPedidos(), contarNaoLidas()]);
+  const [{ pacientes }, pedidos, naoLidas] = await Promise.all([carregarLista(), carregarPedidos(), contarNaoLidas()]);
   return (
-    <Painel pacientes={pacientes} hoje={hoje} pedidos={pedidos.length} naoLidas={naoLidas}>
+    <Painel pacientes={pacientes.map(({ id, nome }) => ({ id, nome })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))} pedidos={pedidos.length} naoLidas={naoLidas}>
       {children}
     </Painel>
   );

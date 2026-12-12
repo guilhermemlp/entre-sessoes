@@ -20,6 +20,7 @@ const { carregarLembrete } = await import("./lembrete");
 const { carregarAgendaPaciente } = await import("./agenda");
 const { carregarVinculos } = await import("./privacidade");
 const { carregarBiblioteca, carregarConvites, carregarEncerrados, carregarFicha, contexto } = await import("./profissional");
+const { carregarListaDePacientes } = await import("./pacientes");
 const { usuarioAtual } = await import("@/lib/auth/usuario");
 
 const LINK = "e0000000-0000-0000-0000-00000000000e";
@@ -142,5 +143,34 @@ describe("telas do profissional", () => {
   it.each(["care_links", "daily_records", "notes", "variable_definitions"])("a ficha avisa quando %s não carrega", async (tabela) => {
     banco = com("professional", (c) => c === tabela);
     await expect(carregarFicha(LINK)).rejects.toThrow(NAO_CARREGOU);
+  });
+});
+
+describe("lista de pacientes", () => {
+  const liga = [{ category: "daily_records", revoked_at: null }];
+  const banco2 = (quebra = "") =>
+    bancoDeTeste(({ caminho, url }) => {
+      if (caminho === quebra) return falhar;
+      if (caminho === "profiles") return { corpo: { display_name: "Camila", timezone: "America/Sao_Paulo", role: "professional" } };
+      if (caminho === "rpc/my_unread_messages") return { corpo: [{ care_link_id: LINK, unread: 2 }] };
+      if (caminho === "messages") return { corpo: [{ created_at: "2026-12-10T10:00:00Z" }] };
+      if (caminho !== "care_links") return;
+      if (url.searchParams.get("status") === "eq.ended")
+        return { corpo: [{ id: "x", patient_name: "Duda", ended_at: "2026-12-01T12:00:00Z" }] };
+      return { corpo: [{ ...vinculo, share_grants: liga }] };
+    });
+
+  it("junta vínculos ativos e encerrados, com não lidas e a pendência mais recente", async () => {
+    banco = banco2();
+    const r = await carregarListaDePacientes();
+    expect(r.pacientes).toMatchObject([
+      { nome: "Ana", encerradoEm: null, naoLidas: 2, pendencia: "2026-12-10T10:00:00Z", registros: true },
+      { nome: "Duda", encerradoEm: "2026-12-01", naoLidas: 0, pendencia: null },
+    ]);
+  });
+
+  it.each(["care_links", "messages", "rpc/my_unread_messages"])("avisa quando %s não carrega", async (tabela) => {
+    banco = banco2(tabela);
+    await expect(carregarListaDePacientes()).rejects.toThrow(NAO_CARREGOU);
   });
 });
