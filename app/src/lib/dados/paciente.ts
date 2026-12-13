@@ -115,7 +115,9 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
   const dias = exigir(r3);
   const frases = exigir(r4);
   const notas = exigir(r5);
-  const nomes = new Map(exigir(r6).map((l) => [l.id, l.professional_name]));
+  const meus = exigir(r6);
+  const nomes = new Map(meus.map((l) => [l.id, l.professional_name]));
+  const conselhos = new Map(meus.map((l) => [l.id, l.council]));
 
   const linhas = perguntas as unknown as LinhaPergunta[];
   const nucleo = Object.fromEntries(
@@ -127,6 +129,7 @@ export async function carregarPaciente(): Promise<DadosPaciente> {
       id: l.id,
       profissional: nomes.get(l.id) ?? "Seu profissional",
       ativo: l.status === "active",
+      conselho: conselhos.get(l.id) ?? null,
       data: proxima?.data ?? null,
       hora: proxima?.hora ?? "",
       fechada: ultimaFeita(l.sessions)?.closed_at ?? null,

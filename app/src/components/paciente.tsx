@@ -3,7 +3,7 @@ import { AlternarTema } from "@/components/aparencia";
 import { AtualizarAoVoltar } from "@/components/atualizar";
 import { Folhas, Icone } from "@/components/icones";
 import type { DadosPaciente } from "@/lib/dados/paciente";
-import { proximaSessao, separarAnotacoes } from "@/lib/assuntos";
+import { iniciais, proximaSessao, separarAnotacoes } from "@/lib/assuntos";
 import { cap, dataLonga, parse } from "@/lib/datas";
 import pacote from "../../package.json";
 
@@ -14,15 +14,15 @@ export function Cabecalho({ dados }: { dados: DadosPaciente }) {
   const saudacao = hora >= 5 && hora < 12 ? "Bom dia" : hora >= 12 && hora < 18 ? "Boa tarde" : "Boa noite";
   const partes = nome?.trim().split(/\s+/) ?? [];
   const primeiroNome = partes[0];
-  const iniciais = [partes[0], partes.length > 1 ? partes.at(-1) : undefined].map((p) => p?.[0] ?? "").join("").toUpperCase();
+  const letras = iniciais(nome);
   const proxima = proximaSessao(vinculos, hoje);
   return (
     <>
       <div className="hello">
         <Folhas className="folhas" />
-        {iniciais && (
+        {letras && (
           <Link href="/conta" className="av" aria-label="Abrir o perfil">
-            {iniciais}
+            {letras}
           </Link>
         )}
         <p className="d">{cap(dataLonga(hoje))}</p>

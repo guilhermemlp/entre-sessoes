@@ -30,6 +30,9 @@ export const fmt = (s: DataISO) =>
 
 export const dm = (s: DataISO) => parse(s).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 
+// dd/mm/aaaa
+export const dmy = (s: DataISO) => parse(s).toLocaleDateString("pt-BR");
+
 export const nDias = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`;
 
 export const rel = (s: DataISO, hoje: DataISO) => {

@@ -1,6 +1,6 @@
 import { TUDO } from "./permissoes";
 import { describe, expect, it } from "vitest";
-import { juntarNomes, proximaSessao, separarAnotacoes, type Anotacao, type VinculoDoPaciente } from "./assuntos";
+import { iniciais, juntarNomes, profissao, proximaSessao, separarAnotacoes, type Anotacao, type VinculoDoPaciente } from "./assuntos";
 
 const HOJE = "2026-12-12";
 const camila: VinculoDoPaciente = { id: "c", profissional: "Dra. Camila", ativo: true, data: "2026-12-14", hora: "15:00", fechada: "2026-12-07T18:00:00+00:00", ve: TUDO };
@@ -13,6 +13,17 @@ const nota = (id: string, date: string, vinculo: string | null, priv = false): A
   text: id,
   priv,
   vinculo,
+});
+
+describe("iniciais e profissão", () => {
+  it("usa o primeiro e o último nome", () => {
+    expect(iniciais("João da Silva")).toBe("JS");
+    expect(iniciais("  ana ")).toBe("A");
+    expect(iniciais(null)).toBe("");
+  });
+  it("diz a profissão pelo conselho, sem inventar quando não sabe", () => {
+    expect([profissao("CRP"), profissao("CRM"), profissao(null)]).toEqual(["Psicólogo(a)", "Médico(a)", ""]);
+  });
 });
 
 describe("separarAnotacoes", () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Carinha, Icone } from "@/components/icones";
+import { Carinha, Explicacao, Icone } from "@/components/icones";
 import { salvarFrase, salvarValor } from "@/lib/dados/acoes-paciente";
 import type { DadosPaciente, DiaRegistrado, Pergunta } from "@/lib/dados/paciente";
 import { cap, dias, dm, fmt, somar, DIAS_PARA_TRAS, type DataISO } from "@/lib/datas";
@@ -33,19 +33,6 @@ const assinarLargura = (avisar: () => void) => {
 };
 
 // O (i) da imagem: abre uma explicação curta ao lado do título do bloco.
-function Explicacao({ id, sobre, children }: { id: string; sobre: string; children: string }) {
-  return (
-    <>
-      <button type="button" className="info" popoverTarget={id} aria-label={`O que é: ${sobre}`}>
-        <Icone nome="info" />
-      </button>
-      <p id={id} popover="auto" className="explica">
-        {children}
-      </p>
-    </>
-  );
-}
-
 export function Registro({ dados, semInternet = false }: { dados: DadosPaciente; semInternet?: boolean }) {
   const { dono, hoje, nucleo, extras } = dados;
   const nomesQueVeem = (item: "registros" | "frase") =>

@@ -7,6 +7,7 @@ export type VinculoDoPaciente = {
   id: string;
   profissional: string;
   ativo: boolean;
+  conselho?: string | null; // "CRP 06/12345"; falta nas cópias antigas guardadas no aparelho
   data: DataISO | null; // próxima sessão
   hora: string;
   fechada: string | null; // instante em que a última sessão feita terminou
@@ -38,6 +39,16 @@ export function proximaSessao(vinculos: VinculoDoPaciente[], hoje: DataISO) {
   const futuras = vinculos.flatMap((v) => (v.ativo && v.data && v.data >= hoje ? [{ ...v, data: v.data }] : []));
   return futuras.sort((a, b) => `${a.data}${a.hora}`.localeCompare(`${b.data}${b.hora}`))[0] ?? null;
 }
+
+// Do primeiro e do último nome.
+export function iniciais(nome: string | null) {
+  const partes = nome?.trim().split(/\s+/).filter(Boolean) ?? [];
+  return [partes[0], partes.length > 1 ? partes.at(-1) : undefined].map((p) => p?.[0] ?? "").join("").toUpperCase();
+}
+
+// Só o que o conselho permite afirmar.
+export const profissao = (conselho: string | null | undefined) =>
+  conselho?.startsWith("CRP") ? "Psicólogo(a)" : conselho?.startsWith("CRM") ? "Médico(a)" : "";
 
 export const juntarNomes = (nomes: string[]) =>
   nomes.length < 2 ? (nomes[0] ?? "") : `${nomes.slice(0, -1).join(", ")} e ${nomes.at(-1)}`;

@@ -12,6 +12,10 @@ const TRACOS = {
   ok: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l3 3 5-6",
   info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8v.5",
   sol: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4 4l1.5 1.5M18.5 18.5L20 20M2 12h2M20 12h2M4 20l1.5-1.5M18.5 5.5L20 4",
+  relogio: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
+  fone: "M4 18v-6a8 8 0 0 1 16 0v6M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z",
+  marcador: "M7 4h10v16l-5-4-5 4z",
+  mais: "M12 5v.5M12 12v.5M12 19v.5",
   lua: "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z",
 } as const;
 
@@ -50,5 +54,19 @@ export function Folhas({ className }: { className: string }) {
       <path d="M58 98C28 96 8 76 4 44c32 2 54 22 54 54z" />
       <path d="M62 98C58 52 80 14 116 2c6 46-16 86-54 96z" />
     </svg>
+  );
+}
+
+// O (i) ao lado de um título: abre a explicação sem sair da tela.
+export function Explicacao({ id, sobre, children }: { id: string; sobre: string; children: string }) {
+  return (
+    <>
+      <button type="button" className="info" popoverTarget={id} aria-label={`O que é: ${sobre}`}>
+        <Icone nome="info" />
+      </button>
+      <p id={id} popover="auto" className="explica">
+        {children}
+      </p>
+    </>
   );
 }
