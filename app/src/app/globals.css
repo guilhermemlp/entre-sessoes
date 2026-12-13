@@ -720,6 +720,43 @@ details.bloco summary>svg{color:var(--brand-text)}
  .agenda .grade2-col>:last-child{flex:1 0 auto}
 }
 
+/* Mensagens: a conversa à esquerda; quem é e os atalhos à direita. */
+.mensagens .conversa{max-width:none}
+.mensagens .lista-conversas{display:none}
+.lista-conversas ul{list-style:none;margin:var(--e3) 0 0;padding:0;display:grid;gap:var(--e2)}
+.lista-conversas a{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2);padding:var(--e2) var(--e3);border:1px solid var(--line);border-radius:var(--r-campo);text-decoration:none;color:inherit}
+.lista-conversas a[aria-current=page]{background:var(--soft);border-color:var(--brand)}
+.lista-conversas .ultima{flex:0 0 100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mute);font-size:var(--t-apoio)}
+.mensagens .destinos a span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.com-quem{display:grid;gap:var(--e3);align-content:start}
+.atalho-lado{display:flex;gap:var(--e3);align-items:flex-start;padding:var(--e3);border-radius:var(--r-campo);background:var(--panel);color:inherit;text-decoration:none}
+.atalho-lado svg.i{width:22px;height:22px;flex:none;color:var(--brand-text);margin-top:2px}
+.atalho-lado span{display:grid;gap:2px;line-height:1.4}
+.atalho-lado b{font-weight:600}
+.atalho-lado small{color:var(--mute);font-size:var(--t-apoio)}
+@media(min-width:1100px){
+ .mensagens .ptabs,.mensagens .conversa-com{display:none}
+ .mensagens .lista-conversas{display:block}
+ .mensagens .conversa{flex:1 0 auto;height:clamp(460px,calc(100dvh - 250px),860px)}
+ .mensagens .lado>.com-quem{flex:1 0 auto}
+}
+
+/* Perfil: um cartão por assunto, nas duas colunas. */
+.conta .card{display:grid;gap:var(--e3);align-content:start}
+.conta details.card.mais{display:block}
+.conta .baixar,.conta .vinculo-card .ghost.cheio{margin:0}
+.conta fieldset.permite{padding:var(--e3) 0 0;border-top:1px solid var(--line)}
+.conta fieldset.permite legend{font-weight:600}
+.conta label.ck{flex-wrap:nowrap}
+.conta .encerrados{margin:0}
+.colar{display:flex;flex-wrap:wrap;gap:var(--e2)}
+.colar input{flex:1 1 220px}
+.colar .err{flex:0 0 100%;margin:0}
+.colar .err:empty{display:none}
+@media(min-width:1100px){
+ .conta .grade2-col>:last-child{flex:1 0 auto}
+}
+
 /* O contador não pode quebrar o nome do item no menu lateral. */
 @media(min-width:760px){.pac .tabs a{white-space:nowrap}}
 

@@ -40,7 +40,10 @@ export function Aparencia() {
   const atual = useTema();
   return (
     <div className="card">
-      <h3>Aparência</h3>
+      <div className="cab">
+        <Icone nome="sol" />
+        <h3>Aparência</h3>
+      </div>
       <div className="filtro" role="group" aria-label="Aparência">
         {OPCOES.map((o) => (
           <button key={o.v} type="button" aria-pressed={atual === o.v} onClick={() => escolher(o.v)}>

@@ -38,14 +38,14 @@ async function acesso(supabase: Banco, uid: string, linkId: string) {
 }
 
 // As mais recentes, ou as anteriores a uma mensagem. Pede uma a mais para saber se há outras antes.
-async function ultimas(supabase: Banco, linkId: string, souPaciente: boolean, antes?: number) {
+async function ultimas(supabase: Banco, linkId: string, souPaciente: boolean, antes?: number, quantas = PAGINA) {
   let consulta = supabase.from("messages").select(COLUNAS).eq("care_link_id", linkId);
   if (antes !== undefined) consulta = consulta.lt("id", antes);
-  const { data, error } = await consulta.order("id", { ascending: false }).limit(PAGINA + 1);
+  const { data, error } = await consulta.order("id", { ascending: false }).limit(quantas + 1);
   if (error) throw new Error("as mensagens não carregaram", { cause: error.code });
   return {
-    mensagens: data.slice(0, PAGINA).reverse().map((l) => paraMensagem(l, souPaciente)),
-    haMais: data.length > PAGINA,
+    mensagens: data.slice(0, quantas).reverse().map((l) => paraMensagem(l, souPaciente)),
+    haMais: data.length > quantas,
   };
 }
 
@@ -108,27 +108,29 @@ export async function carregarConversa(linkId: string): Promise<ConversaAberta |
 }
 
 // naoLidas nulo: a contagem não carregou.
-export type ItemDeConversa = { linkId: string; profissional: string; encerrada: boolean; naoLidas: number | null };
+export type ItemDeConversa = {
+  linkId: string;
+  profissional: string;
+  encerrada: boolean;
+  naoLidas: number | null;
+  ultima: Mensagem | null;
+};
 
 // Conversas do paciente: as ativas e as encerradas que têm alguma mensagem.
 export async function carregarConversasDoPaciente(): Promise<ItemDeConversa[]> {
   const { supabase } = await pessoa();
   const [{ data: vinculos, error }, naoLidas] = await Promise.all([supabase.rpc("my_care_links"), opcional(contarNaoLidas())]);
   if (error) throw new Error("as conversas não carregaram", { cause: error.code });
-  const comMensagem = await Promise.all(
-    vinculos.map(async (v) => {
-      if (v.status === "active") return true;
-      const r = await supabase.from("messages").select("id").eq("care_link_id", v.id).limit(1);
-      if (r.error) throw new Error("as conversas não carregaram", { cause: r.error.code });
-      return r.data.length > 0;
-    }),
+  const ultimaDe = await Promise.all(
+    vinculos.map(async (v) => (await ultimas(supabase, v.id, true, undefined, 1)).mensagens.at(-1) ?? null),
   );
   return vinculos
-    .filter((_, i) => comMensagem[i])
-    .map((v) => ({
+    .map((v, i) => ({
       linkId: v.id,
       profissional: v.professional_name ?? "Seu profissional",
       encerrada: v.status !== "active",
       naoLidas: naoLidas ? (naoLidas[v.id] ?? 0) : null,
-    }));
+      ultima: ultimaDe[i],
+    }))
+    .filter((c) => !c.encerrada || c.ultima);
 }

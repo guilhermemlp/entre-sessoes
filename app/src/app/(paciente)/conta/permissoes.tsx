@@ -45,7 +45,7 @@ export function Permissoes({ vinculo, profissional, ve }: { vinculo: string; pro
   return (
     <fieldset className="vinculo permite">
       <legend>
-        <span className="tag">Compartilhado com {profissional}</span>
+        O que {profissional} vê
       </legend>
       {ITENS.map((item) => (
         <label className="ck" key={item.chave}>

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { DadosDeAcesso } from "@/components/conta";
+import { Icone } from "@/components/icones";
 import { sairDaConta } from "@/lib/auth/acoes";
 import type { Usuario } from "@/lib/auth/usuario";
 import { temEnvioPendente } from "@/lib/copia";
@@ -47,7 +48,10 @@ function BotaoSair() {
 export function Acesso({ usuario }: { usuario: Usuario }) {
   return (
     <div className="card">
-      <h3>Acesso</h3>
+      <div className="cab">
+        <Icone nome="pessoa" />
+        <h3>Acesso</h3>
+      </div>
       <DadosDeAcesso nome={usuario.nome} email={usuario.email} />
       <BotaoSair />
     </div>

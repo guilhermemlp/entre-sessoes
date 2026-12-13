@@ -78,6 +78,13 @@ export async function trocarSenha(nova: string, codigo?: string): Promise<{ ok: 
   return { ok: true };
 }
 
+// Só os outros: este aparelho continua conectado. "Sair da conta" continua valendo só aqui (D-020).
+export async function desconectarOutros(): Promise<{ ok: true } | Falha> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signOut({ scope: "others" });
+  return error ? falha(error.code) : { ok: true };
+}
+
 export async function iniciarSegundaEtapa(): Promise<{ ok: true; fator: string; qr: string; chave: string } | Falha> {
   const supabase = await createClient();
   const { data: fatores } = await supabase.auth.mfa.listFactors();

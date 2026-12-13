@@ -2,19 +2,22 @@ import type { Metadata } from "next";
 import { Aparencia } from "@/components/aparencia";
 import { Avisos } from "@/components/avisos";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { EsqueletoPaciente } from "@/components/esqueleto";
 import { Excluir } from "@/components/excluir";
+import { Icone } from "@/components/icones";
 import { Lembrete } from "@/components/lembrete";
 import { Abas } from "@/components/paciente";
 import { Acesso } from "@/components/sair";
+import { Ajuda, Pessoa, Topo } from "@/components/tela";
 import { usuarioAtual } from "@/lib/auth/usuario";
 import { carregarLembrete } from "@/lib/dados/lembrete";
 import { carregarPaciente } from "@/lib/dados/paciente";
 import { carregarVinculos, type Vinculo } from "@/lib/dados/privacidade";
 import { fmt } from "@/lib/datas";
+import type { Ve } from "@/lib/permissoes";
 import { Permissoes } from "./permissoes";
-import { Encerrar } from "./privacidade";
+import { Aparelhos, Encerrar, TenhoConvite } from "./privacidade";
 
 export const metadata: Metadata = { title: "Perfil · Entre Sessões" };
 
@@ -38,33 +41,28 @@ async function Conteudo() {
   const encerrados = vinculos.filter((v) => !v.ativo);
   return (
     <>
-      <section className="ptab">
-        <h2 className="ptitle">Perfil e privacidade</h2>
+      <section className="ptab tela conta">
+        <Topo titulo="Perfil e privacidade" texto="Sua conta e quem vê o que você registra." nome={dados.nome} />
 
-        <div className="colunas">
-          <div className="coluna">
+        <div className="grade2">
+          <div className="grade2-col">
             <Acesso usuario={usuario} />
-            <Aparencia />
-            <details className="card mais">
-              <summary>Como funciona</summary>
-              <h4>Registro do dia</h4>
-              <p className="hint">Fica em Hoje. Responda o que quiser; cada toque é salvo.</p>
-              <h4>O que o profissional vê</h4>
-              <p className="hint">Você escolhe, para cada um, registros, o que escreve sobre o dia e assuntos. Notas pessoais são só suas.</p>
-              <h4>Sessões</h4>
-              <p className="hint">Na Agenda você confirma presença, pede para remarcar ou cancelar.</p>
-              <h4>Em uma emergência</h4>
-              <p className="hint">O app não acompanha em tempo real. Ligue 188 (CVV, 24 h) ou 192 (SAMU).</p>
-            </details>
 
-            <section className="card" aria-labelledby="t-vinculos">
-              <h3 id="t-vinculos">Profissionais e vínculos</h3>
-              {ativos.length === 0 && (
-                <p className="hint">Nenhum vínculo ativo. Para compartilhar, abra o convite que o seu profissional enviar.</p>
-              )}
-              {ativos.map((v) => (
-                <Ativo key={v.id} v={v} />
-              ))}
+            <Cartao icone="escudo" titulo="Aparelhos">
+              <p className="hint">Perdeu um celular ou entrou em um computador que não é seu?</p>
+              <Aparelhos />
+            </Cartao>
+
+            {ativos.map((v) => (
+              <Profissional key={v.id} v={v} ve={dados.vinculos.find((x) => x.id === v.id)?.ve} />
+            ))}
+
+            <Cartao icone="cadeado" titulo="Só você">
+              <p className="hint">
+                Suas notas pessoais, os assuntos ainda não compartilhados e o que você desligar em cada profissional.
+                {ativos.length === 0 && " Enquanto não houver vínculo, ninguém além de você vê nada."}
+                {ativos.length > 1 && " Um profissional não vê os assuntos nem as mensagens do outro."}
+              </p>
               {encerrados.length > 0 && (
                 <ul className="encerrados">
                   {encerrados.map((v) => (
@@ -76,39 +74,23 @@ async function Conteudo() {
                   ))}
                 </ul>
               )}
-            </section>
+            </Cartao>
 
-            <section className="card" aria-labelledby="t-veem">
-              <h3 id="t-veem">O que cada um vê</h3>
-              {dados.vinculos
-                .filter((v) => v.ativo)
-                .map((v) => (
-                  <Permissoes key={v.id} vinculo={v.id} profissional={v.profissional} ve={v.ve} />
-                ))}
-              <div className="vinculo">
-                <p>
-                  <span className="tag priv">Só você</span>
-                </p>
-                <p className="hint">
-                  Suas notas pessoais, os assuntos ainda não compartilhados e o que você desligar acima.
-                  {ativos.length === 0 && " Enquanto não houver vínculo, ninguém além de você vê nada."}
-                  {ativos.length > 1 && " Um profissional não vê os assuntos nem as mensagens do outro."}
-                </p>
-              </div>
-            </section>
+            <Cartao icone="ok" titulo={ativos.length ? "Outro profissional?" : "Vincular um profissional"}>
+              <p className="hint">Peça o convite a quem acompanha você. Nada é compartilhado antes de você aceitar.</p>
+              <TenhoConvite />
+            </Cartao>
           </div>
 
-          <div className="coluna">
-            <section className="card" aria-labelledby="t-lembrete">
-              <h3 id="t-lembrete">Lembrete</h3>
-              <p className="hint">
-                Um evento diário na sua agenda. Para mudar ou parar, apague o evento antigo na própria agenda.
-              </p>
+          <div className="grade2-col">
+            <Cartao icone="relogio" titulo="Lembrete">
+              <p className="hint">Um evento diário na sua agenda. Para mudar ou parar, apague o evento antigo na própria agenda.</p>
               <Lembrete dados={lembrete} />
-            </section>
+            </Cartao>
 
-            <section className="card" aria-labelledby="t-dados">
-              <h3 id="t-dados">Exportar dados</h3>
+            <Aparencia />
+
+            <Cartao icone="baixar" titulo="Seus dados">
               <p className="hint">O arquivo completo inclui suas mensagens e todas as anotações, até as notas pessoais. Guarde em um lugar só seu.</p>
               <p className="hint">
                 Para o app abrir sem internet, os registros da tela Hoje ficam copiados neste aparelho. Sair da conta apaga a cópia.
@@ -121,13 +103,29 @@ async function Conteudo() {
                   Baixar tudo (JSON)
                 </a>
               </div>
-            </section>
+            </Cartao>
 
-            <section className="card" aria-labelledby="t-encerrar">
-              <h3 id="t-encerrar">Encerrar conta</h3>
-              <p className="hint" style={{ marginBottom: 14 }}>
-                Apaga a conta, tudo o que você registrou e suas conversas. Para só parar de compartilhar, use Profissionais e
-                vínculos.
+            <details className="card mais">
+              <summary>Como funciona</summary>
+              <h4>Registro do dia</h4>
+              <p className="hint">Fica em Hoje. Responda o que quiser; cada toque é salvo.</p>
+              <h4>O que o profissional vê</h4>
+              <p className="hint">Você escolhe, para cada um, registros, o que escreve sobre o dia e assuntos. Notas pessoais são só suas.</p>
+              <h4>Sessões</h4>
+              <p className="hint">Na Agenda você confirma presença, pede para remarcar ou cancelar.</p>
+              <h4>Ter o app no celular</h4>
+              <p className="hint">
+                No iPhone, abra no Safari, toque em Compartilhar e em “Adicionar à Tela de Início”. No Android, abra o menu do
+                navegador e toque em “Instalar app”.
+              </p>
+              <h4>Em uma emergência</h4>
+              <p className="hint">O app não acompanha em tempo real. Ligue 188 (CVV, 24 h) ou 192 (SAMU).</p>
+            </details>
+
+            <Cartao icone="info" titulo="Encerrar conta">
+              <p className="hint">
+                Apaga a conta, tudo o que você registrou e suas conversas. Para só parar de compartilhar, encerre o vínculo no
+                cartão do profissional.
               </p>
               <Excluir>
                 <p>
@@ -135,13 +133,11 @@ async function Conteudo() {
                   profissional. Se quiser guardar uma cópia, baixe seus dados antes.
                 </p>
               </Excluir>
-            </section>
+            </Cartao>
           </div>
         </div>
 
-        <p className="help">
-          Precisa de ajuda agora? Ligue <b>188</b> (CVV, 24 h) ou <b>192</b> (SAMU).
-        </p>
+        <Ajuda />
       </section>
       <Abas atual="perfil" dados={dados} />
       <Avisos />
@@ -149,20 +145,32 @@ async function Conteudo() {
   );
 }
 
-function Ativo({ v }: { v: Vinculo }) {
+function Cartao({ icone, titulo, children }: { icone: Parameters<typeof Icone>[0]["nome"]; titulo: string; children: ReactNode }) {
   return (
-    <div className="vinculo">
-      <p>
-        <b>{v.profissional}</b>
-        {v.conselho && <span className="hint"> · {v.conselho}</span>}
-      </p>
+    <section className="card" aria-label={titulo}>
+      <div className="cab">
+        <Icone nome={icone} />
+        <h3>{titulo}</h3>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// Um cartão por profissional: quem é, o que já abriu, o que vê e como encerrar.
+function Profissional({ v, ve }: { v: Vinculo; ve?: Ve }) {
+  return (
+    <section className="card vinculo-card" aria-label={v.profissional}>
+      <Pessoa nome={v.profissional} conselho={v.conselho} />
       <p className="hint">
+        {v.conselho && `${v.conselho} · `}
         Desde {fmt(v.desde)}.{" "}
         {v.ultimaLeitura
           ? `Abriu seu resumo ${v.leituras} ${v.leituras === 1 ? "vez" : "vezes"}, a última em ${fmt(v.ultimaLeitura)}.`
           : "Ainda não abriu seu resumo."}
       </p>
+      {ve && <Permissoes vinculo={v.id} profissional={v.profissional} ve={ve} />}
       <Encerrar vinculo={v.id} profissional={v.profissional} />
-    </div>
+    </section>
   );
 }

@@ -169,6 +169,8 @@ export function Conversa({ dono, inicial, com, lado }: Props) {
       enviado(texto);
       setMensagens((m) => juntar(m, [r.mensagem]));
       void buscar();
+      // A lista de conversas mostra a última mensagem.
+      router.refresh();
       campo.current?.focus();
     });
   };
