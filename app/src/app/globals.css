@@ -600,10 +600,10 @@ details.bloco summary>svg{color:var(--brand-text)}
  .proxima .t{border:0;background:none;padding:0;font-size:var(--t-bloco)}
 }
 
-/* ---------- Preparar sessão: assuntos à esquerda, o que é só da pessoa e as sessões à direita ---------- */
-.preparar .hello h2+.hint{margin-top:var(--e1);font-size:var(--t-texto)}
-.prep-grade,.prep-col{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e4);align-content:start}
-.preparar .card{padding:var(--e4)}
+/* ---------- Preparar sessão e Agenda: duas colunas, com o principal à esquerda ---------- */
+.tela .hello h2+.hint{margin-top:var(--e1);font-size:var(--t-texto)}
+.grade2,.grade2-col{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e4);align-content:start}
+.tela .card{padding:var(--e4)}
 .cab{display:flex;align-items:center;gap:var(--e3);flex-wrap:wrap}
 .cab>svg.i{width:26px;height:26px;color:var(--brand-text)}
 .cab h3{flex:1;margin:0}
@@ -663,22 +663,22 @@ details.bloco summary>svg{color:var(--brand-text)}
 .associada .quando{display:grid;margin-left:auto;text-align:right;line-height:1.35}
 .associada .quando b{font-weight:600;font-size:var(--t-texto)}
 .associada>.alink{display:flex;align-items:center;min-height:var(--toque);margin:0 auto;text-decoration:none}
-.preparar .help{display:flex;align-items:center;gap:var(--e3);background:var(--soft)}
-.preparar .help svg.i{width:24px;height:24px;flex:none;color:var(--brand-text)}
+.tela .help{display:flex;align-items:center;gap:var(--e3);background:var(--soft)}
+.tela .help svg.i{width:24px;height:24px;flex:none;color:var(--brand-text)}
 @media(min-width:760px){
- .pac .ptab.preparar{width:100%;max-width:1440px;margin:0 auto;grid-template-columns:minmax(0,1fr);gap:var(--e5);align-content:start}
- .pac .ptab.preparar>.hello{grid-column:1;padding-left:0}
- .preparar .hello .av{right:0}
- .preparar .card{padding:var(--e5)}
+ .pac .ptab.tela{width:100%;max-width:1440px;margin:0 auto;grid-template-columns:minmax(0,1fr);gap:var(--e5);align-content:start}
+ .pac .ptab.tela>.hello{grid-column:1;padding-left:0}
+ .tela .hello .av{right:0}
+ .tela .card{padding:var(--e5)}
  .preparar .anteriores{padding-block:var(--e3)}
- .prep-grade,.prep-col{gap:var(--e5)}
+ .grade2,.grade2-col{gap:var(--e5)}
 }
 @media(min-width:1100px){
  /* 60/40, como na imagem. As duas colunas começam e terminam juntas: a diferença vai para a caixa do novo assunto, à
     esquerda, ou para o cartão das sessões, à direita. */
- .prep-grade{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:stretch;align-content:stretch}
- .prep-col{display:flex;flex-direction:column}
- .prep-col>.assuntos,.prep-col>.associada{flex:1 0 auto}
+ .grade2{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:stretch;align-content:stretch}
+ .grade2-col{display:flex;flex-direction:column}
+ .grade2-col>.assuntos,.grade2-col>.associada{flex:1 0 auto}
  .assuntos,.assuntos .escrever{display:flex;flex-direction:column}
  .assuntos .escrever,.assuntos .campo-texto{flex:1 0 auto}
  .assuntos .campo-texto{display:flex;flex-direction:column}
@@ -688,6 +688,36 @@ details.bloco summary>svg{color:var(--brand-text)}
  /* No celular o selo vira só o cadeado; o texto continua para o leitor de tela. */
  .selo:not(.aberto)>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  .selo:not(.aberto){padding:var(--e2)}
+}
+
+/* Agenda: a data em um quadro, uma ação principal e as outras discretas. */
+.agenda .banner{margin:0}
+.agenda .card>.cab{margin-bottom:var(--e3)}
+.agenda .sessao{display:flex;flex-direction:column;gap:var(--e4)}
+.agenda .sessao>.cab,.agenda .sessao>*{margin:0}
+.agenda .card.sessao>.cab{margin:0}
+.agenda .marcada{display:flex;align-items:center;gap:var(--e4)}
+.agenda .dia-mes{display:grid;place-content:center;justify-items:center;width:84px;height:84px;flex:none;border-radius:var(--r);background:var(--soft);color:var(--brand-text);line-height:1.15}
+.agenda .dia-mes b{font-size:var(--t-titulo);font-weight:600}
+.agenda .dia-mes small{font-size:var(--t-apoio);text-transform:uppercase;letter-spacing:.04em}
+.agenda .hora{font-size:var(--t-destaque);font-weight:600;line-height:1.3}
+.agenda .ponto{display:flex;align-items:center;gap:var(--e2);font-size:var(--t-apoio);color:var(--mute)}
+.agenda .ponto::before{content:'';width:9px;height:9px;flex:none;border-radius:50%;background:var(--faint)}
+.agenda .ponto.accepted::before,.agenda .ponto.held::before{background:var(--ok)}
+.agenda .ponto.pending::before,.agenda .ponto.missed::before{background:var(--warn)}
+.agenda .ponto.declined::before{background:var(--err)}
+.agenda .escolhas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--e2)}
+.agenda .escolhas .primary{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:var(--e2)}
+.agenda .escolhas .primary svg.i{width:20px;height:20px}
+.agenda .escolhas .ghost{line-height:1.25;padding:var(--e1) var(--e2)}
+.agenda .sessao>.alink{display:flex;align-items:center;justify-content:center;min-height:var(--toque);width:100%;text-decoration:none}
+.agenda .sessao>.confirma{margin:0}
+.agenda .sessao>.seguintes{margin-top:auto;padding-top:var(--e3)}
+.agenda .held li{flex-wrap:wrap;align-items:center}
+.agenda .pedido-meu{display:grid;gap:var(--e1);padding:var(--e3) 0;border-top:1px solid var(--line)}
+.agenda .pedido-meu .ghost{margin-top:var(--e2)}
+@media(min-width:1100px){
+ .agenda .grade2-col>:last-child{flex:1 0 auto}
 }
 
 /* O contador não pode quebrar o nome do item no menu lateral. */

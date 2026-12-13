@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { Explicacao, Icone } from "@/components/icones";
+import { Pessoa } from "@/components/tela";
 import { useRascunho } from "@/components/usar-rascunho";
-import { iniciais, juntarNomes, profissao, separarAnotacoes, type Anotacao, type VinculoDoPaciente } from "@/lib/assuntos";
+import { juntarNomes, separarAnotacoes, type Anotacao, type VinculoDoPaciente } from "@/lib/assuntos";
 import { apagarAnotacao, compartilharAnotacao, editarAnotacao, guardarAnotacao, type Destino } from "@/lib/dados/acoes-paciente";
 import { dmy, fmt } from "@/lib/datas";
 
@@ -36,8 +37,8 @@ export function Preparar({ dono, notas, vinculos, sessoes }: Props) {
   const visto = (n: Anotacao) => ativos.some((v) => v.id === n.vinculo && v.ve.assuntos);
 
   return (
-    <div className="prep-grade">
-      <div className="prep-col">
+    <div className="grade2">
+      <div className="grade2-col">
         <section className="card assuntos" aria-labelledby="t-assuntos">
           <div className="cab">
             <Icone nome="conversa" />
@@ -89,7 +90,7 @@ export function Preparar({ dono, notas, vinculos, sessoes }: Props) {
               <div className="com">
                 <p className="rotulo">Profissional</p>
                 <div className="caixa">
-                  <Pessoa vinculo={unico} />
+                  <Pessoa nome={unico.profissional} conselho={unico.conselho} />
                 </div>
               </div>
             )}
@@ -110,7 +111,7 @@ export function Preparar({ dono, notas, vinculos, sessoes }: Props) {
         </details>
       </div>
 
-      <div className="prep-col">
+      <div className="grade2-col">
         <section className="card privado" aria-labelledby="t-notas">
           <div className="cab">
             <Icone nome="cadeado" />
@@ -151,7 +152,7 @@ function Escolher(p: { destinos: VinculoDoPaciente[]; escolhido: VinculoDoPacien
         }}
       >
         <summary className="caixa">
-          {p.escolhido ? <Pessoa vinculo={p.escolhido} /> : <span className="falta">Escolha quem vai ver</span>}
+          {p.escolhido ? <Pessoa nome={p.escolhido.profissional} conselho={p.escolhido.conselho} /> : <span className="falta">Escolha quem vai ver</span>}
         </summary>
         <div role="group" aria-label="Para a sessão com">
           {p.destinos.map((v) => (
@@ -165,28 +166,13 @@ function Escolher(p: { destinos: VinculoDoPaciente[]; escolhido: VinculoDoPacien
                 lista.current?.querySelector("summary")?.focus();
               }}
             >
-              <Pessoa vinculo={v} />
+              <Pessoa nome={v.profissional} conselho={v.conselho} />
               <small>{v.data ? `${fmt(v.data)} às ${v.hora}` : "sem data marcada"}</small>
             </button>
           ))}
         </div>
       </details>
     </div>
-  );
-}
-
-// Iniciais, nome e profissão de quem acompanha.
-export function Pessoa({ vinculo }: { vinculo: VinculoDoPaciente }) {
-  return (
-    <span className="pessoa">
-      <span className="av" aria-hidden="true">
-        {iniciais(vinculo.profissional)}
-      </span>
-      <span>
-        <b>{vinculo.profissional}</b>
-        {profissao(vinculo.conselho) && <small>{profissao(vinculo.conselho)}</small>}
-      </span>
-    </span>
   );
 }
 

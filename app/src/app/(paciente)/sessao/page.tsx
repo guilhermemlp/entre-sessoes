@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { EsqueletoPaciente } from "@/components/esqueleto";
-import { Folhas, Icone } from "@/components/icones";
+import { Icone } from "@/components/icones";
 import { Abas } from "@/components/paciente";
+import { Ajuda, Pessoa, Topo } from "@/components/tela";
 import { carregarPaciente } from "@/lib/dados/paciente";
-import { iniciais } from "@/lib/assuntos";
 import { dmy } from "@/lib/datas";
-import { Pessoa, Preparar } from "./preparar";
+import { Preparar } from "./preparar";
 
 export const metadata: Metadata = { title: "Preparar sessão · Entre Sessões" };
 
@@ -25,20 +25,10 @@ export default function SessaoPage() {
 async function Conteudo() {
   const dados = await carregarPaciente();
   const ativos = dados.vinculos.filter((v) => v.ativo);
-  const letras = iniciais(dados.nome);
   return (
     <>
-      <section className="ptab preparar">
-        <div className="hello">
-          <Folhas className="folhas" />
-          {letras && (
-            <Link href="/conta" className="av" aria-label="Abrir o perfil">
-              {letras}
-            </Link>
-          )}
-          <h2>Preparar sessão</h2>
-          <p className="hint">Escolha o que deseja levar para a conversa.</p>
-        </div>
+      <section className="ptab tela preparar">
+        <Topo titulo="Preparar sessão" texto="Escolha o que deseja levar para a conversa." nome={dados.nome} />
         <Preparar
           dono={dados.dono}
           notas={dados.notas}
@@ -57,7 +47,7 @@ async function Conteudo() {
                     const marcada = v.data && v.data >= dados.hoje ? v.data : null;
                     return (
                       <li key={v.id}>
-                        <Pessoa vinculo={v} />
+                        <Pessoa nome={v.profissional} conselho={v.conselho} />
                         <span className="quando">
                           <small>{marcada ? "Próxima sessão" : "Sem data marcada"}</small>
                           {marcada && <b>{`${dmy(marcada)} • ${v.hora.replace(":", "h")}`}</b>}
@@ -73,12 +63,7 @@ async function Conteudo() {
             </section>
           }
         />
-        <p className="help">
-          <Icone nome="fone" />
-          <span>
-            Precisa de ajuda agora? Ligue <b>188</b> (CVV, 24 h) ou <b>192</b> (SAMU).
-          </span>
-        </p>
+        <Ajuda />
       </section>
       <Abas atual="notas" dados={dados} />
     </>
